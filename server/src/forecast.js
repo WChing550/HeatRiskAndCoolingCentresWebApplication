@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
+import https from 'node:https';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -16,13 +17,49 @@ const validTime = value => Number.isFinite(+new Date(value));
 export const localDate = value => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kuala_Lumpur', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value));
 const localTime = value => new Date(value).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }) + ' MYT';
 
-export async function recentWeather(fetchImpl = fetch, asOf = new Date()) {
+function weatherErrorDetails(cause, depth = 0) {
+  if (!cause || depth > 3) return '';
+  const own = [cause.code, cause.message || cause.name].filter(Boolean).join(': ');
+  const nested = [cause.cause, ...(Array.isArray(cause.errors) ? cause.errors.slice(0, 3) : [])]
+    .map(value => weatherErrorDetails(value, depth + 1)).filter(Boolean);
+  return [own, ...nested].join(' -> ').replace(/[\r\n]+/g, ' ').slice(0, 1000);
+}
+
+function weatherRequestIPv4(url, { signal, headers }) {
+  // Use the same HTTPS endpoint and normal certificate validation. This avoids
+  // a failing address-family/Undici connection path without changing the data.
+  return new Promise((resolve, reject) => {
+    const request = https.get(url, { family: 4, signal, headers }, response => {
+      const chunks = []; let size = 0;
+      response.on('data', chunk => {
+        size += chunk.length;
+        if (size > 2 * 1024 * 1024) request.destroy(new Error('Weather response exceeded 2 MB'));
+        else chunks.push(chunk);
+      });
+      response.on('error', reject);
+      response.on('end', () => {
+        try { resolve(new Response(Buffer.concat(chunks), { status: response.statusCode, headers: response.headers })); }
+        catch (cause) { reject(cause); }
+      });
+    });
+    request.on('error', reject);
+  });
+}
+
+export async function recentWeather(fetchImpl = fetch, asOf = new Date(), {
+  sleep = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
+  log = message => console.warn(message),
+  fallbackFetch = fetchImpl === fetch ? weatherRequestIPv4 : null,
+} = {}) {
   const url = new URL('https://api.open-meteo.com/v1/forecast');
   url.search = new URLSearchParams({ latitude: '3.139', longitude: '101.6869', models: 'gfs_seamless',
     timezone: 'UTC', past_days: '4', forecast_days: '1', hourly: 'temperature_2m,relative_humidity_2m,apparent_temperature' });
-  for (let attempt = 0; attempt < 3; attempt++) {
+  let useFallback = false;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    let response;
+    const transport = useFallback ? 'HTTPS IPv4' : 'fetch';
     try {
-      const response = await fetchImpl(url, { signal: AbortSignal.timeout(30000), headers: { Accept: 'application/json', 'User-Agent': 'HeatSafeKL-FYP-Forecast/2.0' } });
+      response = await (useFallback ? fallbackFetch : fetchImpl)(url, { signal: AbortSignal.timeout(45000), headers: { Accept: 'application/json', 'User-Agent': 'HeatSafeKL-FYP-Forecast/2.0' } });
       if (!response.ok) throw new Error('Weather source returned HTTP ' + response.status);
       const data = await response.json();
       const hourly = data.hourly;
@@ -36,8 +73,20 @@ export async function recentWeather(fetchImpl = fetch, asOf = new Date()) {
       return { time: past.map(row => row.time), temperature_2m: past.map(row => hourly.temperature_2m[row.i]),
         relative_humidity_2m: past.map(row => hourly.relative_humidity_2m[row.i]), apparent_temperature: past.map(row => hourly.apparent_temperature[row.i]) };
     } catch (cause) {
-      if (attempt === 2) throw error(cause.message + '. Previous forecasts have been kept.');
-      await new Promise(resolve => setTimeout(resolve, 3000 * (attempt + 1)));
+      const details = weatherErrorDetails(cause);
+      const permanentHttpError = response && !response.ok && response.status >= 400 && response.status < 500 && ![408, 429].includes(response.status);
+      const retryAfter = response?.headers?.get?.('retry-after');
+      const seconds = retryAfter && /^\d+(?:\.\d+)?$/.test(retryAfter.trim()) ? Number(retryAfter) : null;
+      const retryMilliseconds = seconds != null ? seconds * 1000 : retryAfter ? Date.parse(retryAfter) - Date.now() : 0;
+      if (attempt === 3 || permanentHttpError || retryMilliseconds > 60000) {
+        const retryNotice = retryMilliseconds > 60000 ? ` The source requested a wait of ${Math.ceil(retryMilliseconds / 1000)} seconds; try a later run.` : '';
+        throw Object.assign(error(`Open-Meteo weather download failed after ${attempt + 1} attempt(s) (${transport}): ${details}.${retryNotice} Previous forecasts have been kept.`), { cause });
+      }
+      const networkFailure = !response || ['TypeError', 'AbortError', 'TimeoutError'].includes(cause.name);
+      if (networkFailure && fallbackFetch) useFallback = true;
+      const delay = Math.min(60000, Math.max([5000, 15000, 30000][attempt], retryMilliseconds || 0));
+      log(`Open-Meteo attempt ${attempt + 1}/4 (${transport}) failed: ${details}. Retrying in ${delay / 1000}s${useFallback ? ' using HTTPS IPv4' : ''}.`);
+      await sleep(delay);
     }
   }
 }
@@ -77,7 +126,7 @@ export function validatePrediction(prediction, clock) {
   }).sort((a, b) => a.horizon_hours - b.horizon_hours);
 }
 
-export function advisoryPlans(points, clock, minimum = 'High') {
+export function advisoryPlans(points, clock, minimum = 'Moderate') {
   const cutoff = +clock + ALERT_WINDOW_HOURS * HOUR;
   const groups = new Map();
   for (const p of points) {
@@ -94,23 +143,33 @@ export function advisoryPlans(points, clock, minimum = 'High') {
     const start = new Date(ordered[0].target_at), end = new Date(Math.min(+new Date(ordered.at(-1).target_at) + HOUR, cutoff));
     const lead = (+new Date(peak.target_at) - +clock)/HOUR;
     return { key: 'kl-feels:' + date, date, peak, window_start: start.toISOString(), window_end: end.toISOString(),
-      lead_hours: lead, title: `${peak.risk_level} feels-like forecast · Kuala Lumpur · ${localTime(peak.target_at)}`,
+      lead_hours: lead, title: `${peak.risk_level} Heat Index forecast · Kuala Lumpur · ${localTime(peak.target_at)}`,
       description: `${peak.risk_level} heat risk is predicted on ${localTime(peak.target_at)} in Kuala Lumpur. ` +
-        `Predicted feels-like temperature: ${Number(peak.feels_like_c).toFixed(1)}°C. ` +
-        `Hours meeting the project alert threshold fall between ${localTime(start)} and ${localTime(end)}; conditions can vary within this period. ` +
-        `This advisory covers the next 24 hours and uses HeatSafe KL's trained feels-like forecasting model. Values are estimates of Open-Meteo apparent temperature. ` +
+        `Predicted Heat Index: ${Number(peak.feels_like_c).toFixed(1)}°C. ` +
+        `Hours meeting the heat-alert threshold fall between ${localTime(start)} and ${localTime(end)}; conditions can vary within this period. ` +
+        `This advisory covers the next 24 hours and uses HeatSafe KL's trained forecasting model. Values are estimates of Open-Meteo apparent temperature. ` +
         `Plan shade breaks and check cooling-centre opening hours.` };
   });
 }
 
 export function createForecastService({ db = pool, fetchImpl = fetch, predictImpl = predictWeather, now = () => new Date(),
-  autoPublish = () => process.env.AUTO_PUBLISH_FORECAST_ALERTS === 'true', minimumRisk = () => process.env.FORECAST_ALERT_MIN_RISK === 'Moderate' ? 'Moderate' : 'High' } = {}) {
+  autoPublish = () => process.env.AUTO_PUBLISH_FORECAST_ALERTS === 'true', minimumRisk = () => process.env.FORECAST_ALERT_MIN_RISK === 'High' ? 'High' : 'Moderate' } = {}) {
   async function latest() {
-    const batch = (await db.query("SELECT * FROM weather_forecast_batches WHERE area='Kuala Lumpur' AND issued_at>$1 AND input_at>$2 AND input_at<=$3 ORDER BY issued_at DESC,id DESC LIMIT 1",
-      [new Date(+now() - 90*60000), new Date(+now() - 2*HOUR), now()])).rows[0];
-    if (!batch) return { batch: null, forecasts: [], message: 'No fresh forecast is available. The administrator can check the forecast job.' };
-    const points = (await db.query('SELECT horizon_hours,target_at,temperature_c,humidity,feels_like_c,risk_level,selected_model FROM weather_forecast_points WHERE batch_id=$1 AND horizon_hours<=72 AND target_at>$2 ORDER BY horizon_hours', [batch.id, now()])).rows;
-    return { batch, forecasts: points, message: null };
+    const clock = now();
+    // A saved 72-hour prediction can still cover future hours when an hourly
+    // refresh is delayed. Inference freshness checks remain in run()/predict.
+    const batch = (await db.query(`SELECT b.* FROM weather_forecast_batches b
+      WHERE b.area='Kuala Lumpur' AND b.input_at>$1 AND b.input_at<=$2
+        AND EXISTS (SELECT 1 FROM weather_forecast_points p
+          WHERE p.batch_id=b.id AND p.horizon_hours BETWEEN 1 AND 72 AND p.target_at>$2)
+      ORDER BY b.issued_at DESC,b.id DESC LIMIT 1`,
+      [new Date(+clock - 72*HOUR), clock])).rows[0];
+    if (!batch) return { batch: null, forecasts: [], stale: false, freshness: 'unavailable',
+      message: 'No saved forecast covers the upcoming hours. The administrator can run the forecast job.' };
+    const points = (await db.query('SELECT horizon_hours,target_at,temperature_c,humidity,feels_like_c,risk_level,selected_model FROM weather_forecast_points WHERE batch_id=$1 AND horizon_hours BETWEEN 1 AND 72 AND target_at>$2 ORDER BY horizon_hours', [batch.id, clock])).rows;
+    const stale = +new Date(batch.issued_at) <= +clock - 90*60000 || +new Date(batch.input_at) <= +clock - 2*HOUR;
+    return { batch, forecasts: points, stale, freshness: stale ? 'previous' : 'fresh',
+      message: stale ? 'Showing the previous forecast while a new update is pending.' : null };
   }
 
   async function run({ dryRun = false } = {}) {
@@ -216,7 +275,7 @@ function demonstration() {
 async function main() {
   try {
     const task = process.argv[2];
-    if (task === 'migrate') { await pool.query(await fs.readFile(path.resolve(here, '../sql/heat-risk-forecast.sql'), 'utf8')); console.log('Feels-like forecast migration complete.'); }
+    if (task === 'migrate') { await pool.query(await fs.readFile(path.resolve(here, '../sql/heat-risk-forecast.sql'), 'utf8')); console.log('Heat forecast migration complete.'); }
     else if (task === 'demo') console.log(JSON.stringify(demonstration(), null, 2));
     else if (task === 'run') { const service = createForecastService(); console.log(JSON.stringify(process.argv.includes('--dry-run') ? await service.run({ dryRun: true }) : await service.scheduled(), null, 2)); }
     else throw new Error('Usage: node src/forecast.js migrate|run [--dry-run]|demo');
