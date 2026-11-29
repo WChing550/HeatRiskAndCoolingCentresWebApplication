@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Search, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
-import { api, asset, dt } from '../../lib/api.js';
+import { api, asset, dt, heatIndexLabel } from '../../lib/api.js';
 
 const EMPTY_FILTERS = { search: '', module: '', action: '', from: '', to: '' };
 
@@ -90,7 +90,7 @@ export default function ActivityLog({ ctx }) {
                       <tr>
                         <td>{dt(row.created_at)}</td>
                         <td>{row.admin_name}</td>
-                        <td className="wrap"><b>{row.action}</b><small className="subtle">{row.summary}</small></td>
+                        <td className="wrap"><b>{row.action}</b><small className="subtle">{row.module === 'Heat Monitoring' ? heatIndexLabel(row.summary) : row.summary}</small></td>
                         <td>{row.module}</td>
                         <td>{row.record_type ? `${row.record_type.replace('_', ' ')} #${row.record_id}` : '—'}</td>
                         <td>

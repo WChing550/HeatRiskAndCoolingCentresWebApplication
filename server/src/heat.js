@@ -1,6 +1,6 @@
 export function feelsLikeC(value) {
   if (value == null || value === '' || !Number.isFinite(Number(value)) || Number(value) < -100 || Number(value) > 100) {
-    throw new TypeError('Feels-like temperature must be a finite Celsius value.');
+    throw new TypeError('Heat Index must be a finite Celsius value.');
   }
   return Math.round(Number(value) * 10) / 10;
 }

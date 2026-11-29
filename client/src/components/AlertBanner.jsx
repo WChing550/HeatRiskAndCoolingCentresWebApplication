@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, Info } from 'lucide-react';
-import { dt } from '../lib/api.js';
+import { dt, heatIndexLabel } from '../lib/api.js';
 
 // Published alerts include this notice; the admin editor preview omits it.
 export const ALERT_DISCLAIMER = 'Advisory published by HeatSafe KL administrators. This is not an official government emergency warning, always follow instructions from official authorities.';
@@ -11,20 +11,20 @@ export function AlertCard({ alert, preview = false, statusLabel = '' }) {
   return (
     <article className={'alertcard ' + alert.severity} role={preview ? undefined : 'alert'}>
       <div className="alertcard-top">
-        <span className={'pill ' + alert.severity}><Icon size={11} style={{ verticalAlign: '-2px' }} /> {alert.severity} risk</span>
+        <span className={'pill ' + alert.severity}><Icon size={11} style={{ verticalAlign: '-2px' }} /> {alert.severity} Heat Risk</span>
         {statusLabel && <span className="pill draft">{statusLabel}</span>}
         {preview && <span className="pill draft">Preview</span>}
         {alert.origin === 'forecast' && <span className="pill draft">Forecast advisory</span>}
       </div>
-      <h4>{alert.title || 'Alert title'}</h4>
+      <h4>{(alert.origin === 'forecast' ? heatIndexLabel(alert.title) : alert.title) || 'Alert title'}</h4>
       <div className="alertmeta">
         <span>⌖ {alert.affected_area || 'Kuala Lumpur'}</span>
         {alert.starts_at && <span>{alert.origin === 'forecast' ? 'First published ' + dt(alert.published_at || alert.starts_at) : 'From ' + dt(alert.starts_at)}</span>}
         {alert.ends_at && <span>Until {dt(alert.ends_at)}</span>}
         {alert.forecast_target_at && <span>Expected {alert.severity} heat risk: {forecastTime(alert.forecast_target_at)}</span>}
       </div>
-      <p>{alert.description || 'Alert description will appear here.'}</p>
-      {!preview && <small className="alertnote">{alert.origin === 'forecast' ? 'Feels-like prediction from the trained HeatSafe KL model, using the project risk bands.' : ALERT_DISCLAIMER}</small>}
+      <p>{(alert.origin === 'forecast' ? heatIndexLabel(alert.description) : alert.description) || 'Alert description will appear here.'}</p>
+      {!preview && <small className="alertnote">{alert.origin === 'forecast' ? 'Heat Index prediction from the trained HeatSafe KL model, using the Heat Risk bands.' : ALERT_DISCLAIMER}</small>}
     </article>
   );
 }

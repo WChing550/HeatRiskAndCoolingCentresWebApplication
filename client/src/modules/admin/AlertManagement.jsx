@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { BellRing, Plus, Pencil, Copy, Send, Power, X, CalendarClock, FileText, Radio } from 'lucide-react';
-import { api, dt, status } from '../../lib/api.js';
+import { api, dt, status, heatIndexLabel } from '../../lib/api.js';
 import { AlertCard } from '../../components/AlertBanner.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
 
@@ -8,7 +8,7 @@ const pad = n => String(n).padStart(2, '0');
 // <input type="datetime-local"> works in local time without a zone, so convert both ways.
 const toLocalInput = value => { const d = new Date(value); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const blank = () => ({ title: '', severity: 'High', affectedArea: 'Kuala Lumpur', startsAt: toLocalInput(new Date()), endsAt: toLocalInput(new Date(Date.now() + 24 * 3600 * 1000)), description: '', publish: false });
-const SUGGESTION = 'High feels-like conditions have been recorded. Residents should reduce outdoor exposure, stay hydrated and use available cooling facilities.';
+const SUGGESTION = 'High heat index conditions have been recorded. Residents should reduce outdoor exposure, stay hydrated and use available cooling facilities.';
 
 export default function AlertManagement({ ctx }) {
   const { Metric, Panel, Empty, Field, refresh, E: setError, S: setSuccess } = ctx;
@@ -21,7 +21,9 @@ export default function AlertManagement({ ctx }) {
 
   async function load() {
     try {
-      setAlerts(await api('/admin/alerts'));
+      setAlerts((await api('/admin/alerts')).map(alert => alert.origin === 'forecast'
+        ? { ...alert, title: heatIndexLabel(alert.title), description: heatIndexLabel(alert.description) }
+        : alert));
       setForecastStatus(await api('/admin/forecast/status').catch(() => null));
     } catch (error) {
       setError(error.message);
@@ -97,8 +99,8 @@ export default function AlertManagement({ ctx }) {
         <small>{rows.length} alerts</small>
       </div>
 
-      {forecastStatus && <details className="panel forecast-job-status"><summary><b>Automatic forecast advisories</b> · {forecastStatus.jobs[0]?.status || 'Awaiting first job'}</summary><p>{forecastStatus.model_ready ? 'Your trained model generates 72-hour feels-like predictions. The risk bands use the predicted feels-like temperature.' : 'Train the model and install its output files before running the hourly job.'}</p><p>Automatic advisories cover only predicted risk in the next 24 hours from each job's run time. They appear immediately and show the expected heat-risk date and time in Malaysia time. Forecasts more than 24 hours away do not generate advisories.</p>{forecastStatus.jobs.map(j => <p key={j.id}>{dt(j.started_at)} · {j.status}{j.summary?.config ? ` · ${j.summary.config.auto_publish ? 'Automatic publication enabled' : 'Draft mode'} · Threshold: ${j.summary.config.minimum_risk}${j.summary.config.alert_window_hours ? ' · Next ' + j.summary.config.alert_window_hours + ' hours' : ''}` : ''}{j.error && <span role="status"> · {j.error}</span>}</p>)}</details>}
-      <Panel title="Heat alerts" sub="Create manual advisories or review advisories generated from predicted feels-like conditions.">
+      {forecastStatus && <details className="panel forecast-job-status"><summary><b>Automatic forecast advisories</b> · {forecastStatus.jobs[0]?.status || 'Awaiting first job'}</summary><p>{forecastStatus.model_ready ? 'Your trained model generates 72-hour heat index predictions. The risk bands use the predicted heat index.' : 'Train the model and install its output files before running the hourly job.'}</p><p>Automatic advisories cover only predicted risk in the next 24 hours from each job's run time. They appear immediately and show the expected heat-risk date and time in Malaysia time. Forecasts more than 24 hours away do not generate advisories.</p>{forecastStatus.jobs.map(j => <p key={j.id}>{dt(j.started_at)} · {j.status}{j.summary?.config ? ` · ${j.summary.config.auto_publish ? 'Automatic publication enabled' : 'Draft mode'} · Threshold: ${j.summary.config.minimum_risk}${j.summary.config.alert_window_hours ? ' · Next ' + j.summary.config.alert_window_hours + ' hours' : ''}` : ''}{j.error && <span role="status"> · {j.error}</span>}</p>)}</details>}
+      <Panel title="Heat alerts" sub="Create manual advisories or review advisories generated from predicted heat index conditions.">
         {loading ? <Empty title="Loading alerts…" text="Please wait." /> : rows.length ? (
           <div className="tablewrap">
             <table>

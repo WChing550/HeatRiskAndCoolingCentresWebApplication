@@ -1,4 +1,4 @@
-name: HeatSafe hourly feels-like forecasts
+name: HeatSafe hourly heat forecasts
 
 on:
   schedule:
@@ -32,7 +32,7 @@ jobs:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       DATABASE_SSL: 'true'
       AUTO_PUBLISH_FORECAST_ALERTS: ${{ vars.AUTO_PUBLISH_FORECAST_ALERTS || 'false' }}
-      FORECAST_ALERT_MIN_RISK: ${{ vars.FORECAST_ALERT_MIN_RISK || 'High' }}
+      FORECAST_ALERT_MIN_RISK: ${{ vars.FORECAST_ALERT_MIN_RISK || 'Moderate' }}
       MODE: ${{ github.event.inputs.mode || 'run' }}
       OMP_NUM_THREADS: '2'
       OPENBLAS_NUM_THREADS: '2'

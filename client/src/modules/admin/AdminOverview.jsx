@@ -43,7 +43,7 @@ export default function AdminOverview({ ctx }) {
     ),
     datasets: [
       {
-        label: 'Average feels-like temperature °C',
+        label: 'Average heat index °C',
         data: history.map(r => r.avg_feels_like),
         borderColor: '#6c8fbc',
         backgroundColor: '#b8cfe833',
@@ -130,7 +130,7 @@ export default function AdminOverview({ ctx }) {
         </div>
 
         <div className="operations-reading">
-          <span className="mono">LATEST FEELS-LIKE TEMPERATURE</span>
+          <span className="mono">LATEST HEAT INDEX</span>
 
           <strong>
             {weather ? weather.feels_like_c : '—'}
@@ -198,7 +198,7 @@ export default function AdminOverview({ ctx }) {
 
         <Metric
           icon={ThermometerSun}
-          label="24h average feels-like temperature"
+          label="24h average heat index"
           value={
             dash?.heat?.avg_feels_like != null
               ? dash.heat.avg_feels_like + '°C'
@@ -216,7 +216,7 @@ export default function AdminOverview({ ctx }) {
       <div className="operations-grid">
         <Panel
           title="The heat, over time"
-          sub="Daily average feels-like temperature · past seven days"
+          sub="Daily average heat index · past seven days"
           action="Explore analytics"
           click={() => P('trends')}
         >
@@ -234,7 +234,7 @@ export default function AdminOverview({ ctx }) {
           <div className="chart-footnote">
             <span>
               <i />
-              Feels-like temperature °C
+              Heat Index °C
             </span>
             <span>Observe. Understand. Act.</span>
           </div>

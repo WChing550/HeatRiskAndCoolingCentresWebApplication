@@ -2,17 +2,17 @@
 
 HeatSafe KL is a web application for checking heat conditions and finding verified cooling centres in Kuala Lumpur. Residents can submit reports about heat-related issues in their neighbourhood. Administrators review those reports, maintain cooling centre records, and publish heat advisories.
 
-The frontend uses React and Vite, the API runs on Express, and PostgreSQL stores account, centre, report, and weather records. The app uses Open-Meteo for current feels-like conditions, Leaflet with OpenStreetMap for centre maps, and Chart.js for trend charts.
+The frontend uses React and Vite, the API runs on Express, and PostgreSQL stores account, centre, report, and weather records. The app uses Open-Meteo for current Heat Index readings, Leaflet with OpenStreetMap for centre maps, and Chart.js for trend charts.
 
 ## User module
 
 Choose **Continue as public visitor** to view heat readings, trends, active advisories, and cooling centres. Create an account and sign in to submit reports and manage your profile.
 
-- **Heat risk** shows the current feels-like temperature, air temperature, relative humidity, and recommended precautions. Use the Kuala Lumpur reading or allow location access for a reading near you.
+- **Heat risk** shows the current Heat Index, air temperature, relative humidity, and recommended precautions. Use the Kuala Lumpur reading or allow location access for a reading near you.
 - **Cooling centres** lets you search by centre name or address. Open a centre to see its photo gallery, operating hours, facilities, contact details, and map. Allow location access to get walking directions in Google Maps.
 - **Submit report** accepts a description, category and location, with an optional photo. The existing report classifier can suggest a category from the description; users can choose a category manually.
 - **My reports** shows which submissions are pending, approved, or rejected, along with any review notes.
-- **Heat trends** charts the daily average feels-like temperature from stored readings.
+- **Heat trends** charts the daily average Heat Index from stored readings.
 - **My profile** lets you update your name, username, profile photo, and password.
 
 ## Admin module
@@ -57,7 +57,7 @@ DATABASE_URL=postgresql://postgres:YOUR_DB_PASSWORD@localhost:5432/heat_admin
 DATABASE_SSL=false
 SESSION_SECRET=REPLACE_WITH_A_RANDOM_SECRET
 AUTO_PUBLISH_FORECAST_ALERTS=false
-FORECAST_ALERT_MIN_RISK=High
+FORECAST_ALERT_MIN_RISK=Moderate
 PYTHON_BIN=.venv/Scripts/python.exe
 CLIENT_ORIGIN=http://localhost:5173
 PORT=4000
@@ -95,11 +95,13 @@ Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, and `MAIL_FROM` in `serv
 
 The existing report-classification API remains in the top-level `ml` folder. Its Python environment and trained report model are separate from the new weather environment in `server/.venv`. Keep your existing report setup and `ML_API_URL` setting. The root `npm run dev` command starts the client, Express API and report API together using the existing Windows report environment.
 
-## Feels-like temperature and trends
+## Heat Index display and automatic advisories
 
-The server reads apparent_temperature from the Open-Meteo GFS current-weather response. Risk bands use this feels-like value. The 72-hour forecast is produced by a separately trained model with historical apparent_temperature targets. Training and setup are described in TRAINING-AND-SETUP.txt delivered with this update. Automatic advisories cover predicted High risk within the next 24 hours.
+The website uses **Heat Index** as its display label for Open-Meteo GFS `apparent_temperature`. The underlying value remains apparent temperature; it has not been converted to a Rothfusz heat index. The trained model, database metric fields and model filenames retain their existing identifiers so this wording change does not require retraining or a database migration.
 
-| App risk level | Feels-like temperature |
+The model predicts hourly air temperature, relative humidity and apparent temperature for 72 hours. Set `FORECAST_ALERT_MIN_RISK=Moderate` in both `server/.env` and the GitHub Actions repository variables to include Moderate and High risk in automatic advisories for the next 24 hours. Set `AUTO_PUBLISH_FORECAST_ALERTS=true` to publish qualifying advisories; `false` keeps new advisories as drafts. One advisory is grouped per Malaysia date using the highest qualifying risk, with its expected date/time shown. Admin overrides are preserved.
+
+| App risk level | Displayed Heat Index |
 | --- | --- |
 | Low | 32°C or below |
 | Moderate | Above 32°C and up to 40°C |
@@ -121,6 +123,6 @@ client/src/modules/admin/  Admin pages and the shared cooling centre directory
 client/src/components/     Shared UI, maps, and photo tools
 server/src/               Express API, current feels-like readings and forecast jobs
 server/sql/               PostgreSQL schema and feature migrations
-server/ml/                Weather training, dataset and generated forecast models
+ml/heat_risk_prediction/   Weather training, dataset and generated forecast models
 ml/                       Existing report classifier and its API
 ```

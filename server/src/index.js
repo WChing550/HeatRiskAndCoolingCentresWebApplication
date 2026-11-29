@@ -321,7 +321,7 @@ app.post(
       action: 'Refreshed weather',
       module: 'Heat Monitoring',
       recordType: 'heat_risk_log',
-      summary: `Refreshed weather reading: feels-like ${reading.feels_like_c}掳C (${reading.risk_level} risk)`,
+      summary: `Refreshed weather reading: Heat Index ${reading.feels_like_c}掳C (${reading.risk_level} risk)`,
     });
     res.set('Cache-Control', 'no-store').json(reading);
   })

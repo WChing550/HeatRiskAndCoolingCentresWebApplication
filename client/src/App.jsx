@@ -475,16 +475,14 @@ function App() {
                 {isAdmin && page === 'overview' ? 'City Overview' : title}
               </h1>
 
-              <p>
+              {page !== 'heat' && <p>
                 {page === 'overview'
                   ? 'A clearer view of heat conditions, public reports and cooling resources.'
                   : page === 'centres'
                     ? 'Explore real, verified cooling locations in Kuala Lumpur.'
                     : page === 'reports'
                       ? 'Review community submissions and record decisions with evidence.'
-                      : page === 'heat'
-                        ? 'Choose Kuala Lumpur or your current location. The two readings are kept separate.'
-                        : page === 'verification'
+                      : page === 'verification'
                           ? 'Record inspections and keep public cooling centres verified.'
                           : page === 'alerts'
                             ? 'Create and publish heat advisories for users.'
@@ -499,7 +497,7 @@ function App() {
                                   : page === 'profile'
                                     ? (isAdmin ? 'Manage your account, security and administrator activity.' : 'Manage account details and security.')
                                     : 'Manage reports and facility details.'}
-              </p>
+              </p>}
             </div>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -583,6 +581,8 @@ function App() {
 
           <footer className="footer">
             © {new Date().getFullYear()} HeatSafe KL
+            {' · Weather data: '}
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
           </footer>
         </div>
       </main>
