@@ -11,7 +11,6 @@ import {
 import markerUrl from 'leaflet/dist/images/marker-icon.png';
 import markerRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
 import markerShadowUrl from 'leaflet/dist/images/marker-shadow.png';
-import { status } from '../lib/api.js';
 
 const KUALA_LUMPUR = [3.139, 101.6869];
 const MAX_NEARBY_KM = 25; // ignore "nearby" if the user is far from every centre
@@ -115,7 +114,7 @@ export default function CoolingCentresDirectoryMap({
               <br />
               {centre.address}
               <br />
-              {status(centre.status)} · {centre.operating_hours || 'Hours not provided'}
+              {centre.operating_hours || 'Hours not provided'}
               <br />
               <button
                 type="button"

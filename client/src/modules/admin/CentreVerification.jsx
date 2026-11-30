@@ -1,257 +1,68 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search, BadgeCheck, Clock3, AlertTriangle, CalendarClock, X, ClipboardCheck, ArrowLeft } from 'lucide-react';
-import { api, asset, day, dt, status } from '../../lib/api.js';
-import { ViewportModal } from '../../components/Shared.jsx';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {Search,RefreshCw,CheckCircle2,AlertCircle,Clock3,X,Edit3,Trash2,BrainCircuit,ExternalLink,Save} from 'lucide-react';
+import {api,asset,dt} from '../../lib/api.js';
+import {ViewportModal,Field,CentreAccessBadge} from '../../components/Shared.jsx';
+import CentreGallery from '../../components/CentreGallery.jsx';
+import CentrePhotoEditor from '../../components/CentrePhotoEditor.jsx';
 
-const today = () => new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD in the browser's local time
-const addDays = (ymd, n) => { const d = new Date(ymd + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA'); };
-const DEFAULT_INTERVAL_DAYS = 90;
-const freshForm = (centre = null) => {
-  const currentOutcome = centre?.effective_status ?? centre?.verification_status;
-  const outcome = ['verified', 'pending', 'rejected'].includes(currentOutcome)
-    ? currentOutcome
-    : 'pending';
-  const inspectedAt = today();
-  const scheduled = centre?.next_inspection_date;
-  const nextInspectionDate = outcome === 'rejected'
-    ? ''
-    : scheduled && scheduled > inspectedAt
-      ? scheduled
-      : outcome === 'verified'
-        ? addDays(inspectedAt, DEFAULT_INTERVAL_DAYS)
-        : '';
+const LABELS={name:'Name',address:'Address',operating_hours:'Opening hours',contact:'Contact',photos:'Photos'};
+const published=c=>Boolean(c?.source_auto_published&&c.ai_passed&&c.effective_status==='verified');
+const web=value=>{try{const u=new URL(value);return u.protocol==='https:'?u.href:null;}catch{return null;}};
+const photosOf=c=>[...new Set([...(c?.image_urls||[]),...(!c?.image_urls?.length&&c?.image_url?[c.image_url]:[]),...(c?.ai_photos||[]).map(p=>p.url)])].slice(0,10);
+const sameDetails=(basis,c)=>basis&&!Object.hasOwn(basis,'facilities')&&!Object.hasOwn(basis,'status')&&['name','address','operating_hours','contact'].every(k=>String(basis[k]||'')===String(c[k]||''))&&['latitude','longitude'].every(k=>Number(basis[k])===Number(c[k]))&&JSON.stringify(basis.image_urls||[])===JSON.stringify(c.image_urls?.length?c.image_urls:c.image_url?[c.image_url]:[]);
+const ordered=value=>JSON.stringify(Object.fromEntries(Object.entries(value||{}).sort(([a],[b])=>a.localeCompare(b))));
+const freshSources=(report,c)=>ordered(report?.osm_versions)===ordered(Object.fromEntries((c?.osm_sources||[]).map(s=>[s.external_id,s.snapshot_hash+(s.missing_since?'|missing':'')])));
+const pretty=value=>Array.isArray(value)?value.join(', '):value==null||value===''?'Missing information':String(value);
 
-  return { outcome, inspectedAt, nextInspectionDate, remarks: '' };
-};
-
-function DueLabel({ centre }) {
-  if (!centre.next_inspection_date) return <span className="due">Not scheduled</span>;
-  const n = centre.days_until_next;
-  const text = centre.due === 'overdue' ? `Overdue by ${Math.abs(n)} day${Math.abs(n) === 1 ? '' : 's'}` : n === 0 ? 'Due today' : `In ${n} day${n === 1 ? '' : 's'}`;
-  return <span className={'due ' + (centre.due || '')}>{text}</span>;
+function CheckCard({check}){
+  const good=check.status==='matched';
+  return <article className={'review-check '+(good?'passed':'unconfirmed')}><header><h4>{check.label}</h4><span className={'review-check-state '+(good?'passed':'unconfirmed')}>{good?<CheckCircle2 size={17}/>:<AlertCircle size={17}/>} {good?'Passed':check.status==='missing'?'Missing':'Not confirmed'}</span></header>
+    {check.key!=='photos'&&<p className="review-check-value">{pretty(check.value)}</p>}
+    {check.reason&&<small>{check.reason}</small>}
+    {(check.evidence||[]).slice(0,2).map((e,i)=><div className="review-field-evidence" key={i}>{e.quote&&<blockquote>{e.quote}</blockquote>}{web(e.url)&&<a href={web(e.url)} target="_blank" rel="noreferrer">Supporting website<ExternalLink size={12}/></a>}</div>)}
+    {(check.items||[]).map(item=><div className={'review-photo-result '+(item.status==='matched'?'passed':'unconfirmed')} key={item.key}><b>{item.status==='matched'?<CheckCircle2 size={17}/>:<AlertCircle size={17}/>} {item.label}</b><small>{item.reason}</small>{item.evidence?.[0]&&web(item.evidence[0].url)&&<a href={web(item.evidence[0].url)} target="_blank" rel="noreferrer">Matching online picture<ExternalLink size={12}/></a>}</div>)}
+  </article>;
 }
 
-export default function CentreVerification({ ctx }) {
-  const { Metric, Panel, Empty, Field, Photo, refresh, E: setError, S: setSuccess } = ctx;
-  const [data, setData] = useState({ summary: null, centres: [] });
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
-  const [selected, setSelected] = useState(null);
-  const [history, setHistory] = useState(null);
-  const [form, setForm] = useState(freshForm());
-  const [evidence, setEvidence] = useState(null);
-  const [saving, setSaving] = useState(false);
-
-  async function load() {
-    try {
-      setData(await api('/admin/verification'));
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setLoading(false);
-    }
-  }
-  useEffect(() => { load(); }, []);
-
-  async function loadHistory(id) {
-    try {
-      setHistory(await api(`/admin/centres/${id}/inspections`));
-    } catch (error) {
-      setHistory([]);
-      setError(error.message);
-    }
-  }
-
-  function openCentre(centre) {
-    setSelected(centre);
-    setHistory(null);
-    setForm(freshForm(centre));
-    setEvidence(null);
-    loadHistory(centre.id);
-  }
-  const close = () => { setSelected(null); setHistory(null); setEvidence(null); };
-  const setField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
-
-  function changeOutcome(outcome) {
-    setForm(previous => ({
-      ...previous,
-      outcome,
-      nextInspectionDate: outcome === 'rejected' ? '' : previous.nextInspectionDate || (outcome === 'verified' ? addDays(previous.inspectedAt || today(), DEFAULT_INTERVAL_DAYS) : '')
-    }));
-  }
-
-  async function submit(event) {
-    event.preventDefault();
-    if (form.outcome === 'verified' && !form.nextInspectionDate) { setError('Set a next inspection date for a verified centre.'); return; }
-    if (form.outcome === 'rejected' && !form.remarks.trim()) { setError('Remarks are required when rejecting a centre.'); return; }
-    const body = new FormData();
-    body.append('outcome', form.outcome);
-    body.append('inspectedAt', form.inspectedAt);
-    body.append('nextInspectionDate', form.outcome === 'rejected' ? '' : form.nextInspectionDate);
-    body.append('remarks', form.remarks);
-    if (evidence) body.append('evidence', evidence);
-    setSaving(true);
-    try {
-      const result = await api(`/admin/centres/${selected.id}/inspections`, { method: 'POST', body });
-      setSuccess(`Inspection recorded for ${selected.name}.`);
-      const updated = { ...selected, ...result.centre };
-      setSelected(updated);
-      setData(previous => ({
-        ...previous,
-        centres: previous.centres.map(centre =>
-          String(centre.id) === String(updated.id) ? { ...centre, ...updated } : centre
-        ),
-      }));
-      setForm(freshForm(updated));
-      setEvidence(null);
-      await Promise.all([load(), loadHistory(selected.id), refresh()]);
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return data.centres.filter(c => {
-      const matchFilter = filter === 'all' || (filter === 'attention' ? (c.due === 'overdue' || c.due === 'due_soon') : c.effective_status === filter);
-      return matchFilter && (!q || `${c.name} ${c.address}`.toLowerCase().includes(q));
-    });
-  }, [data.centres, search, filter]);
-
-  const s = data.summary;
-  // Keep the open modal in sync with the freshly loaded row.
-  const current = selected ? data.centres.find(c => String(c.id) === String(selected.id)) || selected : null;
-
-  return (
-    <>
-      <div className="toolbar">
-        <button type="button" className="btn secondary" onClick={() => ctx.setPage('centres')}><ArrowLeft size={16} /> Back to cooling centres</button>
+export default function CentreVerification({ctx}){
+  const {Panel,Empty,E:setError,S:setSuccess,refresh}=ctx;
+  const [data,D]=useState({centres:[]}),[worker,W]=useState(null),[loading,L]=useState(true),[search,S]=useState(''),[filter,F]=useState('all'),[selected,I]=useState(null),[report,R]=useState(null),[reportError,RE]=useState('');
+  const [editing,EDIT]=useState(false),[form,FORM]=useState({}),[photos,PH]=useState([]),[cropping,CROP]=useState(false),[saving,SAVE]=useState(false),[starting,START]=useState(false),[deleting,DEL]=useState(false);
+  const generation=useRef(0),mounted=useRef(true);
+  async function load(){try{const [list,state]=await Promise.all([api('/admin/verification'),api('/admin/venue-ai/status')]);if(mounted.current){D(list);W(state);}}catch(e){if(mounted.current)setError(e.message);}finally{if(mounted.current)L(false);}}
+  useEffect(()=>{mounted.current=true;load();const timer=setInterval(()=>{if(!document.hidden)load();},12000);const hash=location.hash.match(/^#\/centres\/(\d+)$/);if(hash){I(hash[1]);history.replaceState(null,'',location.pathname+location.search+'#/centres');}return()=>{mounted.current=false;clearInterval(timer);};},[]);
+  useEffect(()=>{const seq=++generation.current;let active=true;R(null);RE('');if(selected==null)return;
+    const update=async()=>{try{const value=await api('/admin/centres/'+selected+'/ai');if(active&&seq===generation.current)R(value&&String(value.centre_id)===String(selected)?value:null);}catch(e){if(active)RE(e.message);}};
+    update();const timer=setInterval(update,5000);return()=>{active=false;clearInterval(timer);};},[selected]);
+  const current=data.centres.find(c=>String(c.id)===String(selected));
+  const result=report?.result?.mode==='field_review_v2'?report.result:null,validReport=current&&sameDetails(report?.basis,current)&&freshSources(report,current)&&(!report?.expires_at||Date.parse(report.expires_at)>Date.now());
+  const checks=Object.entries(LABELS).map(([key,label])=>validReport&&result?.checks?.find(c=>c.key===key)||{key,label,value:key==='photos'?photosOf(current).length:current?.[key],status:'unconfirmed',reason:'Waiting for verification of the current details.'});
+  const rows=useMemo(()=>data.centres.filter(c=>(filter==='all'||filter==='published'&&published(c)||filter==='unpublished'&&!published(c))&&(c.name+' '+c.address).toLowerCase().includes(search.toLowerCase())),[data,search,filter]);
+  const gallery=photosOf(current),busy=current?.source_queue_status==='running'||starting;
+  function close(){if(saving||deleting)return;EDIT(false);I(null);}
+  function edit(){FORM({name:current.name||'',address:current.address||'',latitude:current.latitude??'',longitude:current.longitude??'',operatingHours:current.operating_hours||'',contact:current.contact||'',accessPolicy:current.access_policy==='purchase_required'?'purchase_required':'no_purchase',accessNotes:current.access_notes||'',reviewRevision:current.review_revision});PH(gallery.map(url=>({id:'existing:'+url,kind:'existing',url:asset(url),source:url})));EDIT(true);}
+  const change=(key,value)=>FORM(previous=>({...previous,[key]:value}));
+  async function save(e){e.preventDefault();SAVE(true);try{const body=new FormData();Object.entries(form).forEach(([key,value])=>body.append(key,String(value??'')));let index=0;body.append('photoOrder',JSON.stringify(photos.map(photo=>photo.kind==='new'?'new:'+index++:'existing:'+photo.source)));photos.filter(p=>p.kind==='new').forEach(p=>body.append('images',p.file));const saved=await api('/admin/centres/'+current.id+'/ai/profile',{method:'POST',body});EDIT(false);R(null);await load();await refresh();setSuccess(saved.centre?.verified?'Purchase category saved. Existing AI checks remain valid.':'Saved. AI verification is queued; the centre stays unpublished until every required check passes.');}catch(e){setError(e.message);}finally{SAVE(false);}}
+  async function verify(){START(true);try{await api('/admin/centres/'+current.id+'/ai/check',{method:'POST',body:JSON.stringify({})});await load();setSuccess('AI verification requested. The results will update automatically.');}catch(e){setError(e.message);}finally{START(false);}}
+  async function remove(){if(!window.confirm('Delete '+current.name+' from the cooling centre register?'))return;DEL(true);try{await api('/admin/centres/'+current.id,{method:'DELETE'});EDIT(false);I(null);await load();await refresh();setSuccess('Cooling centre deleted.');}catch(e){setError(e.message);}finally{DEL(false);}}
+  return <div className="centre-review-page">
+    {worker&&!worker.ready&&<p className="notice">{worker.message}</p>}
+    <div className="toolbar"><div className="search"><Search size={16}/><input value={search} onChange={e=>S(e.target.value)} placeholder="Search centre or address…" aria-label="Search cooling centres"/></div><select aria-label="Publication filter" value={filter} onChange={e=>F(e.target.value)}><option value="all">All centres</option><option value="published">Published</option><option value="unpublished">Not published</option></select><button type="button" className="btn secondary" onClick={load}><RefreshCw size={15}/>Refresh</button><small>{rows.length} centres</small></div>
+    {worker?.ready&&<p className="review-method" role="status">{worker.automatic?'Automatic AI checking is enabled.':'Automatic AI checking is turned off; you can still request a check in Details.'} {worker.counts?.running??0} checking · {worker.counts?.queued??0} queued · {worker.counts?.done??0} completed · {worker.counts?.blocked??0} need attention. Centres are processed in queue order, not table order.</p>}
+    <Panel title="Cooling centre register" sub="Open Details to complete missing information, manage photos and review each AI check.">
+      {loading?<Empty title="Loading…" text="Please wait."/>:rows.length?<div className="review-register-wrap"><table className="review-register" aria-label="Cooling centre register"><colgroup><col className="review-col-centre"/><col/><col/><col/><col/></colgroup><thead><tr><th>Cooling centre</th><th>Purchase category</th><th>AI checks</th><th>Publication</th><th>Actions</th></tr></thead><tbody>{rows.map(c=>{const total=Object.keys(LABELS).length,passed=sameDetails(c.ai_basis,c)&&Array.isArray(c.ai_checks)?c.ai_checks.filter(k=>Object.hasOwn(LABELS,k.key)&&k.status==='matched').length:0;return <tr key={c.id}><td data-label="Cooling centre"><b title={c.name}>{c.name}</b><small title={c.address}>{c.address}</small></td><td data-label="Purchase category"><CentreAccessBadge centre={c}/></td><td data-label="AI checks"><span className={'review-table-check '+(published(c)?'passed':'')}>{published(c)?<CheckCircle2 size={16}/>:c.source_queue_status==='running'?<Clock3 size={16}/>:<AlertCircle size={16}/>} {c.source_queue_status==='running'?'Checking…':published(c)?'All passed':passed+'/'+total+' passed'}</span></td><td data-label="Publication"><span className={'pill '+(published(c)?'verified':'pending')}>{published(c)?'Published':'Not published'}</span></td><td data-label="Actions"><button type="button" className="btn secondary small" onClick={()=>{EDIT(false);I(c.id);}}>Details</button></td></tr>;})}</tbody></table></div>:<Empty title="No matching centres" text="Imported centres appear here automatically. Try a different search or filter."/>}
+    </Panel>
+    {current&&<ViewportModal onClose={close} labelledBy="centre-review-title" wide>
+      <div className="modalhead"><div><small className="eyebrow">COOLING CENTRE</small><h3 id="centre-review-title">{editing?'Edit centre details':'Centre details & AI checks'}</h3></div><button type="button" className="iconbtn" aria-label="Close centre details" onClick={close} disabled={saving||deleting}><X size={20}/></button></div>
+      <div className="centre-review-dialog">
+        {!editing?<><div className="review-details-heading"><div><h2>{current.name}</h2><p>{current.address}</p></div><CentreAccessBadge centre={current}/></div><div className="review-actions"><button className="btn secondary small" type="button" onClick={edit} disabled={deleting}><Edit3 size={15}/>Edit</button><button className="btn danger-outline small" type="button" onClick={remove} disabled={deleting}>{deleting?'Deleting…':<><Trash2 size={15}/>Delete</>}</button><button className="btn primary small" type="button" onClick={verify} disabled={busy||deleting}><BrainCircuit size={15}/>{busy?'AI checking…':'AI verify again'}</button></div>
+          <CentreGallery key={current.id+gallery.join()} photos={gallery} name={current.name} credits={current.ai_photos||[]}/>
+          <div className="review-check-grid">{checks.map(check=><CheckCard key={check.key} check={check}/>)}</div>
+          {reportError&&<p role="alert">{reportError}</p>}{result?.error_detail&&<p className="notice" role="alert">{result.error_detail}</p>}{current.source_queue_status==='error'&&current.source_error&&<p className="notice" role="alert">{current.source_error}</p>}
+          <div className={'review-publication '+(published(current)?'passed':'unconfirmed')} role="status"><b>{published(current)?<><CheckCircle2 size={21}/>All details and photos passed AI verification. Published.</>:<><AlertCircle size={21}/>Not published — kept in verification.</>}</b>{!published(current)&&<p>{!validReport?'The current details have not completed verification yet.':checks.filter(c=>c.status!=='matched').map(c=>c.label+': '+(c.reason||'not confirmed')).join(' ')} The centre will publish only after every required check passes.</p>}</div>
+          <small className="review-method">{report?'Last checked '+dt(report.checked_at)+'. ':''}Online text evidence is checked with the trained NLI model. Photos need a visual match to an online venue reference. Purchase category and picture licence are not AI checks.</small>
+        </>:<form onSubmit={save}><div className="formgrid"><Field label="Name"><input required maxLength={180} value={form.name} onChange={e=>change('name',e.target.value)}/></Field><Field label="Purchase category"><select value={form.accessPolicy} onChange={e=>change('accessPolicy',e.target.value)}><option value="no_purchase">No purchase needed</option><option value="purchase_required">Purchase expected</option></select></Field><div className="span2"><Field label="Address"><textarea required rows={2} maxLength={1500} value={form.address} onChange={e=>change('address',e.target.value)}/></Field></div><Field label="Opening hours"><input maxLength={180} value={form.operatingHours} onChange={e=>change('operatingHours',e.target.value)} placeholder="For example: Daily 10:00–22:00"/></Field><Field label="Contact"><input maxLength={100} value={form.contact} onChange={e=>change('contact',e.target.value)} placeholder="Venue phone number or email"/></Field><div className="span2"><CentrePhotoEditor value={photos} onChange={PH} onBusyChange={CROP}/></div></div><p className="review-save-note">Save incomplete details if needed. Changing verified information queues a fresh check before publication. No website links are required from you.</p><div className="formactions"><button className="btn primary" type="submit" disabled={saving||cropping}><Save size={16}/>{saving?'Saving…':'Save changes'}</button><button className="btn secondary" type="button" disabled={saving} onClick={()=>EDIT(false)}>Cancel</button></div></form>}
       </div>
-      {s && (s.overdue > 0 || s.dueSoon > 0 || s.pending > 0) && (
-        <div className={'vreminder ' + (s.overdue > 0 ? 'bad' : '')}>
-          <CalendarClock size={18} />
-          {s.overdue > 0 && <span><b>{s.overdue}</b> centre{s.overdue === 1 ? ' is' : 's are'} overdue for inspection</span>}
-          {s.dueSoon > 0 && <span><b>{s.dueSoon}</b> due within 30 days</span>}
-          {s.pending > 0 && <span><b>{s.pending}</b> awaiting first verification</span>}
-          <button className="textlink" onClick={() => setFilter(s.overdue + s.dueSoon > 0 ? 'attention' : 'pending')}>Show these ↗</button>
-        </div>
-      )}
-
-      <div className="metrics">
-        <Metric icon={BadgeCheck} label="Verified" value={s?.verified ?? '—'} note="Listed publicly" color="green" />
-        <Metric icon={Clock3} label="Pending" value={s?.pending ?? '—'} note="Not yet inspected" color="orange" />
-        <Metric icon={AlertTriangle} label="Expired" value={s?.expired ?? '—'} note="Hidden from the public" color="purple" />
-        <Metric icon={CalendarClock} label="Due ≤ 30 days" value={s ? s.dueSoon : '—'} note="Plan the next inspection" color="blue" />
-      </div>
-
-      <div className="toolbar">
-        <div className="search"><Search size={16} /><input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search centre or address…" /></div>
-        <select value={filter} onChange={e => setFilter(e.target.value)} aria-label="Filter by verification">
-          <option value="all">All centres</option>
-          <option value="attention">Needs attention (overdue / due soon)</option>
-          <option value="verified">Verified</option>
-          <option value="pending">Pending</option>
-          <option value="expired">Expired</option>
-          <option value="rejected">Rejected</option>
-        </select>
-        <small>{rows.length} centres</small>
-      </div>
-
-      <Panel title="Verification & inspection register" sub="Only currently verified centres appear in Cooling Centres. Manage pending, rejected and expired records here.">
-        {loading ? <Empty title="Loading…" text="Please wait." /> : rows.length ? (
-          <div className="tablewrap verification-register">
-            <table className="verification-table" aria-label="Cooling centre verification register">
-              <colgroup>
-                <col className="verification-col-centre" />
-                <col className="verification-col-status" />
-                <col className="verification-col-date" />
-                <col className="verification-col-date" />
-                <col className="verification-col-reviewer" />
-                <col className="verification-col-actions" />
-              </colgroup>
-              <thead><tr><th scope="col">Cooling centre</th><th scope="col">Verification</th><th scope="col">Last inspection</th><th scope="col">Next inspection</th><th scope="col">Verified by</th><th scope="col">Actions</th></tr></thead>
-              <tbody>
-                {rows.map(c => (
-                  <tr key={c.id}>
-                    <td data-label="Cooling centre"><b>{c.name}</b><small className="subtle">{c.address}</small></td>
-                    <td data-label="Verification"><span className={'pill ' + c.effective_status}>{status(c.effective_status)}</span></td>
-                    <td data-label="Last inspection">{c.last_inspection_date ? day(c.last_inspection_date) : '—'}{c.inspection_count > 0 && <small className="subtle">{c.inspection_count} inspection{c.inspection_count === 1 ? '' : 's'}</small>}</td>
-                    <td data-label="Next inspection">{c.next_inspection_date ? day(c.next_inspection_date) : '—'}<DueLabel centre={c} /></td>
-                    <td data-label="Verified by">{c.verified_by_name || '—'}{c.verified_at && <small className="subtle">{dt(c.verified_at)}</small>}</td>
-                    <td data-label="Actions"><div className="rowactions"><button type="button" className="btn secondary small" onClick={() => openCentre(c)}><ClipboardCheck size={14} /> {c.verification_status === 'pending' ? 'Verify' : 'Inspect'}</button><button type="button" className="btn secondary small" onClick={()=>{ctx.setPage('centres');window.location.hash='/centres/'+c.id;}}>Details</button></div></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : <Empty title={data.centres.length ? 'No centres match' : 'No cooling centres yet'} text={data.centres.length ? 'Try a different search or filter.' : 'Add a cooling centre first, then verify it here.'} />}
-      </Panel>
-
-      {current && (
-        <ViewportModal onClose={close} labelledBy="inspection-dialog-title" wide>
-            <div className="modalhead">
-              <div><small>RECORD INSPECTION · #{current.id}</small><h2 id="inspection-dialog-title">{current.name}</h2></div>
-              <button className="iconbtn" aria-label="Close" onClick={close}><X /></button>
-            </div>
-            <div className="kv">
-              <div><small>Address</small><span>{current.address}</span></div>
-              <div><small>Current verification</small><span><span className={'pill ' + current.effective_status}>{status(current.effective_status)}</span></span></div>
-              <div><small>Last inspection</small><span>{current.last_inspection_date ? day(current.last_inspection_date) : '—'}</span></div>
-              <div><small>Next inspection</small><span>{current.next_inspection_date ? day(current.next_inspection_date) : '—'}<DueLabel centre={current} /></span></div>
-            </div>
-
-            <form className="stack" onSubmit={submit}>
-              <div className="formgrid">
-                <Field label="Outcome">
-                  <select value={form.outcome} onChange={e => changeOutcome(e.target.value)}>
-                    <option value="verified">Verified — list publicly</option>
-                    <option value="rejected">Rejected — not suitable</option>
-                    <option value="pending">Pending — needs re-inspection</option>
-                  </select>
-                </Field>
-                <Field label="Inspection date">
-                  <input type="date" required max={today()} value={form.inspectedAt} onChange={e => setField('inspectedAt', e.target.value)} />
-                </Field>
-                {form.outcome !== 'rejected' && (
-                  <Field label={form.outcome === 'verified' ? 'Next inspection date *' : 'Scheduled re-inspection (optional)'}>
-                    <input type="date" required={form.outcome === 'verified'} min={form.inspectedAt ? addDays(form.inspectedAt, 1) : undefined} value={form.nextInspectionDate} onChange={e => setField('nextInspectionDate', e.target.value)} />
-                  </Field>
-                )}
-                <div className="span2">
-                  <Field label={form.outcome === 'rejected' ? 'Inspection remarks (required)' : 'Inspection remarks'}>
-                    <textarea rows="3" required={form.outcome === 'rejected'} value={form.remarks} onChange={e => setField('remarks', e.target.value)} placeholder="Condition of the facility, public access, opening hours confirmed, contact verified…" />
-                  </Field>
-                </div>
-                <div className="span2"><Photo label="Inspection evidence (optional)" file={evidence} onChange={setEvidence} /></div>
-              </div>
-              <div className="actions">
-                <button type="button" className="btn secondary" onClick={close}>Close</button>
-                <button className="btn primary" disabled={saving}>{saving ? 'Saving…' : 'Record inspection'}</button>
-              </div>
-            </form>
-
-            <h4>Verification history</h4>
-            {history === null ? <small className="muted">Loading history…</small> : history.length ? (
-              <div className="hist">
-                {history.map(h => (
-                  <div className="hist-item" key={h.id}>
-                    <div className="hist-top">
-                      <span className={'pill ' + h.outcome}>{status(h.outcome)}</span>
-                      <b>Inspected {day(h.inspected_at)}</b>
-                      {h.next_inspection_date && <span>Next: {day(h.next_inspection_date)}</span>}
-                      <span>by {h.inspector_name || 'a removed administrator'} · recorded {dt(h.created_at)}</span>
-                    </div>
-                    {h.remarks && <p>{h.remarks}</p>}
-                    {h.evidence_url && <a href={asset(h.evidence_url)} target="_blank" rel="noreferrer"><img src={asset(h.evidence_url)} alt="Inspection evidence" /></a>}
-                  </div>
-                ))}
-              </div>
-            ) : <small className="muted">No inspections have been recorded for this centre yet.</small>}
-        </ViewportModal>
-      )}
-    </>
-  );
+    </ViewportModal>}
+  </div>;
 }

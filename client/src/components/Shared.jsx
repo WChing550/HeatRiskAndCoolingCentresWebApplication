@@ -6,10 +6,10 @@ import { api, asset, dt, status } from '../lib/api.js';
 export const CENTRE_ACCESS = {
   no_purchase: { label: 'No purchase needed', Icon: DoorOpen, detail: 'Use the public indoor areas without buying food or products. Parking and optional services may have separate charges.' },
   purchase_required: { label: 'Purchase expected', Icon: Coffee, detail: 'Plan to buy a drink or food to use customer seating. Ask staff about seating availability and any minimum order.' },
-  unknown: { label: 'Confirm access', Icon: HelpCircle, detail: 'Ask the venue whether a purchase, admission fee or other access condition applies before visiting.' },
+
 };
 
-export const centreAccessPolicy = centre => Object.hasOwn(CENTRE_ACCESS, centre?.access_policy) ? centre.access_policy : 'unknown';
+export const centreAccessPolicy = centre => Object.hasOwn(CENTRE_ACCESS, centre?.access_policy) ? centre.access_policy : 'no_purchase';
 
 export function CentreAccessBadge({ centre }) {
   const key = centreAccessPolicy(centre), { label, Icon } = CENTRE_ACCESS[key];
@@ -20,7 +20,10 @@ export function CentreVisitInfo({ centre }) {
   const policy = CENTRE_ACCESS[centreAccessPolicy(centre)];
   return <aside className={'centre-visit-info ' + centreAccessPolicy(centre)} aria-label="Purchase and access information">
     <span className="centre-visit-icon"><Wallet size={21} aria-hidden="true" /></span>
-    <div><small>BEFORE YOU VISIT</small><CentreAccessBadge centre={centre} /><p>{centre.access_notes?.trim() || policy.detail}</p></div>
+    <div><small>BEFORE YOU VISIT</small><CentreAccessBadge centre={centre} />
+      {centre.verified === true && centre.ai_passed === true &&
+        <small className="centre-entry-confirmed">Details and photos checked</small>}
+      <p>{centre.access_notes?.trim() || policy.detail}</p></div>
   </aside>;
 }
 
