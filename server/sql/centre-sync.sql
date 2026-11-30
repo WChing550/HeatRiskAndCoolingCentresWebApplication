@@ -80,17 +80,43 @@ CREATE TABLE IF NOT EXISTS centre_source_queue (
 );
 CREATE INDEX IF NOT EXISTS idx_centre_source_queue_due ON centre_source_queue(next_at,centre_id);
 
+-- Canonical contact value is shared with the API/model policy. Real contacts
+-- remain subject to verification; only explicit unavailable placeholders skip.
+CREATE OR REPLACE FUNCTION centre_contact_value(raw_contact TEXT) RETURNS TEXT
+LANGUAGE SQL IMMUTABLE AS $contact$
+  WITH cleaned AS (
+    SELECT regexp_replace(COALESCE(raw_contact,''),'^[[:space:]]+|[[:space:]]+$','','g') actual
+  ), labels AS (
+    SELECT actual,lower(regexp_replace(actual,'[[:space:]]+',' ','g')) label FROM cleaned
+  )
+  SELECT CASE WHEN label IN('','n/a','n.a.','na','none','null','nil','not available','not provided','not collected','unavailable','no contact','no contact available')
+    OR label ~ '^(contact( number)?|phone( number)?|telephone( number)?) (is )?(not (provided|available|collected)|unavailable)( (in|from) openstreetmap)?[.]?$'
+    OR label ~ '^(not (provided|available|collected)|unavailable)( (in|from) openstreetmap)?[.]?$'
+    THEN 'Not available' ELSE actual END FROM labels;
+$contact$;
+ALTER TABLE cooling_centres ALTER COLUMN contact SET DEFAULT 'Not available';
+UPDATE cooling_centres SET contact=centre_contact_value(contact)
+WHERE contact IS DISTINCT FROM centre_contact_value(contact);
+
 -- A pass is invalidated by edits, changed/missing OSM evidence, a later failed
 -- check, or expiry. Existing records are kept but need an AI pass to be public.
 CREATE OR REPLACE VIEW centre_ai_eligibility AS
 SELECT c.id centre_id,r.id run_id,r.status ai_status,r.model,r.checked_at,r.expires_at,
-  COALESCE(r.status='passed' AND r.result->>'mode'='field_review_v2' AND r.expires_at>NOW()
+  COALESCE(r.status='passed' AND r.result->>'mode'='field_review_v3' AND r.expires_at>NOW()
     AND jsonb_array_length(COALESCE(r.result->'checks','[]'::jsonb))=5
-    AND r.result->'checks' @> '[{"key":"name","status":"matched"},{"key":"address","status":"matched"},{"key":"operating_hours","status":"matched"},{"key":"contact","status":"matched"},{"key":"photos","status":"matched"}]'::jsonb
-    AND NOT EXISTS(SELECT 1 FROM jsonb_array_elements(COALESCE(r.result->'checks','[]'::jsonb)) ck WHERE ck->>'status' IS DISTINCT FROM 'matched')
+    AND r.result->'checks' @> '[{"key":"name","status":"matched"},{"key":"address","status":"matched"},{"key":"operating_hours","status":"matched"},{"key":"photos","status":"matched"}]'::jsonb
+    AND (
+      (centre_contact_value(c.contact)='Not available'
+       AND r.result->>'contact_policy'='optional_if_unavailable_v1'
+       AND r.result->'contact_required'='false'::jsonb
+       AND r.result->'checks' @> '[{"key":"contact","status":"not_applicable","value":"Not available","required":false}]'::jsonb)
+      OR
+      (centre_contact_value(c.contact)<>'Not available'
+       AND r.result->'checks' @> jsonb_build_array(jsonb_build_object('key','contact','status','matched','value',centre_contact_value(c.contact))))
+    )
     AND r.basis=jsonb_build_object('name',c.name,'address',c.address,'latitude',c.latitude::double precision,
-      'longitude',c.longitude::double precision,'operating_hours',c.operating_hours,'contact',COALESCE(c.contact,''),
-      'image_urls',to_jsonb(c.image_urls))
+      'longitude',c.longitude::double precision,'operating_hours',c.operating_hours,'contact',centre_contact_value(c.contact),
+      'image_urls',to_jsonb(c.image_urls),'ai_source_urls',to_jsonb(c.ai_source_urls))
     AND r.osm_versions=COALESCE((SELECT jsonb_object_agg(s.external_id,s.snapshot_hash||CASE WHEN s.missing_since IS NULL THEN '' ELSE '|missing' END)
        FROM centre_sync_sources s WHERE s.centre_id=c.id),'{}'::jsonb),FALSE) passed,
   COALESCE(r.result->'photos','[]'::jsonb) photos
@@ -106,7 +132,8 @@ DO $$ BEGIN IF NOT EXISTS(SELECT 1 FROM pg_constraint WHERE conname='centre_purc
   ALTER TABLE cooling_centres ADD CONSTRAINT centre_purchase_policy_two_categories CHECK(access_policy IN('no_purchase','purchase_required'));
 END IF; END $$;
 INSERT INTO centre_source_queue(centre_id,status,next_at)
-SELECT c.id,'queued',NOW() FROM cooling_centres c LEFT JOIN LATERAL(SELECT result->>'mode' mode FROM centre_ai_runs WHERE centre_id=c.id ORDER BY id DESC LIMIT 1) last_run ON TRUE
-WHERE last_run.mode IS DISTINCT FROM 'field_review_v2'
+SELECT c.id,'queued',NOW() FROM cooling_centres c LEFT JOIN LATERAL(SELECT result->>'mode' mode,result->>'contact_policy' contact_policy FROM centre_ai_runs WHERE centre_id=c.id ORDER BY id DESC LIMIT 1) last_run ON TRUE
+WHERE last_run.mode IS DISTINCT FROM 'field_review_v3'
+  OR (centre_contact_value(c.contact)='Not available' AND last_run.contact_policy IS DISTINCT FROM 'optional_if_unavailable_v1')
 ON CONFLICT(centre_id) DO UPDATE SET status='queued',next_at=NOW(),error=NULL WHERE centre_source_queue.status<>'running';
 COMMIT;

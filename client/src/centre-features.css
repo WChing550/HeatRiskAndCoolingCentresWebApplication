@@ -1695,3 +1695,28 @@ html[data-theme="dark"] .review-publication { background:#443725;border-color:#7
 
 .centre-review-dialog .gallery-track { scrollbar-width:none; }
 .centre-review-dialog .gallery-track::-webkit-scrollbar { display:none; }
+
+/* Show complete original photos within consistent centre/gallery frames. */
+.centre-tile-photo img,
+.gallery-track img,
+.gallery-thumbnails img,
+.photo-edit-tile > img { object-fit: contain; }
+.centre-tile:hover .centre-tile-photo img { transform: none; }
+
+.review-source-pages { border:1px solid #cbd8d3; border-radius:12px; padding:18px; margin:20px 0; }
+.review-source-pages h4 { margin:0 0 8px; }
+.review-source-pages p,.review-source-pages small { font-size:12px; line-height:1.65; }
+.review-source-pages ul { list-style:none; padding:0; margin:14px 0 0; }
+.review-source-pages li+li { border-top:1px solid #dce5e0; padding-top:12px; margin-top:12px; }
+.review-source-pages a { overflow-wrap:anywhere; }
+.review-source-pages a svg { margin-left:5px; vertical-align:middle; }
+.review-source-pages small { display:block; margin-top:5px; }
+.review-source-pages summary { cursor:pointer; margin-top:14px; font-size:12px; }
+.review-source-pages details p { overflow-wrap:anywhere; }
+html[data-theme="dark"] .review-source-pages { border-color:#3f5651; background:#17231f; }
+html[data-theme="dark"] .review-source-pages li+li { border-color:#33443e; }
+
+.review-check.not-required { border-color:#c7d0d4; border-left-color:#8d9ca3; background:#f2f5f6; }
+.review-check-state.not-required { color:#667980; }
+html[data-theme="dark"] .review-check.not-required { background:#202830; border-color:#46535d; border-left-color:#91a0ab; }
+html[data-theme="dark"] .review-check-state.not-required { color:#b2c0cb; }

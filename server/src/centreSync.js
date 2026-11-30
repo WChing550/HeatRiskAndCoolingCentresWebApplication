@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import rateLimit from 'express-rate-limit';
 import { pool } from './db.js';
 import { insideKL } from './centreLocation.js';
+import { contactValue } from './centreContact.js';
 
 const PUBLIC_FILTERS = `[!"office"][!"residential"]
 ["access"!~"^(private|no|permit|residents|employees|staff|members|students|military|delivery)$",i]
@@ -262,7 +263,7 @@ export async function applyOSMInspectionReview(db, centre, body, outcome, userId
     if (!['open', 'temporarily_closed', 'maintenance', 'unavailable'].includes(body.osmStatus)) throw fail('Choose the checked operational status.', 400);
     if (!['no_purchase', 'purchase_required'].includes(body.osmAccessPolicy)) throw fail('Confirm whether a purchase is needed before publishing.', 400);
     await db.query(`UPDATE cooling_centres SET name=$1,address=$2,operating_hours=$3,contact=$4,status=$5,access_policy=$6,access_notes=$7,updated_at=NOW() WHERE id=$8`,
-      [name, address, hours, contact || null, body.osmStatus, body.osmAccessPolicy, notes, centre.id]);
+      [name, address, hours, contactValue(contact), body.osmStatus, body.osmAccessPolicy, notes, centre.id]);
     changes = { name, address, operating_hours: hours, status: body.osmStatus, access_policy: body.osmAccessPolicy,
       air_conditioning_confirmed: true, free_public_entry_confirmed: true, outside_mall_confirmed: [true, 'true'].includes(body.osmOutsideMallConfirmed) };
   }
@@ -311,7 +312,7 @@ export function createCentreSyncService({ db = pool, fetchImpl = fetch, now = ()
           const v = venue.snapshot;
           centreId = (await connection.query(`INSERT INTO cooling_centres(name,address,area,latitude,longitude,operating_hours,contact,facilities,status,verified,verification_status,access_policy)
             VALUES($1,$2,'Kuala Lumpur',$3,$4,$5,$6,'{}','unavailable',FALSE,'pending',$7) RETURNING id`,
-          [v.name, v.address || MISSING_ADDRESS, v.latitude, v.longitude, v.operating_hours || MISSING_HOURS, v.contact, v.purchase_hint==='purchase_required'?'purchase_required':'no_purchase'])).rows[0].id;
+          [v.name, v.address || MISSING_ADDRESS, v.latitude, v.longitude, v.operating_hours || MISSING_HOURS, contactValue(v.contact), v.purchase_hint==='purchase_required'?'purchase_required':'no_purchase'])).rows[0].id;
           created.set(item.target, centreId);
         } else if (created.has(centreId)) centreId = created.get(centreId);
         await connection.query(`INSERT INTO centre_sync_sources(external_id,centre_id,imported,snapshot,snapshot_hash,needs_review,first_seen_at,last_seen_at,changed_at)

@@ -12,21 +12,22 @@ import re
 import sys
 import tempfile
 from urllib.parse import urljoin,urlparse
+from evidence_links import words,name_words,connect_branch_evidence,contact_matches,address_evidence,contact_value,contact_unavailable,CONTACT_UNAVAILABLE,CONTACT_POLICY
 
 MODEL_ID="MoritzLaurer/multilingual-MiniLMv2-L6-mnli-xnli"
 MODEL_DIR=Path(__file__).resolve().parent/"model"
-VERSION="field-review-v2"
+VERSION="field-review-v3"
 THRESHOLD=.80
 
 def norm(value):
     return re.sub(r"\s+"," ",str(value or "")).strip()
 
 def tokens(value):
-    return set(re.findall(r"[^\W_]+",norm(value).lower()))-{"the","and","kuala","lumpur","malaysia","www","com","my"}
+    return words(value)-{"the","and","kuala","lumpur","malaysia","www","com","my"}
 
 def coverage(name,text):
-    words=tokens(name)
-    return len(words&tokens(text))/max(1,len(words))
+    significant=name_words(name)
+    return len(significant&tokens(text))/max(1,len(significant))
 
 def near(a,b):
     try:
@@ -72,16 +73,25 @@ def parse_document(source,venue):
             if url not in related and not re.search(r"\.(pdf|jpg|png|zip)(?:[?#]|$)",url,re.I):
                 related.append(url)
     related.sort(key=lambda u: next((i for i,word in enumerate(['contact','opening','hours','location','visit','facilit','faq','about']) if word in u.lower()),99))
-    phones=[norm(a.get("href","")[4:]) for a in soup.select('a[href^="tel:"]')]
+    phones=[norm(a.get("href","")[4:].split(';')[0]) for a in soup.select('a[href^="tel:"]')]
+    emails=[norm(a.get('href','')[7:].split('?')[0]) for a in soup.select('a[href^="mailto:"]')]
     for element in soup.select("title,script,style,nav,form,.comments,.testimonials,[itemprop='review']"):
         element.decompose()
     lines=[norm(line) for line in soup.get_text("\n",strip=True).splitlines() if norm(line)]
+    # A contact may be plain labelled text rather than a clickable tel/mailto.
+    for line in lines:
+        if re.search(r'\b(?:telephone|tel|phone|contact)\b|(?:^|\s)T\s*:',line,re.I):
+            for phone in re.findall(r'\+?\d[\d ()-]{5,}\d',line):
+                if 7<=len(re.sub(r'\D','',phone))<=15 and phone not in phones:phones.append(phone)
+        if re.search(r'\b(?:e-?mail|contact)\b',line,re.I):
+            for email in re.findall(r'[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}',line):
+                if email not in emails:emails.append(email)
     text=norm(" ".join(lines))[:160000]
     name_match=coverage(venue["name"],title+" "+text)>=.75
     current_address=venue.get("address","")
-    street=tokens(current_address.split(",")[0]);postcode=re.search(r"\b\d{5}\b",current_address)
-    address_match=len(street)>=2 and len(street&tokens(text))/len(street)>=.75 and (not postcode or postcode.group() in text)
-    candidates=[]
+    address_check=address_evidence(current_address,lines);postcode=re.search(r"\b\d{5}\b",current_address)
+    address_match=address_check['matched']
+    candidates=[];entity_conflict=False
     for entity in entities:
         types=entity.get('@type',[]);types=[types] if isinstance(types,str) else types
         types={str(t).rsplit('/',1)[-1] for t in types}
@@ -96,10 +106,12 @@ def parse_document(source,venue):
         has_geo=isinstance(geo,dict) and geo.get("latitude") is not None and geo.get("longitude") is not None
         close=has_geo and near([venue["latitude"],venue["longitude"]],[geo.get("latitude"),geo.get("longitude")])
         if has_geo and not close:
+            entity_conflict=True
             continue
         entity_addr=address_text(entity.get("address"))
         entity_post=re.search(r"\b\d{5}\b",entity_addr)
         if not close and postcode and entity_post and postcode.group()!=entity_post.group():
+            entity_conflict=True
             continue
         candidates.append((2 if close else 1,entity))
     matched=max(candidates,key=lambda pair:pair[0])[1] if candidates else None
@@ -124,6 +136,8 @@ def parse_document(source,venue):
         for key,target,limit in [("telephone","contact",100),("description","description",600)]:
             if isinstance(matched.get(key),str):
                 profile[target]=norm(matched[key])[:limit]
+        if isinstance(matched.get('telephone'),str):phones.append(norm(matched['telephone']))
+        if isinstance(matched.get('email'),str):emails.append(norm(matched['email']))
     if "address" not in profile:
         for index,line in enumerate(lines):
             window=" ".join(lines[max(0,index-1):index+2])
@@ -142,6 +156,7 @@ def parse_document(source,venue):
                     break
     if "contact" not in profile and phones:
         profile["contact"]=phones[0][:100]
+    if "contact" not in profile and emails:profile['contact']=emails[0][:100]
     if "description" not in profile:
         desc=soup.find("meta",attrs={"name":"description"})
         if desc and desc.get("content"):
@@ -151,18 +166,26 @@ def parse_document(source,venue):
     posts=set(re.findall(r"\b\d{5}\b",text))
     wrong_branch=name_match and not geo_match and bool(postcode) and bool(posts) and postcode.group() not in posts and not matched
     entity_address=address_text(matched.get('address')) if matched else ''
-    entity_address_match=len(street)>=2 and len(street&tokens(entity_address))/len(street)>=.75 and (not postcode or postcode.group() in entity_address)
+    entity_address_match=address_evidence(current_address,[entity_address])['matched'] if entity_address else False
     branch_match=geo_match or address_match or entity_address_match
     identity=name_match and branch_match and not wrong_branch
+    reason="Venue name and branch address/coordinates match"
+    if not identity:
+        if not name_match:reason="The page did not establish the stored centre name."
+        elif wrong_branch:reason="The page contains a different postcode/branch."
+        elif address_check['number_conflict']:reason="The street address contains a different building/house number."
+        elif not address_check['street_match']:reason="The page did not confirm the street: "+address_check['street']
+        elif not address_check['postcode_match']:reason="The street was found, but the same address section did not confirm postcode "+str(address_check['postcode'])+"."
+        else:reason="Venue name matches but branch address/coordinates are not established."
     excerpt=title+". "+" ".join([line for line in lines if coverage(venue["name"],line)>=.75][:4])
     if matched:
         excerpt+=". "+norm(matched.get("name"))+". "+address_text(matched.get("address"))
     if len(excerpt)<40:
         excerpt+=". "+text[:500]
     return {"url":source["url"],"title":title,"fetched_at":source["fetched_at"],"sha256":source["sha256"],
-            "identity_match":identity,"match_level":"branch" if identity else "unmatched",
-            "identity_reason":"Venue name and branch address/coordinates match" if identity else "Venue name matches but branch address is not established" if name_match and not wrong_branch else "Page does not match this venue/branch",
-            "profile":{k:v for k,v in profile.items() if k!="description"},"related_urls":related[:3],"excerpt":norm(excerpt)[:1400]}
+            "identity_match":identity,"name_match":name_match,"branch_conflict":bool(not identity and (wrong_branch or entity_conflict)),"match_level":"branch" if identity else "unmatched",
+            "identity_reason":reason,"address_check":address_check,
+            "profile":{k:v for k,v in profile.items() if k!="description"},"contacts":phones+emails,"related_urls":related[:3],"excerpt":norm(excerpt)[:1400]}
 
 def load_model(download=False):
     os.environ["USE_TF"]="0";os.environ["USE_TORCH"]="1"
@@ -185,6 +208,11 @@ def document(source,venue):
     from bs4 import BeautifulSoup
     doc=parse_document(source,venue)
     soup=BeautifulSoup(source['html'],'html.parser')
+    linked=[]
+    for a in soup.select('a[href]'):
+        url=urljoin(source['url'],a.get('href','')).split('#')[0]
+        if url.startswith('https://') and url not in linked:linked.append(url)
+    doc['linked_urls']=linked[:250]
     for e in soup.select("script,style,nav,form,.comments,[itemprop='review']"):e.decompose()
     lines=[norm(t) for t in soup.get_text('\n',strip=True).splitlines() if norm(t)]
     doc['lines']=[]
@@ -193,6 +221,10 @@ def document(source,venue):
         clipped=line[:1000]
         if size+len(clipped)>100000:break
         doc['lines'].append(clipped);size+=len(clipped)
+    for contact in doc.get('contacts',[]):
+        line='Contact: '+contact
+        if line not in doc['lines']:doc['lines'].append(line)
+    if doc['profile'].get('contact') and 'Contact: '+doc['profile']['contact'] not in doc['lines']:doc['lines'].append('Contact: '+doc['profile']['contact'])
     doc['profile'].pop('description',None)
     images=[]
     for tag in soup.select('meta[property="og:image"],meta[name="twitter:image"],img[src],img[data-src]'):
@@ -211,6 +243,7 @@ def document(source,venue):
     return doc
 
 def target_missing(field,value):
+    if field=='contact':return contact_unavailable(value)
     return not value or isinstance(value,str) and bool(re.search(r'not provided|not collected|not available|^unavailable$',value,re.I))
 
 def phone_digits(value):
@@ -219,9 +252,10 @@ def phone_digits(value):
 def match_sources(payload,tokenizer,model):
     import torch
     from field_normalise import schedule_matches
-    venue=payload['venue'];docs=[document(s,venue) for s in payload.get('sources',[])[:6]]
+    venue=payload['venue'];docs=connect_branch_evidence([document(s,venue) for s in payload.get('sources',[])[:8]])
     labels={str(v).lower():int(k) for k,v in model.config.id2label.items()}
     target={k:v for k,v in venue.items() if k not in ['description','facilities','status']}
+    target['contact']=contact_value(target.get('contact'))
     for doc in docs:
         if not doc['identity_match']:continue
         for field in ['name','address','operating_hours','contact']:
@@ -233,7 +267,13 @@ def match_sources(payload,tokenizer,model):
         return {name:round(values[index],6) for name,index in labels.items()}
     for field in ['name','address','operating_hours','contact']:
         value=target.get(field);items=[value]
+        if field=='contact':
+            value=contact_value(value);target['contact']=value;items=[value]
+            if contact_unavailable(value):
+                checks.append({'key':'contact','label':'Contact','value':CONTACT_UNAVAILABLE,'status':'not_applicable','required':False,'evidence':[],'reason':'No contact was provided or found in matching source pages. Contact verification is not required.'})
+                continue
         check={'key':field,'label':FIELD_LABELS[field],'value':value,'status':'missing' if target_missing(field,value) else 'unconfirmed','evidence':[],'reason':'Missing '+FIELD_LABELS[field].lower() if target_missing(field,value) else 'No matching online evidence found.'}
+        if check['status']!='missing':check['reason']='No matching '+FIELD_LABELS[field].lower()+' was found in readable pages for this centre/branch.' if any(d['identity_match'] for d in docs) else 'The readable pages did not establish the correct centre and branch.' if docs else 'No source webpage could be read.'
         if check['status']=='missing':checks.append(check);continue
         matched_items=[]
         for item in items:
@@ -244,7 +284,7 @@ def match_sources(payload,tokenizer,model):
                 if field=='address' and not doc['identity_match']:continue
                 lines=doc['lines']
                 if field=='contact':
-                    found=[line for line in lines if str(item).lower() in line.lower()] if '@' in str(item) else [line for line in lines if phone_digits(item) and phone_digits(item) in phone_digits(line)]
+                    found=[line for line in lines if contact_matches(item,line)]
                     if not found:continue
                     claim=venue['name']+' can be contacted at '+str(item)+'.'
                 elif field=='operating_hours':
@@ -253,14 +293,20 @@ def match_sources(payload,tokenizer,model):
                         if re.search(r'opening|operating|business hours|waktu|daily|monday|tuesday|wednesday|thursday|friday|saturday|sunday',line,re.I) and not re.search(r'\b(?:bus|monorail|train|transit|MRT|LRT|parking|carpark)\b',' '.join(lines[max(0,i-6):i+4]),re.I):found.append(' '.join(lines[max(0,i-1):i+3]))
                     if doc['profile'].get('operating_hours'):found.insert(0,doc['profile']['operating_hours'])
                     claim=venue['name']+' is open to visitors during these hours: '+str(item)+'.'
-                elif field=='address':found=[doc['profile'].get('address') or doc['excerpt']];claim=venue['name']+' is located at '+str(item)+'.'
+                elif field=='address':
+                    found=[doc['profile'].get('address') or doc['excerpt']];postcode=re.search(r'\b\d{5}\b',str(item))
+                    if postcode:found+=[' '.join(lines[max(0,i-1):i+2]) for i,line in enumerate(lines) if postcode.group() in line]
+                    claim=venue['name']+' is located at '+str(item)+'.'
                 else:found=[doc['excerpt']];claim='This information describes '+str(item)+'.'
                 for quote in found[:5]:
                     premise=norm(doc['title']+'. '+quote)[:1500];scores=nli(premise,claim)
                     evidence={'url':doc['url'],'quote':norm(quote)[:650],'scores':scores}
                     exact_hours=field=='operating_hours' and schedule_matches(str(item),quote)
                     if exact_hours:evidence={'url':doc['url'],'quote':norm(quote)[:650],'method':'Normalised day/time notation'}
-                    if exact_hours or scores['entailment']>=THRESHOLD and scores['contradiction']<.5:support.append(evidence)
+                    exact_contact=field=='contact' and contact_matches(item,quote)
+                    if exact_contact:evidence={'url':doc['url'],'quote':norm(quote)[:650],'method':'Normalised telephone/email match'}
+                    if doc.get('match_level')=='linked_branch':evidence['identity_source_urls']=doc.get('identity_source_urls',[])
+                    if exact_hours or exact_contact or scores['entailment']>=THRESHOLD and scores['contradiction']<.5:support.append(evidence)
                     elif scores['contradiction']>=.85:conflict.append(evidence)
             if support and not conflict:matched_items.append(str(item));check['evidence'].append(max(support,key=lambda e:(bool(e.get('method')),e.get('scores',{}).get('entailment',0))))
             if conflict:check['conflicting_evidence']=conflict[:2]
@@ -269,17 +315,19 @@ def match_sources(payload,tokenizer,model):
         checks.append(check)
     from photo_match import verify_photos
     photos=verify_photos(payload.get('images',{}));checks.append(photos)
-    passed=all(c['status']=='matched' for c in checks)
-    public_docs=[{k:d[k] for k in ['url','title','identity_match','identity_reason','fetched_at','sha256','profile','image_urls'] if k in d} for d in docs]
-    return {'mode':'field_review_v2','model':MODEL_ID,'model_executed':True,'status':'passed' if passed else 'insufficient','candidate':target,'checks':checks,'sources':public_docs,
-      'reasons':[] if passed else [c['label']+': '+c.get('reason','not confirmed') for c in checks if c['status']!='matched']}
+    contact_required=not contact_unavailable(target.get('contact'))
+    accepted=lambda c:c['status']=='matched' or c['key']=='contact' and not contact_required and c['status']=='not_applicable'
+    passed=all(accepted(c) for c in checks)
+    public_docs=[{k:d[k] for k in ['url','title','identity_match','identity_reason','address_check','match_level','identity_source_urls','fetched_at','sha256','profile','image_urls'] if k in d} for d in docs]
+    return {'mode':'field_review_v3','contact_policy':CONTACT_POLICY,'contact_required':contact_required,'required_check_count':5 if contact_required else 4,'model':MODEL_ID,'model_executed':True,'status':'passed' if passed else 'insufficient','candidate':target,'checks':checks,'sources':public_docs,
+      'reasons':[] if passed else [c['label']+': '+c.get('reason','not confirmed') for c in checks if not accepted(c)]}
 
 def main():
     parser=argparse.ArgumentParser();parser.add_argument("mode",choices=["setup","inspect","parse","check"]);args=parser.parse_args()
     if args.mode=="inspect":
-        print(json.dumps({"ready":(MODEL_DIR/"venue-model.json").exists(),"model":MODEL_ID,"mode":"field_review_v2"}));return
+        print(json.dumps({"ready":(MODEL_DIR/"venue-model.json").exists(),"model":MODEL_ID,"mode":"field_review_v3"}));return
     if args.mode=="parse":
-        payload=json.load(sys.stdin);print(json.dumps({"sources":[document(s,payload["venue"]) for s in payload.get("sources",[])[:6]]},ensure_ascii=False));return
+        payload=json.load(sys.stdin);print(json.dumps({"sources":connect_branch_evidence([document(s,payload["venue"]) for s in payload.get("sources",[])[:8]])},ensure_ascii=False));return
     tokenizer,model=load_model(args.mode=="setup")
     if args.mode=="setup":
         print(json.dumps({"ready":True,"model":MODEL_ID,"directory":str(MODEL_DIR)}))

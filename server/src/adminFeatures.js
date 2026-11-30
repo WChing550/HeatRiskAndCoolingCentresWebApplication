@@ -1,6 +1,7 @@
 import {notifyAlertSubscribers} from './accountFeatures.js';
 import {walkingDirections} from './centreLocation.js';
 import {savedPhotos} from './centrePhotos.js';
+import {contactValue} from './centreContact.js';
 // HeatSafe KL — Admin submodules:
 //   1. User Management            4. Heat Alert Management
 //   2. Centre Verification        5. Activity Log / Audit Trail
@@ -32,6 +33,7 @@ export function centreOut(row) {
   const {expired: _drop, ...rest} = row;
   return {
     ...rest,
+    contact: contactValue(row.contact),
     image_urls: [...new Set([...savedPhotos(row),...(row.ai_photos||[]).map(p=>p.url)])],
     walking_directions_url: walkingDirections(row),
     last_inspection_date: ymd(row.last_inspection_date),

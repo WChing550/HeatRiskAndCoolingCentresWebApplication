@@ -11,6 +11,22 @@ const DEFAULT_DOMAINS = ['dbkl.gov.my','pnm.gov.my','pavilion-kl.com','aeonmallm
 export const trustedDomains = () => [...new Set([...DEFAULT_DOMAINS,...(process.env.VENUE_TRUSTED_DOMAINS||'').split(',').map(s=>s.trim().toLowerCase()).filter(Boolean)])];
 const apiDomains = ['commons.wikimedia.org','www.wikidata.org'];
 const onDomain = (host,domains) => domains.some(d=>host===d || host.endsWith('.'+d));
+export const MAX_SOURCE_LINKS = 6;
+export function parseSourceLinks(raw, previous = []) {
+  const values=raw===undefined?previous:Array.isArray(raw)?raw:typeof raw==='string'?raw.split(/\r?\n/):null;
+  if(!Array.isArray(values)||values.length>MAX_SOURCE_LINKS*2)throw error('Enter up to 6 HTTPS webpage links, one per line.');
+  const links=[];
+  for(const value of values){
+    if(typeof value!=='string')throw error('Source links must be HTTPS webpage URLs.');
+    const text=value.trim();if(!text)continue;
+    let u;try{u=new URL(text);}catch{throw error('Enter a complete HTTPS webpage URL: '+text.slice(0,100));}
+    const host=u.hostname.toLowerCase().replace(/^\[|\]$/g,'');
+    if(text.length>2048||u.protocol!=='https:'||u.username||u.password||u.port&&u.port!=='443'||net.isIP(host)||!host.includes('.')||/(?:^|\.)(?:localhost|local|internal|test|invalid)$/.test(host))throw error('Source links must use HTTPS on public websites. Local/private addresses and sign-in credentials are not allowed.');
+    u.hash='';if(!links.includes(u.href))links.push(u.href);
+  }
+  if(links.length>MAX_SOURCE_LINKS)throw error('Enter at most 6 source webpage links.');
+  return links;
+}
 export function validateSourceURL(value,domains=trustedDomains()) {
   let url; try { url=new URL(value); } catch { throw error('Enter a complete HTTPS source URL.'); }
   if(url.protocol!=='https:' || url.username || url.password || (url.port && url.port!=='443') || net.isIP(url.hostname) ||

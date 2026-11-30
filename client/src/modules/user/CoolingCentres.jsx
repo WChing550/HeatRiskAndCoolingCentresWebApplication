@@ -234,7 +234,7 @@ export default function UserCoolingCentres({
             <div className="centre-detail-grid">
               <DetailRow icon={MapPin} label="Address">{selectedCentre.address}</DetailRow>
               <DetailRow icon={Clock3} label="Operating hours">{selectedCentre.operating_hours}</DetailRow>
-              <DetailRow icon={Phone} label="Contact">{selectedCentre.contact}</DetailRow>
+              <DetailRow icon={Phone} label="Contact">{selectedCentre.contact || 'Not available'}</DetailRow>
             </div>
 
           </section>
