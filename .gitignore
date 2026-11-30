@@ -37,3 +37,7 @@ ml/heat_risk_prediction/data/
 ml/heat_risk_prediction/models/*comparison.csv
 ml/heat_risk_prediction/models/*test-predictions.csv
 *.log
+
+# Venue AI environment and downloaded model
+ml/venue_verification/.venv/
+ml/venue_verification/model/

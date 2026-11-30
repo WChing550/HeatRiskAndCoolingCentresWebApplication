@@ -1,12 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Search, LocateFixed, ArrowLeft, Heart, MapPin, Clock3, Phone, Wrench, CheckCircle2 } from 'lucide-react';
+import { Building2, Search, LocateFixed, ArrowLeft, Heart, MapPin, Clock3, Phone, CheckCircle2 } from 'lucide-react';
 import CentreLocationMap from '../../components/CentreLocationMap.jsx';
 import CoolingCentresDirectoryMap from '../../components/CoolingCentresDirectoryMap.jsx';
 import CentreGallery from '../../components/CentreGallery.jsx';
 import { centrePhotos } from '../../lib/centrePhotos.js';
 import { isPublishedCentre } from '../../lib/centreVisibility.js';
-import { Empty } from '../../components/Shared.jsx';
-import { asset, status } from '../../lib/api.js';
+import { Empty, CENTRE_ACCESS, CentreAccessBadge, CentreAccessFilters, CentreVisitInfo, centreAccessPolicy } from '../../components/Shared.jsx';
+import { asset } from '../../lib/api.js';
 
 // Haversine formula to calculate straight-line distance in kilometers
 function getDistanceKm(lat1, lon1, lat2, lon2) {
@@ -68,7 +68,8 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
       type="button"
       className="centre-tile centre-tile--reveal"
       onClick={() => onOpen(centre)}
-      aria-label={`${centre.name}. Address: ${centre.address}`}
+      aria-label={`${centre.name}. ${CENTRE_ACCESS[centreAccessPolicy(centre)].label}. Address: ${centre.address}`}
+      title={`${centre.name}\n${CENTRE_ACCESS[centreAccessPolicy(centre)].label}\n${centre.address}`}
     >
       <div className="centre-tile-photo">
         {cover ? <img src={asset(cover)} alt="" loading="lazy" /> : <Building2 size={40} />}
@@ -80,6 +81,7 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
       </div>
       <div className="centre-tile-caption">
         <h3>{centre.name}</h3>
+        <div className="centre-tile-access"><CentreAccessBadge centre={centre} /></div>
         <div ref={address} className="centre-tile-address">
           <span className="centre-tile-location-icon" aria-hidden="true">
             <MapPin size={18} />
@@ -111,6 +113,7 @@ export default function UserCoolingCentres({
   favIds = [], onToggleFavourite, signedIn = false, onSignIn,
 }) {
   const [search, setSearch] = useState('');
+  const [accessFilter, setAccessFilter] = useState('all');
   const [sortNearest, setSortNearest] = useState(true);
   const [favOnly, setFavOnly] = useState(false);
   const [needSignIn, setNeedSignIn] = useState(false);
@@ -159,7 +162,7 @@ export default function UserCoolingCentres({
     locate?.();
   }
 
-  const filteredCentres = useMemo(() => centres
+  const matchingCentres = useMemo(() => centres
     .filter(centre => isPublishedCentre(centre) &&
       (!favOnly || favIds.includes(String(centre.id))) &&
       `${centre.name} ${centre.address}`.toLowerCase().includes(search.toLowerCase()))
@@ -179,6 +182,8 @@ export default function UserCoolingCentres({
       return a.distance - b.distance;
     }),
   [centres, search, userCoords, sortNearest, favOnly, favIds]);
+  const filteredCentres = useMemo(() => matchingCentres.filter(centre =>
+    accessFilter === 'all' || centreAccessPolicy(centre) === accessFilter), [matchingCentres, accessFilter]);
 
   if (page !== 'centres') return null;
 
@@ -203,8 +208,7 @@ export default function UserCoolingCentres({
           <small className="eyebrow">COOLING CENTRE DETAILS</small>
           <h2>{selectedCentre.name}</h2>
           <div className="centre-modal-badges">
-            <span className={'pill ' + selectedCentre.status}>{status(selectedCentre.status)}</span>
-            <span className="centre-verified"><CheckCircle2 size={14} />Verified facility</span>
+            <span className="centre-verified"><CheckCircle2 size={14} />AI verification passed</span>
             {signedIn ? (
               <button
                 type="button"
@@ -223,19 +227,16 @@ export default function UserCoolingCentres({
           </div>
         </header>
         <div className="centre-details-layout">
-          <CentreGallery key={selectedCentre.id} photos={centrePhotos(selectedCentre)} name={selectedCentre.name} />
+          <CentreGallery key={selectedCentre.id} photos={centrePhotos(selectedCentre)} name={selectedCentre.name} credits={selectedCentre.ai_photos} />
           <section className="panel centre-details-info">
             <h3>About this cooling centre</h3>
+            <CentreVisitInfo centre={selectedCentre} />
             <div className="centre-detail-grid">
               <DetailRow icon={MapPin} label="Address">{selectedCentre.address}</DetailRow>
               <DetailRow icon={Clock3} label="Operating hours">{selectedCentre.operating_hours}</DetailRow>
               <DetailRow icon={Phone} label="Contact">{selectedCentre.contact}</DetailRow>
-              <DetailRow icon={Wrench} label="Facilities">{selectedCentre.facilities?.join(', ')}</DetailRow>
             </div>
-            <div className="centre-detail-description">
-              <small>Description</small>
-              <p>{selectedCentre.description || 'No description provided.'}</p>
-            </div>
+
           </section>
         </div>
         <CentreLocationMap centre={selectedCentre} />
@@ -282,6 +283,7 @@ export default function UserCoolingCentres({
           </div>
         </div>
       )}
+      <CentreAccessFilters centres={matchingCentres} value={accessFilter} onChange={setAccessFilter} />
       <CoolingCentresDirectoryMap
         centres={filteredCentres}
         location={userCoords}
@@ -303,7 +305,7 @@ export default function UserCoolingCentres({
       {!filteredCentres.length && (favOnly ? (
         <Empty title="No saved places" text="Tap the heart on a cooling centre to save it, or turn off the Saved filter." />
       ) : (
-        <Empty title="No cooling centres listed" text="No verified cooling-centre locations have been published. Check official local guidance for current assistance." />
+        <Empty title={accessFilter !== 'all' || search.trim() ? 'No matching cooling centres' : 'No cooling centres listed'} text={accessFilter !== 'all' || search.trim() ? 'Try another search or purchase preference.' : 'No verified cooling-centre locations have been published. Check official local guidance for current assistance.'} />
       ))}
     </div>
   );

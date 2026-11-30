@@ -1,0 +1,77 @@
+name: HeatSafe OSM discovery and AI venue checks
+
+on:
+  schedule:
+    # Source queue each hour. The CLI limits OSM discovery to once per week.
+    - cron: '41 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview discovery, import only, or import/check/publish automatically
+        required: true
+        default: dry-run
+        type: choice
+        options:
+          - dry-run
+          - run
+          - run-and-check
+
+permissions:
+  contents: read
+
+concurrency:
+  group: heatsafe-osm-centre-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: server
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DATABASE_SSL: 'true'
+      MODE: ${{ github.event.inputs.mode || 'run-and-check' }}
+      VENUE_PYTHON_BIN: python
+      VENUE_PUBLIC_API_URL: ${{ vars.VENUE_PUBLIC_API_URL || '' }}
+      VENUE_SEARCH_API_KEY: ${{ secrets.VENUE_SEARCH_API_KEY || '' }}
+      VENUE_TRUSTED_DOMAINS: ${{ vars.VENUE_TRUSTED_DOMAINS || '' }}
+      VENUE_AI_BATCH_LIMIT: '10'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci --omit=dev
+      - uses: actions/setup-python@v5
+        if: env.MODE == 'run-and-check'
+        with:
+          python-version: '3.13'
+      - uses: actions/cache@v4
+        if: env.MODE == 'run-and-check'
+        with:
+          path: ml/venue_verification/model
+          key: venue-minilm-v1-${{ runner.os }}-${{ hashFiles('ml/venue_verification/requirements.txt', 'ml/venue_verification/verify.py') }}
+      - name: Install venue AI dependencies
+        if: env.MODE == 'run-and-check'
+        run: |
+          python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r ../ml/venue_verification/requirements.txt
+          if [ ! -f ../ml/venue_verification/model/venue-model.json ]; then
+            python ../ml/venue_verification/verify.py setup
+          fi
+      - name: Discover and synchronise Kuala Lumpur public venues
+        if: env.MODE != 'run-and-check'
+        run: |
+          if [ "$MODE" = "dry-run" ]; then
+            node src/centreSync.js run --dry-run
+          else
+            node src/centreSync.js run
+          fi
+      - name: Verify all centre fields and photos before publication
+        if: env.MODE == 'run-and-check'
+        run: node src/centreAI.js auto

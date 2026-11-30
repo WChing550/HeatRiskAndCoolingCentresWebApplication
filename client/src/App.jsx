@@ -8,7 +8,6 @@ import WorkspaceNav from './components/WorkspaceNav.jsx';
 import AdminOverview from './modules/admin/AdminOverview.jsx';
 import { Sun, Activity, MapPin, ThermometerSun, Users, ClipboardList, Building2, LogOut, Menu, X, Plus, Search, CheckCircle2, XCircle, Clock3, FileText, Eye, RefreshCw, LayoutDashboard, UserRound, HeartPulse, LocateFixed, ShieldCheck, BellRing, LifeBuoy, ArrowUpRight, Check, CheckCheck, ChevronLeft, ChevronRight, Inbox, Lightbulb, MessageSquare, Wrench } from 'lucide-react';
 import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPanel } from './components/Shared.jsx';
-import AdminCoolingCentres from './modules/admin/CoolingCentres.jsx';
 import UserCoolingCentres from './modules/user/CoolingCentres.jsx';
 import Overview from './modules/user/Overview.jsx';
 import HeatRisk from './modules/user/HeatRisk.jsx';
@@ -100,6 +99,7 @@ function App() {
   }, [page, authMode]);
 
   function goPage(target) {
+    if(isAdmin && ['verification','centreform'].includes(target))target='centres';
     if (target === 'centres' && /^#\/centres\/\d+$/.test(location.hash)) {
       location.hash = '/centres';
     }
@@ -177,6 +177,20 @@ function App() {
   useEffect(() => {
     refresh();
   }, [user]);
+
+  useEffect(() => {
+    if (!['centres', 'verification'].includes(page)) return;
+    let active = true;
+    const load = () => {
+      if (document.hidden) return;
+      api(isAdmin ? '/centres?all=true' : '/centres')
+        .then(rows => { if (active) C(rows); }).catch(() => {});
+    };
+    load();
+    const timer = setInterval(load, 60000);
+    document.addEventListener('visibilitychange', load);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', load); };
+  }, [page, isAdmin]);
 
   useEffect(() => {
     getWeather().catch(e => WE(e.message));
@@ -348,7 +362,7 @@ function App() {
       ['trends', 'Heat trends', Activity],
     ],
     title = nav.find(x => x[0] === page)?.[1] || (
-      page === 'verification' ? 'Centre Verification' : 'Cooling centre form'
+      'Cooling Centres'
     );
 
   const ctx = {
@@ -479,11 +493,11 @@ function App() {
                 {page === 'overview'
                   ? 'A clearer view of heat conditions, public reports and cooling resources.'
                   : page === 'centres'
-                    ? 'Explore real, verified cooling locations in Kuala Lumpur.'
+                    ? (isAdmin ? 'Manage centre details, photos and AI verification.' : 'Explore verified cooling locations in Kuala Lumpur.')
                     : page === 'reports'
                       ? 'Review community submissions and record decisions with evidence.'
                       : page === 'verification'
-                          ? 'Record inspections and keep public cooling centres verified.'
+                          ? 'View automatically collected venue details, pictures and source-link results.'
                           : page === 'alerts'
                             ? 'Create and publish heat advisories for users.'
                             : page === 'users'
@@ -540,18 +554,7 @@ function App() {
 
           {page === 'heat' && <HeatRisk ctx={ctx} />}
 
-          {(page === 'centres' || page === 'centreform') && isAdmin && (
-            <AdminCoolingCentres
-              page={page}
-              attention={dash?.centres?.attention || 0}
-              centres={centres}
-              loaded={centresLoaded}
-              refresh={refresh}
-              setError={E}
-              setSuccess={S}
-              setPage={goPage}
-            />
-          )}
+          {page === 'centres' && isAdmin && <CentreVerification ctx={ctx} />}
 
           {page === 'centres' && !isAdmin && (
             <UserCoolingCentres
@@ -572,7 +575,6 @@ function App() {
           {page === 'submit' && user && <SubmitReport ctx={ctx} />}
           {page === 'myreports' && user && <MyReports ctx={ctx} />}
           {page === 'reports' && isAdmin && <ReportReview ctx={ctx} />}
-          {page === 'verification' && isAdmin && <CentreVerification ctx={ctx} />}
           {page === 'alerts' && isAdmin && <AlertManagement ctx={ctx} />}
           {page === 'users' && isAdmin && <UserManagement ctx={ctx} />}
           {page === 'support' && isAdmin && <UserSupport ctx={ctx} />}
@@ -583,6 +585,8 @@ function App() {
             © {new Date().getFullYear()} HeatSafe KL
             {' · Weather data: '}
             <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
+            {' · Place data: '}
+            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>
           </footer>
         </div>
       </main>

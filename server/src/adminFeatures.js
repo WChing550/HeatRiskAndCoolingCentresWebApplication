@@ -32,12 +32,13 @@ export function centreOut(row) {
   const {expired: _drop, ...rest} = row;
   return {
     ...rest,
-    image_urls: savedPhotos(row),
+    image_urls: [...new Set([...savedPhotos(row),...(row.ai_photos||[]).map(p=>p.url)])],
     walking_directions_url: walkingDirections(row),
     last_inspection_date: ymd(row.last_inspection_date),
     next_inspection_date: ymd(row.next_inspection_date),
-    verified: Boolean(row.verified) && !expired,
-    effective_status: row.verification_status === 'verified' && expired ? 'expired' : row.verification_status
+    verified: Boolean(row.verified) && row.source_auto_published === true && !expired && row.ai_passed === true && row.ai_run_id!=null && String(row.ai_approved_run_id)===String(row.ai_run_id),
+    effective_status: row.verification_status === 'verified' && (row.source_auto_published !== true || row.ai_passed !== true || row.ai_run_id==null || String(row.ai_approved_run_id)!==String(row.ai_run_id)) ? 'pending'
+      : row.verification_status === 'verified' && expired ? 'expired' : row.verification_status
   };
 }
 
@@ -137,17 +138,37 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
 
   /* ================= 2. CENTRE VERIFICATION ================= */
   app.get('/api/admin/verification', auth, admin, ar(async (_q, s) => {
-    const r = await pool.query(`SELECT c.id,c.name,c.address,c.status,c.verification_status,c.verified_at,
+    const r = await pool.query(`SELECT c.*,
       to_char(c.last_inspection_date,'YYYY-MM-DD') last_inspection_date,
       to_char(c.next_inspection_date,'YYYY-MM-DD') next_inspection_date,
-      vu.full_name verified_by_name,${EXPIRED_SQL} expired,
+      CASE WHEN c.source_auto_published THEN 'Automatic source worker' ELSE vu.full_name END verified_by_name,${EXPIRED_SQL} expired,
       (c.next_inspection_date-${TODAY_KL}) days_until_next,
-      (SELECT COUNT(*)::int FROM centre_inspections i WHERE i.centre_id=c.id) inspection_count
-      FROM cooling_centres c LEFT JOIN users vu ON vu.id=c.verified_by ORDER BY c.name`);
+      (SELECT COUNT(*)::int FROM centre_inspections i WHERE i.centre_id=c.id) inspection_count,
+      COALESCE(osm.items,'[]'::jsonb) osm_sources,
+      COALESCE(osm.needs_review,FALSE) OR(c.verification_status='verified' AND COALESCE(oe.requires_confirmation,FALSE)) osm_needs_review,
+      COALESCE(oe.requires_confirmation,FALSE) osm_requires_confirmation,
+      COALESCE(oe.air_conditioning_confirmed,FALSE) osm_air_conditioning_confirmed,
+      COALESCE(oe.free_entry_confirmed,FALSE) osm_free_public_entry_confirmed,
+      ai.passed ai_passed,ai.ai_status,ai.checked_at ai_checked_at,ai.expires_at ai_expires_at,ai.photos ai_photos,
+      ai.run_id ai_run_id, air.result->'checks' ai_checks,air.basis ai_basis, sq.status source_queue_status,sq.next_at source_next_at,sq.started_at source_started_at,sq.error source_error
+      FROM cooling_centres c LEFT JOIN users vu ON vu.id=c.verified_by
+      LEFT JOIN centre_sync_eligibility oe ON oe.centre_id=c.id
+      LEFT JOIN centre_ai_eligibility ai ON ai.centre_id=c.id
+      LEFT JOIN centre_ai_runs air ON air.id=ai.run_id
+      LEFT JOIN centre_source_queue sq ON sq.centre_id=c.id
+      LEFT JOIN LATERAL (SELECT jsonb_agg(jsonb_build_object(
+        'external_id',src.external_id,'snapshot',src.snapshot,'snapshot_hash',src.snapshot_hash,
+        'imported',src.imported,'needs_review',src.needs_review,'missing_since',src.missing_since,
+        'last_seen_at',src.last_seen_at,'changed_at',src.changed_at,
+        'confirmed_air_conditioning',src.confirmed_air_conditioning,'confirmed_free_public_entry',src.confirmed_free_public_entry,
+        'confirmed_outside_mall',src.confirmed_outside_mall) ORDER BY src.external_id) items,
+        bool_or(src.needs_review) needs_review FROM centre_sync_sources src WHERE src.centre_id=c.id) osm ON TRUE
+      ORDER BY c.name`);
     const summary = {total: r.rowCount, verified: 0, pending: 0, rejected: 0, expired: 0, dueSoon: 0, overdue: 0};
     const centres = r.rows.map(row => {
       const days = row.days_until_next == null ? null : Number(row.days_until_next);
-      const effective = row.verification_status === 'verified' && row.expired ? 'expired' : row.verification_status;
+      const effective = row.verification_status === 'verified' && (!row.source_auto_published || !row.ai_passed || String(row.ai_approved_run_id)!==String(row.ai_run_id)) ? 'pending'
+        : row.verification_status === 'verified' && row.expired ? 'expired' : row.verification_status;
       // Reminder logic: overdue = date passed, due_soon = within 30 days (verified or scheduled-pending centres only).
       const due = days != null && ['verified', 'pending'].includes(row.verification_status) ? (days < 0 ? 'overdue' : days <= 30 ? 'due_soon' : 'ok') : null;
       summary[effective]++;
@@ -167,44 +188,10 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
     s.json(r.rows);
   }));
 
-  app.post('/api/admin/centres/:id/inspections', auth, admin, upload.single('evidence'), ar(async (q, s) => {
-    const id = q.params.id, b = q.body, outcome = b.outcome, inspectedAt = str(b.inspectedAt), remarks = str(b.remarks);
-    let next = str(b.nextInspectionDate) || null;
-    if (!isId(id)) return bad(s, 'Centre not found.', 404);
-    if (!['verified', 'rejected', 'pending'].includes(outcome)) return bad(s, 'Choose a verification outcome.');
-    if (!isDate(inspectedAt)) return bad(s, 'Enter a valid inspection date.');
-    if (inspectedAt > todayKL()) return bad(s, 'The inspection date cannot be in the future.');
-    if (next && !isDate(next)) return bad(s, 'Enter a valid next inspection date.');
-    if (next && next <= inspectedAt) return bad(s, 'The next inspection date must be after the inspection date.');
-    if (outcome === 'verified' && !next) return bad(s, 'Set a next inspection date so the verification can expire and be re-checked.');
-    if (outcome === 'rejected' && !remarks) return bad(s, 'Remarks are required when rejecting a centre.');
-    if (outcome === 'rejected') next = null;
-
-    const db = await pool.connect();
-    try {
-      await db.query('BEGIN');
-      const cur = await db.query('SELECT id,name,verification_status FROM cooling_centres WHERE id=$1 FOR UPDATE', [id]);
-      if (!cur.rowCount) { await db.query('ROLLBACK'); return bad(s, 'Centre not found.', 404); }
-      const ins = await db.query('INSERT INTO centre_inspections(centre_id,inspected_by,outcome,inspected_at,next_inspection_date,remarks,evidence_url) VALUES($1,$2,$3,$4,$5,$6,$7) RETURNING id', [id, q.session.user.id, outcome, inspectedAt, next, remarks || null, file(q)]);
-      const upd = await db.query(`UPDATE cooling_centres SET verification_status=$1::varchar,verified=($1::varchar='verified'),
-        verified_at=CASE WHEN $1::varchar='verified' THEN NOW() ELSE NULL END,
-        verified_by=CASE WHEN $1::varchar='verified' THEN $2::bigint ELSE NULL END,
-        last_inspection_date=$3::date,next_inspection_date=$4::date,updated_at=NOW() WHERE id=$5 RETURNING *`, [outcome, q.session.user.id, inspectedAt, next, id]);
-      await db.query('COMMIT');
-      await logActivity(q, {
-        action: outcome === 'verified' ? 'Verified cooling centre' : outcome === 'rejected' ? 'Rejected cooling centre verification' : 'Reset centre to pending',
-        module: 'Centre Verification', recordType: 'cooling_centre', recordId: id,
-        summary: `Recorded ${outcome} inspection for "${cur.rows[0].name}"`,
-        details: {changes: {'Verification status': {from: cur.rows[0].verification_status, to: outcome}, 'Inspection date': {from: null, to: inspectedAt}, 'Next inspection': {from: null, to: next}}, remarks: remarks || null, evidence: file(q)}
-      });
-      s.status(201).json({inspectionId: ins.rows[0].id, centre: centreOut(upd.rows[0])});
-    } catch (e) {
-      await db.query('ROLLBACK').catch(() => {});
-      throw e;
-    } finally {
-      db.release();
-    }
-  }));
+  // Historical inspections stay readable; publication is owned by the worker.
+  app.post('/api/admin/centres/:id/inspections', auth, admin, (_q, s) => {
+    s.status(409).json({error: 'Cooling centre publication now follows automatic source checks. No manual approval is required.'});
+  });
 
   /* ================= 3. HEAT ALERTS ================= */
   // Public: only alerts that are published AND inside their start/end window.
