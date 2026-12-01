@@ -226,6 +226,14 @@ def document(source,venue):
         if line not in doc['lines']:doc['lines'].append(line)
     if doc['profile'].get('contact') and 'Contact: '+doc['profile']['contact'] not in doc['lines']:doc['lines'].append('Contact: '+doc['profile']['contact'])
     doc['profile'].pop('description',None)
+    # Photo reference pages use the requested one-word name rule. This flag is
+    # deliberately separate from the branch identity used by all text checks.
+    # Match complete words in readable text/title, not substrings in URLs or JS.
+    photo_terms={word for word in words(venue.get('name')) if any(c.isalpha() for c in word)}
+    photo_words=sorted(photo_terms & words(doc['title']+' '+' '.join(doc['lines'])))
+    doc['photo_name_match']=bool(photo_words)
+    doc['photo_name_words']=photo_words
+    doc['photo_source_rule']='one_name_word_v1'
     images=[]
     for tag in soup.select('meta[property="og:image"],meta[name="twitter:image"],img[src],img[data-src]'):
         value=tag.get('content') or tag.get('data-src') or tag.get('src')
@@ -318,7 +326,7 @@ def match_sources(payload,tokenizer,model):
     contact_required=not contact_unavailable(target.get('contact'))
     accepted=lambda c:c['status']=='matched' or c['key']=='contact' and not contact_required and c['status']=='not_applicable'
     passed=all(accepted(c) for c in checks)
-    public_docs=[{k:d[k] for k in ['url','title','identity_match','identity_reason','address_check','match_level','identity_source_urls','fetched_at','sha256','profile','image_urls'] if k in d} for d in docs]
+    public_docs=[{k:d[k] for k in ['url','title','identity_match','identity_reason','address_check','match_level','identity_source_urls','photo_name_match','photo_name_words','photo_source_rule','fetched_at','sha256','profile','image_urls'] if k in d} for d in docs]
     return {'mode':'field_review_v3','contact_policy':CONTACT_POLICY,'contact_required':contact_required,'required_check_count':5 if contact_required else 4,'model':MODEL_ID,'model_executed':True,'status':'passed' if passed else 'insufficient','candidate':target,'checks':checks,'sources':public_docs,
       'reasons':[] if passed else [c['label']+': '+c.get('reason','not confirmed') for c in checks if not accepted(c)]}
 
