@@ -32,6 +32,9 @@ data = pd.read_csv(
     DATASET_DIR / "report_categories_train.csv"
 )
 
+EXPECTED_CLASSES = {"Unsafe heat conditions", "Cooling centre issue", "Unrelated"}
+assert set(data["category"]) == EXPECTED_CLASSES, "Unexpected category labels"
+
 X = data["description"]
 y = data["category"]
 groups = data["scenario_id"]

@@ -21,8 +21,6 @@ const EMPTY_REPORT = {
 const CATEGORIES = [
   'Unsafe heat conditions',
   'Cooling centre issue',
-  'New cooling centre found',
-  'Heat-related incident',
 ];
 
 const MAX_PHOTOS = 5;
@@ -169,7 +167,7 @@ export default function SubmitReport({ ctx }) {
       }));
     }
 
-    if (!user || description.length < 5) {
+    if (!user || !description) {
       return;
     }
 
@@ -189,7 +187,7 @@ export default function SubmitReport({ ctx }) {
 
         setPrediction(result);
 
-        // Apply the suggestion only when confidence is sufficient
+        // Apply the suggestion only when the decision score is sufficient
         // and the user has not manually selected a category
         if (
           result.auto_suggest &&
@@ -456,10 +454,17 @@ export default function SubmitReport({ ctx }) {
                 <Sparkles size={16} color="#16a34a" />
 
                 <span style={{ color: '#15803d' }}>
-                  AI suggested: {prediction.suggested_category}
+                  {form.category === prediction.suggested_category
+                    ? `AI suggestion: ${prediction.suggested_category}`
+                    : `AI suggested ${prediction.suggested_category}. Your selection is kept.`}
 
                 </span>
               </>
+            ) : prediction?.category === 'Unrelated' ? (
+              <span style={{ color: '#b45309' }}>
+                Your description may not match the available report categories.
+                Please review it or select a category manually.
+              </span>
             ) : prediction ? (
               <span style={{ color: '#b45309' }}>
                 Unable to confidently determine the category.

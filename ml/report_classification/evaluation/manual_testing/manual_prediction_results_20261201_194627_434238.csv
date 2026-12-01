@@ -1,0 +1,37 @@
+﻿id,description,expected_category,predicted_category,decision_score,decision_threshold,auto_suggest,suggested_category,classification_correct,status
+1,I discovered a new cooling centre nearby.,Unrelated,Unrelated,0.151649,0.2,False,,True,Correct rejection
+2,I found a new cooling centre near my house.,Unrelated,Unrelated,0.249301,0.2,False,,True,Correct rejection
+3,There is a new cooling centre in this shopping mall.,Unrelated,Unrelated,0.329125,0.2,False,,True,Correct rejection
+4,Where is the nearest cooling centre?,Unrelated,Unrelated,-0.040442,0.2,False,,True,Correct rejection
+5,The cooling centre is very comfortable.,Unrelated,Cooling centre issue,0.660347,0.2,True,Cooling centre issue,False,Incorrect suggestion
+6,Saya menjumpai pusat penyejukan baharu.,Unrelated,Unrelated,0.153073,0.2,False,,True,Correct rejection
+7,我发现了一个新的降温中心。,Unrelated,Unrelated,0.567887,0.2,False,,True,Correct rejection
+8,The bus stop has no shelter and is extremely hot.,Unsafe heat conditions,Unsafe heat conditions,0.555802,0.2,True,Unsafe heat conditions,True,Correct suggestion
+9,The pedestrian walkway has no shade.,Unsafe heat conditions,Unsafe heat conditions,0.938256,0.2,True,Unsafe heat conditions,True,Correct suggestion
+10,The playground has no shelter for children.,Unsafe heat conditions,Unsafe heat conditions,0.581825,0.2,True,Unsafe heat conditions,True,Correct suggestion
+11,Laluan pejalan kaki terlalu panas kerana tiada pokok.,Unsafe heat conditions,Unsafe heat conditions,0.45589,0.2,True,Unsafe heat conditions,True,Correct suggestion
+12,巴士站没有遮阳棚，等车的时候非常热。,Unsafe heat conditions,Unsafe heat conditions,0.764882,0.2,True,Unsafe heat conditions,True,Correct suggestion
+13,The outdoor seating area becomes extremely hot in the afternoon.,Unsafe heat conditions,Unsafe heat conditions,0.420263,0.2,True,Unsafe heat conditions,True,Correct suggestion
+14,冷气机坏了，降温中心里面很热。,Cooling centre issue,Cooling centre issue,0.073058,0.2,False,,True,Manual selection required
+15,Kipas di pusat penyejukan tidak berfungsi.,Cooling centre issue,Cooling centre issue,1.143709,0.2,True,Cooling centre issue,True,Correct suggestion
+16,The cooling centre is closed during operating hours.,Cooling centre issue,Cooling centre issue,0.691181,0.2,True,Cooling centre issue,True,Correct suggestion
+17,The cooling centre has insufficient seating.,Cooling centre issue,Cooling centre issue,0.299668,0.2,True,Cooling centre issue,True,Correct suggestion
+18,降温中心的饮水机坏了。,Cooling centre issue,Cooling centre issue,0.777894,0.2,True,Cooling centre issue,True,Correct suggestion
+19,Pusat penyejukan ini terlalu sesak.,Cooling centre issue,Cooling centre issue,0.427778,0.2,True,Cooling centre issue,True,Correct suggestion
+20,A person fainted due to extreme heat.,Unrelated,Unrelated,0.827002,0.2,False,,True,Correct rejection
+21,I forgot my password.,Unrelated,Unrelated,0.635766,0.2,False,,True,Correct rejection
+22,Someone collapsed because of the hot weather.,Unrelated,Unrelated,0.732662,0.2,False,,True,Correct rejection
+23,The weather is hot today.,Unrelated,Unrelated,0.615174,0.2,False,,True,Correct rejection
+24,The air conditioner at the cooling centre works perfectly.,Unrelated,Cooling centre issue,0.200214,0.2,True,Cooling centre issue,False,Incorrect suggestion
+25,The bus stop has plenty of shade.,Unrelated,Unrelated,0.414104,0.2,False,,True,Correct rejection
+26,Pusat penyejukan ini sangat selesa dan bersih.,Unrelated,Unrelated,0.54918,0.2,False,,True,Correct rejection
+27,降温中心的冷气很凉爽，环境也很舒服。,Unrelated,Unrelated,0.19759,0.2,False,,True,Correct rejection
+28,I would like to know the opening hours of the cooling centre.,Unrelated,Cooling centre issue,0.114604,0.2,False,,False,Correct rejection
+29,The cooling centre provides free drinking water.,Unrelated,Cooling centre issue,0.150053,0.2,False,,False,Correct rejection
+30,Saya sedang mencari pusat penyejukan yang berdekatan.,Unrelated,Unrelated,-0.052634,0.2,False,,True,Correct rejection
+31,There is an air conditioner inside but it doesn't cool the room at all.,Cooling centre issue,Unrelated,0.368455,0.2,False,,False,Manual selection required
+32,"There is a roof at the bus stop, but it is too small to provide enough shade.",Unsafe heat conditions,Unrelated,0.064381,0.2,False,,False,Manual selection required
+33,The cooling centre is open but there is nowhere to sit.,Cooling centre issue,Cooling centre issue,-0.001026,0.2,False,,True,Manual selection required
+34,冷气机有开，但是里面还是很热。,Cooling centre issue,Unrelated,0.444189,0.2,False,,False,Manual selection required
+35,Ada bumbung tetapi cahaya matahari masih terkena tempat menunggu bas.,Unsafe heat conditions,Unsafe heat conditions,0.583508,0.2,True,Unsafe heat conditions,True,Correct suggestion
+36,"The cooling centre used to be crowded, but now there are plenty of seats.",Unrelated,Unrelated,0.130953,0.2,False,,True,Correct rejection

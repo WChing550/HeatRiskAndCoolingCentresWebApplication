@@ -30,6 +30,10 @@ test_data = pd.read_csv(
     DATASET_DIR / "report_categories_test.csv"
 )
 
+EXPECTED_CLASSES = {"Unsafe heat conditions", "Cooling centre issue", "Unrelated"}
+for dataset in (train_data, test_data):
+    assert set(dataset["category"]) == EXPECTED_CLASSES, "Unexpected category labels"
+
 # 3. Validate datasets
 for data in [train_data, test_data]:
     assert data["description"].notna().all()

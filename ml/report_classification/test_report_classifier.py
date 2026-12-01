@@ -14,10 +14,9 @@ RESULT_DIR.mkdir(parents=True, exist_ok=True)
 # 2. Define report categories
 UNSAFE = "Unsafe heat conditions"
 ISSUE = "Cooling centre issue"
-NEW = "New cooling centre found"
-INCIDENT = "Heat-related incident"
 
-# None represents unrelated or ambiguous descriptions
+
+# None represents unrelated, ambiguous or unsupported descriptions
 
 # 3. Prepare testing descriptions
 test_cases = [
@@ -28,11 +27,11 @@ test_cases = [
     ("en", "The cooling centre has no working ventilation.", ISSUE),
     ("en", "Visitors cannot enter the listed cooling centre.", ISSUE),
 
-    ("en", "A nearby library now offers a free cool resting area.", NEW),
-    ("en", "I discovered a public hall providing shelter and air conditioning.", NEW),
+    ("en", "A nearby library now offers a free cool resting area.", None),
+    ("en", "I discovered a public hall providing shelter and air conditioning.", None),
 
-    ("en", "A cyclist collapsed after exercising in extreme heat.", INCIDENT),
-    ("en", "An elderly woman experienced dizziness and nausea due to heat.", INCIDENT),
+    ("en", "A cyclist collapsed after exercising in extreme heat.", None),
+    ("en", "An elderly woman experienced dizziness and nausea due to heat.", None),
 
     # Malay - Valid reports
     ("ms", "Tempat menunggu bas sangat panas tanpa bumbung.", UNSAFE),
@@ -41,11 +40,11 @@ test_cases = [
     ("ms", "Kipas di pusat penyejukan tidak berfungsi.", ISSUE),
     ("ms", "Pusat penyejukan ditutup walaupun masih dalam waktu operasi.", ISSUE),
 
-    ("ms", "Saya menjumpai perpustakaan yang menyediakan ruang rehat berhawa dingin.", NEW),
-    ("ms", "Dewan komuniti ini menyediakan tempat berehat yang sejuk secara percuma.", NEW),
+    ("ms", "Saya menjumpai perpustakaan yang menyediakan ruang rehat berhawa dingin.", None),
+    ("ms", "Dewan komuniti ini menyediakan tempat berehat yang sejuk secara percuma.", None),
 
-    ("ms", "Seorang pekerja mengalami pening akibat cuaca panas.", INCIDENT),
-    ("ms", "Seorang pelajar pengsan selepas berada di bawah matahari.", INCIDENT),
+    ("ms", "Seorang pekerja mengalami pening akibat cuaca panas.", None),
+    ("ms", "Seorang pelajar pengsan selepas berada di bawah matahari.", None),
 
     # Chinese - Valid reports
     ("zh", "这个巴士站没有遮阳棚，下午非常炎热。", UNSAFE),
@@ -54,11 +53,11 @@ test_cases = [
     ("zh", "降温中心的空调无法正常运作。", ISSUE),
     ("zh", "地图上显示开放的降温中心已经关闭。", ISSUE),
 
-    ("zh", "我发现附近的图书馆提供免费冷气休息区。", NEW),
-    ("zh", "社区礼堂现在开放给公众避暑休息。", NEW),
+    ("zh", "我发现附近的图书馆提供免费冷气休息区。", None),
+    ("zh", "社区礼堂现在开放给公众避暑休息。", None),
 
-    ("zh", "一名工人因为天气太热而感到头晕。", INCIDENT),
-    ("zh", "有一位老人因为中暑而晕倒。", INCIDENT),
+    ("zh", "一名工人因为天气太热而感到头晕。", None),
+    ("zh", "有一位老人因为中暑而晕倒。", None),
 
     # English - Unrelated or ambiguous
     ("en", "I cannot log into my account.", None),
@@ -85,7 +84,7 @@ test_cases += [
     ("ms", "Kawan saya muntah selepas makan makanan yang sudah basi.", None),
     ("zh", "我因为昨晚没有睡好，今天觉得头晕。", None),
     ("mixed", "My friend pengsan sebab nampak darah.", None),
-    ("mixed", "Ada rider tiba-tiba pening and rasa nak pengsan tepi jalan sebab panas sangat, now dah bagi air and duduk bawah shade.", INCIDENT),
+    ("mixed", "Ada rider tiba-tiba pening and rasa nak pengsan tepi jalan sebab panas sangat, now dah bagi air and duduk bawah shade.", None),
     ("mixed", "Cooling centre kat balai raya aircond rosak, panas gila kat dalam, water dispenser pun habis.", ISSUE),
 ]
 
@@ -167,7 +166,7 @@ for threshold in thresholds:
         "Auto Suggestions": len(accepted),
         "Correct Suggestions": len(correct),
         "Incorrect Suggestions": len(incorrect),
-        "Unrelated Accepted": len(unrelated_accepted),
+        "Unrelated or Unsupported Accepted": len(unrelated_accepted),
         "Manual Selection": len(results_df) - len(accepted),
         "Suggestion Accuracy": suggestion_accuracy,
         "Valid Report Coverage": valid_coverage

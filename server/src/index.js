@@ -270,8 +270,10 @@ async function weather(lat, lon) {
     throw Object.assign(new Error('Enter valid latitude and longitude.'), { status: 400 });
   }
   const url = new URL('https://api.open-meteo.com/v1/forecast');
-  url.search = new URLSearchParams({ latitude: String(latitude), longitude: String(longitude), models: 'gfs_seamless',
-    timezone: 'UTC', current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code' });
+  url.search = new URLSearchParams({
+    latitude: String(latitude), longitude: String(longitude), models: 'gfs_seamless',
+    timezone: 'UTC', current: 'temperature_2m,relative_humidity_2m,apparent_temperature,weather_code'
+  });
   const response = await fetch(url, { signal: AbortSignal.timeout(15000), headers: { Accept: 'application/json' } });
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error('Current weather source is temporarily unavailable.'), { status: 502 });
@@ -279,25 +281,29 @@ async function weather(lat, lon) {
   const temperature = current?.temperature_2m, humidity = current?.relative_humidity_2m, apparent = current?.apparent_temperature;
   const observed = typeof current?.time === 'string' ? new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(current.time) ? current.time : current.time + 'Z') : new Date(NaN);
   if (![temperature, humidity, apparent].every(v => typeof v === 'number' && Number.isFinite(v)) ||
-      humidity < 0 || humidity > 100 || !Number.isFinite(+observed) || +observed > Date.now()+300000 || Date.now()-observed > 2*3600000) {
+    humidity < 0 || humidity > 100 || !Number.isFinite(+observed) || +observed > Date.now() + 300000 || Date.now() - observed > 2 * 3600000) {
     throw Object.assign(new Error('Current weather is incomplete or stale; please refresh later.'), { status: 502 });
   }
   const feels = feelsLikeC(apparent), level = riskLevel(feels);
-  const conditions = {0:'Clear sky',1:'Mainly clear',2:'Partly cloudy',3:'Overcast',45:'Fog',48:'Depositing rime fog',
-    51:'Light drizzle',53:'Drizzle',55:'Dense drizzle',56:'Freezing drizzle',57:'Freezing drizzle',61:'Slight rain',
-    63:'Rain',65:'Heavy rain',66:'Freezing rain',67:'Heavy freezing rain',71:'Slight snow',73:'Snow',75:'Heavy snow',
-    77:'Snow grains',80:'Slight rain showers',81:'Rain showers',82:'Heavy rain showers',85:'Snow showers',86:'Heavy snow showers',
-    95:'Thunderstorm',96:'Thunderstorm with hail',99:'Thunderstorm with heavy hail'};
-  const reading = { city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude,
+  const conditions = {
+    0: 'Clear sky', 1: 'Mainly clear', 2: 'Partly cloudy', 3: 'Overcast', 45: 'Fog', 48: 'Depositing rime fog',
+    51: 'Light drizzle', 53: 'Drizzle', 55: 'Dense drizzle', 56: 'Freezing drizzle', 57: 'Freezing drizzle', 61: 'Slight rain',
+    63: 'Rain', 65: 'Heavy rain', 66: 'Freezing rain', 67: 'Heavy freezing rain', 71: 'Slight snow', 73: 'Snow', 75: 'Heavy snow',
+    77: 'Snow grains', 80: 'Slight rain showers', 81: 'Rain showers', 82: 'Heavy rain showers', 85: 'Snow showers', 86: 'Heavy snow showers',
+    95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with heavy hail'
+  };
+  const reading = {
+    city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude,
     temperature_c: temperature, humidity, feels_like_c: feels, metric: 'feels_like', risk_level: level,
     weather_description: conditions[current.weather_code] || 'Weather conditions unavailable',
     observed_at: observed.toISOString(), fetched_at: new Date().toISOString(),
-    source: 'Open-Meteo GFS apparent temperature', advice: riskAdvice(level) };
+    source: 'Open-Meteo GFS apparent temperature', advice: riskAdvice(level)
+  };
   try {
     await pool.query('INSERT INTO heat_risk_logs(city,latitude,longitude,temperature_c,humidity,feels_like_c,metric_kind,source,risk_level,weather_description,observed_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)',
-      [reading.city,latitude,longitude,temperature,humidity,feels,'feels_like',reading.source,level,reading.weather_description,reading.observed_at]);
+      [reading.city, latitude, longitude, temperature, humidity, feels, 'feels_like', reading.source, level, reading.weather_description, reading.observed_at]);
   } catch (cause) {
-    if (['42P01','42703'].includes(cause.code)) throw Object.assign(new Error('Run server/sql/heat-risk-forecast.sql in your database, then restart the API.'), {status:503});
+    if (['42P01', '42703'].includes(cause.code)) throw Object.assign(new Error('Run server/sql/heat-risk-forecast.sql in your database, then restart the API.'), { status: 503 });
     throw cause;
   }
   return reading;
@@ -478,24 +484,20 @@ app.post(
   ar(async (req, res) => {
     const b = req.body;
 
+    const validCategories = [
+      'Unsafe heat conditions',
+      'Cooling centre issue'
+    ];
+
     if (!str(b.category) || !str(b.description) || !str(b.location)) {
       return res.status(400).json({
         error: 'Category, description and location are required.'
       });
     }
 
-    const lat = toNum(b.latitude);
-    const lon = toNum(b.longitude);
-
-    if ((lat == null) !== (lon == null)) {
+    if (!validCategories.includes(str(b.category))) {
       return res.status(400).json({
-        error: 'Provide both coordinates or leave both empty.'
-      });
-    }
-
-    if (lat != null && !inKL(lat, lon)) {
-      return res.status(400).json({
-        error: 'Reports must be located in Kuala Lumpur.'
+        error: 'Invalid report category.'
       });
     }
 
@@ -755,7 +757,7 @@ app.get(
 
 registerAdminFeatures(app, { auth, admin, ar, upload, str, file });
 registerCentreSyncRoutes(app, { auth, admin, ar });
-registerVenueAIRoutes(app, { auth, admin, ar, root:uploadDir });
+registerVenueAIRoutes(app, { auth, admin, ar, root: uploadDir });
 registerForecastRoutes(app, { auth, admin, ar });
 registerEmailAuth(app, { ar, str }); // verify-email, resend-verification, forgot-password, reset-password
 registerAccountFeatures(app, { auth, ar, str, upload, userSafe, uploadDir }); // avatar, preferences, favourites, feedback
@@ -781,6 +783,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   verifyMailer();
   const server = app.listen(PORT, () => console.log(`HeatSafe KL API running on http://localhost:${PORT}`));
   const discovery = createCentreSyncService();
-  const automation = startVenueAutomation({discover: () => discovery.run()});
+  const automation = startVenueAutomation({ discover: () => discovery.run() });
   server.on('close', () => automation.stop());
 }

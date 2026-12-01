@@ -1,0 +1,37 @@
+﻿description,expected_category
+"I discovered a new cooling centre nearby.",Unrelated
+"I found a new cooling centre near my house.",Unrelated
+"There is a new cooling centre in this shopping mall.",Unrelated
+"Where is the nearest cooling centre?",Unrelated
+"The cooling centre is very comfortable.",Unrelated
+"Saya menjumpai pusat penyejukan baharu.",Unrelated
+"我发现了一个新的降温中心。",Unrelated
+"The bus stop has no shelter and is extremely hot.",Unsafe heat conditions
+"The pedestrian walkway has no shade.",Unsafe heat conditions
+"The playground has no shelter for children.",Unsafe heat conditions
+"Laluan pejalan kaki terlalu panas kerana tiada pokok.",Unsafe heat conditions
+"巴士站没有遮阳棚，等车的时候非常热。",Unsafe heat conditions
+"The outdoor seating area becomes extremely hot in the afternoon.",Unsafe heat conditions
+"冷气机坏了，降温中心里面很热。",Cooling centre issue
+"Kipas di pusat penyejukan tidak berfungsi.",Cooling centre issue
+"The cooling centre is closed during operating hours.",Cooling centre issue
+"The cooling centre has insufficient seating.",Cooling centre issue
+"降温中心的饮水机坏了。",Cooling centre issue
+"Pusat penyejukan ini terlalu sesak.",Cooling centre issue
+"A person fainted due to extreme heat.",Unrelated
+"I forgot my password.",Unrelated
+"Someone collapsed because of the hot weather.",Unrelated
+"The weather is hot today.",Unrelated
+"The air conditioner at the cooling centre works perfectly.",Unrelated
+"The bus stop has plenty of shade.",Unrelated
+"Pusat penyejukan ini sangat selesa dan bersih.",Unrelated
+"降温中心的冷气很凉爽，环境也很舒服。",Unrelated
+"I would like to know the opening hours of the cooling centre.",Unrelated
+"The cooling centre provides free drinking water.",Unrelated
+"Saya sedang mencari pusat penyejukan yang berdekatan.",Unrelated
+"There is an air conditioner inside but it doesn't cool the room at all.",Cooling centre issue
+"There is a roof at the bus stop, but it is too small to provide enough shade.",Unsafe heat conditions
+"The cooling centre is open but there is nowhere to sit.",Cooling centre issue
+"冷气机有开，但是里面还是很热。",Cooling centre issue
+"Ada bumbung tetapi cahaya matahari masih terkena tempat menunggu bas.",Unsafe heat conditions
+"The cooling centre used to be crowded, but now there are plenty of seats.",Unrelated
