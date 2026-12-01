@@ -55,7 +55,7 @@ const REPORT_AREAS = [
 function detectArea(address, displayName = '') {
   const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const aliases = [['klcc', 'Kuala Lumpur City Centre'], ['ttdi', 'Taman Tun Dr Ismail'], ['taman tun dr ismail', 'Taman Tun Dr Ismail']];
-  const candidates = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x), x]), ...aliases].sort((a,b) => b[0].length - a[0].length);
+  const candidates = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x), x]), ...aliases].sort((a, b) => b[0].length - a[0].length);
   for (const value of [address.neighbourhood, address.suburb, address.quarter, address.city_district, address.town, address.village, displayName]) {
     const text = ` ${normalize(value)} `;
     const match = candidates.find(([name]) => text.includes(` ${name} `));
@@ -72,7 +72,7 @@ function screeningMessage(result) {
   if (!result) return 'Waiting for screening…';
   if (result.error) return result.error;
   if (result.relevance === 'relevant') return 'Relevant photo';
-  if (result.relevance === 'unrelated') return 'Unrelated photo — remove or replace it.';
+  if (result.relevance === 'unrelated') return 'Unrelated — replace or request review.';
   if (result.reason === 'category_mismatch') return `Category mismatch: AI suggests ${result.category}.`;
   if (result.reason === 'uncertain_unrelated') return 'Photo may be unrelated. Please check it.';
   return 'Partially relevant — please check the photo.';
@@ -172,20 +172,20 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
           {previews.map((src, i) => (
             <div key={src} style={{ width: 150, maxWidth: '100%', border: '1px solid #d1d5db', borderRadius: 10, padding: 8, boxSizing: 'border-box' }}>
               <div style={{ position: 'relative' }}>
-              <img src={src} alt={`Upload ${i + 1}`} style={{ width: '100%', height: 112, display: 'block', objectFit: 'cover', borderRadius: 8 }} />
-              <button
-                type="button"
-                aria-label="Remove photo"
-                disabled={disabled}
-                onClick={() => onChange(files.filter((_, idx) => idx !== i))}
-                style={{
-                  position: 'absolute', top: 5, right: 5, width: 22, height: 22,
-                  borderRadius: '50%', border: 0, background: '#111', color: '#fff',
-                  display: 'grid', placeItems: 'center', cursor: 'pointer',
-                }}
-              >
-                <X size={13} />
-              </button>
+                <img src={src} alt={`Upload ${i + 1}`} style={{ width: '100%', height: 112, display: 'block', objectFit: 'cover', borderRadius: 8 }} />
+                <button
+                  type="button"
+                  aria-label="Remove photo"
+                  disabled={disabled}
+                  onClick={() => onChange(files.filter((_, idx) => idx !== i))}
+                  style={{
+                    position: 'absolute', top: 5, right: 5, width: 22, height: 22,
+                    borderRadius: '50%', border: 0, background: '#111', color: '#fff',
+                    display: 'grid', placeItems: 'center', cursor: 'pointer',
+                  }}
+                >
+                  <X size={13} />
+                </button>
               </div>
               <div role="status" style={{ fontSize: 12, marginTop: 6, color: assessments[i]?.relevance === 'relevant' ? '#15803d' : assessments[i]?.relevance === 'unrelated' || assessments[i]?.error ? '#b91c1c' : '#b45309' }}>
                 {!category ? 'Select a category first.' : screeningMessage(assessments[i])}
@@ -206,9 +206,32 @@ export default function SubmitReport({ ctx }) {
   const [screening, setScreening] = useState({ category: '', userId: null, results: new Map() });
   const [retry, setRetry] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  const [reviewQuota, setReviewQuota] = useState(null);
+  const [quotaLoading, setQuotaLoading] = useState(false);
+  const [quotaError, setQuotaError] = useState('');
+  const [submissionMode, setSubmissionMode] = useState('');
+  const submittingRef = useRef(false);
   const cacheRef = useRef(new Map());
   const assessments = photos.map(photo => screening.category === form.category && screening.userId === user?.id ? screening.results.get(photo) : undefined);
-  const screeningReady = photos.length > 0 && assessments.every(result => result && !result.error && ['relevant', 'partially_relevant'].includes(result.relevance));
+  const screeningComplete =
+    photos.length > 0 &&
+    assessments.every(
+      result =>
+        result &&
+        !result.error &&
+        [
+          'relevant',
+          'partially_relevant',
+          'unrelated'
+        ].includes(result.relevance)
+    );
+
+  const hasUnrelated = assessments.some(
+    result => result?.relevance === 'unrelated'
+  );
+
+  const screeningReady =
+    screeningComplete && !hasUnrelated;
   const [locating, setLocating] = useState(false);
   const [areaMessage, setAreaMessage] = useState('');
   const setField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
@@ -222,6 +245,50 @@ export default function SubmitReport({ ctx }) {
   const [predicting, setPredicting] = useState(false);
   const [predictionError, setPredictionError] = useState('');
   const manualCategoryRef = useRef(false);
+
+  // Load the remaining manual review allowance.
+  useEffect(() => {
+    if (!user?.id || !hasUnrelated) {
+      setReviewQuota(null);
+      setQuotaLoading(false);
+      setQuotaError('');
+      return;
+    }
+
+    let cancelled = false;
+
+    async function loadQuota() {
+      setQuotaLoading(true);
+      setQuotaError('');
+      setReviewQuota(null);
+
+      try {
+        const result = await api(
+          '/reports/manual-review-quota'
+        );
+
+        if (!cancelled) {
+          setReviewQuota(result);
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setQuotaError(
+            'Unable to check your review allowance.'
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setQuotaLoading(false);
+        }
+      }
+    }
+
+    loadQuota();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, hasUnrelated, retry]);
 
   // Screen each photo sequentially; reuse successful results for unchanged photos.
   useEffect(() => {
@@ -420,22 +487,71 @@ export default function SubmitReport({ ctx }) {
     }, { timeout: 15000, maximumAge: 0 });
   }
 
+
   async function submitReport(event) {
     event.preventDefault();
+
+    const manualReview =
+      event.nativeEvent?.submitter?.value === 'manual_review';
+
+    if (submittingRef.current || submitting || locating || predicting) {
+      return;
+    }
+
+    if (!form.location.trim() || !form.description.trim()) {
+      setError('Please complete the location and description.');
+      return;
+    }
 
     if (!CATEGORIES.includes(form.category)) {
       setError('Please select a report category.');
       return;
     }
 
-    if (submitting || locating) return;
-    if (!REPORT_AREAS.includes(form.area)) { setError('Please select the incident area.'); return; }
-    if (!screeningReady) {
-      setError('Add at least one photo and complete screening. Remove or replace unrelated photos.');
+    if (!REPORT_AREAS.includes(form.area)) {
+      setError('Please select the incident area.');
       return;
     }
+
+    if (!screeningComplete) {
+      setError('Please complete screening for all photos.');
+      return;
+    }
+
+    if (manualReview) {
+      if (!hasUnrelated) {
+        setError('Your report can be published normally.');
+        return;
+      }
+
+      if (!reviewQuota || reviewQuota.remaining <= 0) {
+        setError('No manual review requests are available.');
+        return;
+      }
+
+      const confirmed = window.confirm(
+        'Request manual review?\n\n' +
+        'This will use one of your three daily review requests. ' +
+        'Your report will remain hidden until an administrator approves it.'
+      );
+
+      if (!confirmed) return;
+
+    } else if (!screeningReady) {
+      setError(
+        'Remove or replace unrelated photos, or request manual review.'
+      );
+      return;
+    }
+
     recognitionRef.current?.abort();
+
+    submittingRef.current = true;
     setSubmitting(true);
+
+    setSubmissionMode(
+      manualReview ? 'manual_review' : 'publish'
+    );
 
     const formData = new FormData();
 
@@ -443,17 +559,26 @@ export default function SubmitReport({ ctx }) {
       formData.append(key, value)
     );
 
+    formData.append(
+      'manual_review',
+      String(manualReview)
+    );
+
     photos.forEach(file =>
       formData.append('images', file)
     );
 
     try {
-      await api('/reports', {
+      const result = await api('/reports', {
         method: 'POST',
         body: formData
       });
 
-      setSuccess('Report submitted for review.');
+      setSuccess(
+        result.publication_status === 'under_review'
+          ? 'Manual review requested successfully. Your report is awaiting admin approval.'
+          : 'Your report has been published successfully.'
+      );
 
       // Reset ML prediction state
       manualCategoryRef.current = false;
@@ -461,19 +586,32 @@ export default function SubmitReport({ ctx }) {
       setPredictionError('');
       setPredicting(false);
 
-      // Reset report form
+      // Reset form and screening state
       setForm({ ...EMPTY_REPORT });
       setPhotos([]);
+      setReviewQuota(null);
+      setAreaMessage('');
+      cacheRef.current.clear();
 
       setPage('myreports');
       await refresh();
 
     } catch (error) {
       setError(error.message);
+
+      // Refresh quota after a failed manual review request.
+      if (manualReview) {
+        setRetry(n => n + 1);
+      }
+
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
+      setSubmissionMode('');
     }
   }
+
+
 
   if (!user) return null;
 
@@ -517,7 +655,7 @@ export default function SubmitReport({ ctx }) {
               <select
                 aria-label="Voice input language"
                 value={speechLanguage}
-                disabled={isListening}
+                disabled={isListening || submitting}
                 onChange={e => setSpeechLanguage(e.target.value)}
               >
                 <option value="en-MY">English</option>
@@ -531,12 +669,14 @@ export default function SubmitReport({ ctx }) {
               id="report-description"
               required
               rows={5}
+              disabled={submitting}
               value={form.description}
               onChange={e => setField('description', e.target.value)}
               placeholder="What happened, when and what safety concern did you observe?"
             />
             <button
               type="button"
+              disabled={submitting}
               className={`report-mic-btn ${isListening ? 'recording' : ''}`}
               onClick={isListening ? stopVoiceInput : startVoiceInput}
               aria-label={isListening ? 'Stop listening' : 'Speak description'}
@@ -554,6 +694,7 @@ export default function SubmitReport({ ctx }) {
           <Field label="Category *">
             <select
               required
+              disabled={submitting}
               value={form.category}
               onChange={e => selectCategory(e.target.value)}
             >
@@ -622,15 +763,80 @@ export default function SubmitReport({ ctx }) {
         <div className="span2">
           <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={setPhotos} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
           <small style={{ display: 'block', marginTop: 8 }}>AI checks photo relevance, not whether the incident is genuine.</small>
-          {assessments.some(r => r?.relevance === 'unrelated') && <p role="alert" style={{ color: '#b91c1c' }}>Remove or replace unrelated photos before submitting. Manual review requests will be added later.</p>}
+          {hasUnrelated && (
+            <div role="alert" style={{ marginTop: 12, padding: 16, border: '1px solid #fca5a5', borderRadius: 12, background: 'rgba(239, 68, 68, 0.05)' }}>
+              <strong style={{ color: '#b91c1c' }}>Unrelated photo detected</strong>
+              <p style={{ fontSize: 13, margin: '8px 0' }}>
+                Remove or replace unrelated photos before publishing. If you believe the AI assessment is incorrect, you may request a manual review.
+              </p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #fca5a5' }}>
+                <span style={{ fontSize: 13 }}>Review requests remaining today</span>
+                <strong>{quotaLoading ? 'Checking…' : reviewQuota ? `${reviewQuota.remaining}/${reviewQuota.limit}` : '—'}</strong>
+              </div>
+              {quotaError && (
+                <div>
+                  <small style={{ color: '#b91c1c' }}>{quotaError}</small>
+                  <button type="button" className="btn secondary" disabled={submitting} onClick={() => setRetry(n => n + 1)}>Retry</button>
+                </div>
+              )}
+              {reviewQuota?.remaining === 0 && (
+                <p style={{ color: '#b91c1c', fontSize: 13 }}>Daily limit reached. Your allowance resets at midnight Malaysia time.</p>
+              )}
+              <small style={{ display: 'block', marginTop: 6 }}>Manual review reports will not appear in the Community Feed until approved by an administrator.</small>
+            </div>
+          )}
           {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos may not match the selected category. You can still submit after checking them.</p>}
         </div>
+
         <div className="actions span2">
-          <button type="button" className="btn secondary" onClick={() => setPage('myreports')}>Cancel</button>
-          <button type="submit" className="btn primary" disabled={!screeningReady || submitting || predicting || locating || !REPORT_AREAS.includes(form.area)}>{submitting ? 'Submitting…' : 'Submit for review ↗'}</button>
+          <button
+            type="button"
+            className="btn secondary"
+            disabled={submitting}
+            onClick={() => setPage('myreports')}
+          >
+            Cancel
+          </button>
+
+          {hasUnrelated ? (
+            <button
+              type="submit"
+              value="manual_review"
+              className="btn primary"
+              disabled={
+                !screeningComplete ||
+                submitting ||
+                predicting ||
+                locating ||
+                quotaLoading ||
+                !reviewQuota ||
+                reviewQuota.remaining <= 0 ||
+                !REPORT_AREAS.includes(form.area)
+              }
+            >
+              {submitting && submissionMode === 'manual_review'
+                ? 'Requesting review…'
+                : 'Request manual review'}
+            </button>
+          ) : (
+            <button
+              type="submit"
+              value="publish"
+              className="btn primary"
+              disabled={
+                !screeningReady ||
+                submitting ||
+                predicting ||
+                locating ||
+                !REPORT_AREAS.includes(form.area)
+              }
+            >
+              {submitting
+                ? 'Publishing…'
+                : 'Publish report ↗'}
+            </button>
+          )}
         </div>
-
-
       </form>
     </section>
   );

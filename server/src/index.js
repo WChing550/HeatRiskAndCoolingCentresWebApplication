@@ -511,9 +511,145 @@ const screeningUpload = multer({
   fileFilter: (_req, image, cb) =>
     cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(image.mimetype)),
 });
+
+// Keep report photos in memory until validation is completed.
+const reportUpload = multer({
+  storage: multer.memoryStorage(),
+
+  limits: {
+    fileSize: 5 * 1024 * 1024,
+    files: 5,
+    fields: 10,
+    fieldSize: 64 * 1024
+  },
+
+  fileFilter: (_req, image, cb) => {
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ];
+
+    if (!allowedTypes.includes(image.mimetype)) {
+      return cb(
+        Object.assign(
+          new Error('Only JPEG, PNG and WebP photos are supported.'),
+          { status: 400 }
+        )
+      );
+    }
+
+    cb(null, true);
+  }
+});
+
+const reportSubmissionLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 const screeningLimiter = rateLimit({
   windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
 });
+
+// Screen an uploaded image using the Python ML service.
+async function screenReportImage(image, category) {
+  if (!image?.buffer?.length) {
+    throw Object.assign(
+      new Error('The uploaded image is empty.'),
+      { status: 400 }
+    );
+  }
+
+  let response;
+  let result;
+
+  try {
+    const data = new FormData();
+
+    data.append(
+      'image',
+      new Blob(
+        [image.buffer],
+        { type: image.mimetype }
+      ),
+      image.originalname
+    );
+
+    data.append('selected_category', category);
+
+    const mlApiUrl =
+      process.env.ML_API_URL || 'http://127.0.0.1:8000';
+
+    response = await fetch(
+      `${mlApiUrl}/predict/image-relevance`,
+      {
+        method: 'POST',
+        body: data,
+        signal: AbortSignal.timeout(120000)
+      }
+    );
+
+    result = await response.json();
+
+  } catch (error) {
+    console.error('Image screening failed:', error.message);
+
+    throw Object.assign(
+      new Error(
+        'Image screening is temporarily unavailable. Please try again.'
+      ),
+      { status: 503 }
+    );
+  }
+
+  // Handle invalid or corrupted images.
+  if ([400, 422].includes(response.status)) {
+    throw Object.assign(
+      new Error(
+        typeof result?.detail === 'string'
+          ? result.detail
+          : 'Invalid image or category.'
+      ),
+      { status: 400 }
+    );
+  }
+
+  const validRelevance = [
+    'relevant',
+    'partially_relevant',
+    'unrelated'
+  ];
+
+  const validCategories = [
+    'Unsafe heat conditions',
+    'Cooling centre issue',
+    'Unrelated'
+  ];
+
+  // Validate the response received from the ML service.
+  if (
+    !response.ok ||
+    !validRelevance.includes(result?.relevance) ||
+    !validCategories.includes(result?.category) ||
+    !Number.isFinite(result?.score) ||
+    result.score < 0 ||
+    result.score > 1 ||
+    typeof result.reason !== 'string' ||
+    result.allow_post !== (result.relevance !== 'unrelated')
+  ) {
+    throw Object.assign(
+      new Error(
+        'Image screening is temporarily unavailable. Please try again.'
+      ),
+      { status: 503 }
+    );
+  }
+
+  return result;
+}
 
 app.post(
   '/api/reports/predict-image',
@@ -551,58 +687,234 @@ app.post(
   })
 );
 
+const MANUAL_REVIEW_LIMIT = 3;
+
+// Count manual review requests made today (Malaysia time).
+async function getManualReviewUsage(db, userId) {
+  const result = await db.query(
+    `SELECT COUNT(*)::int AS used
+     FROM user_reports
+     WHERE user_id = $1
+       AND (
+         manual_review_requested_at
+         AT TIME ZONE 'Asia/Kuala_Lumpur'
+       )::date = (
+         NOW() AT TIME ZONE 'Asia/Kuala_Lumpur'
+       )::date`,
+    [userId]
+  );
+
+  return result.rows[0].used;
+}
+
+// Get remaining manual review requests.
+app.get(
+  '/api/reports/manual-review-quota',
+  auth,
+  ar(async (req, res) => {
+    const used = await getManualReviewUsage(
+      pool,
+      req.session.user.id
+    );
+
+    res.set('Cache-Control', 'no-store').json({
+      limit: MANUAL_REVIEW_LIMIT,
+      used,
+      remaining: Math.max(0, MANUAL_REVIEW_LIMIT - used)
+    });
+  })
+);
+
 app.post(
   '/api/reports',
   auth,
-  upload.array('images', 5),
+  reportSubmissionLimiter,
+  reportUpload.array('images', 5),
+
   ar(async (req, res) => {
     const b = req.body;
+
+    const category = str(b.category);
+    const description = str(b.description);
+    const location = str(b.location);
+    const area = str(b.area);
+    const manualReview = b.manual_review === 'true';
 
     const validCategories = [
       'Unsafe heat conditions',
       'Cooling centre issue'
     ];
 
-    if (!str(b.category) || !str(b.description) || !str(b.location)) {
+    // 1. Validate report details
+    if (!category || !description || !location) {
       return res.status(400).json({
         error: 'Category, description and location are required.'
       });
     }
 
-    if (!validCategories.includes(str(b.category))) {
+    if (!validCategories.includes(category)) {
       return res.status(400).json({
         error: 'Invalid report category.'
       });
     }
 
-    if (!REPORT_AREAS.includes(str(b.area))) {
+    if (!REPORT_AREAS.includes(area)) {
       return res.status(400).json({
         error: 'Please select a valid incident area.'
       });
     }
 
-    // Coordinates are optional, but must be supplied together and be valid.
+    // 2. Validate coordinates
     const lat = toNum(b.latitude);
     const lon = toNum(b.longitude);
-    if ((lat === null) !== (lon === null) ||
-      (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lon) || !inKL(lat, lon)))) {
-      return res.status(400).json({ error: 'Provide valid coordinates within Kuala Lumpur.' });
+
+    if (
+      (lat === null) !== (lon === null) ||
+      (
+        lat !== null &&
+        (
+          !Number.isFinite(lat) ||
+          !Number.isFinite(lon) ||
+          !inKL(lat, lon)
+        )
+      )
+    ) {
+      return res.status(400).json({
+        error: 'Provide valid coordinates within Kuala Lumpur.'
+      });
     }
 
-    const generatedTitle =
-      `${str(b.category)} - ${str(b.location)}`.slice(0, 200);
+    // 3. Require at least one supporting photo
+    const uploadedImages = req.files || [];
 
-    // Get all uploaded image URLs
-    const imageUrls = (req.files || []).map(
-      uploaded => '/uploads/' + uploaded.filename
+    if (
+      uploadedImages.length < 1 ||
+      uploadedImages.length > 5
+    ) {
+      return res.status(400).json({
+        error: 'Please upload between one and five supporting photos.'
+      });
+    }
+
+    // 4. Independently screen every submitted photo
+    const assessments = [];
+
+    for (let i = 0; i < uploadedImages.length; i++) {
+      const assessment = await screenReportImage(
+        uploadedImages[i],
+        category
+      );
+
+      assessments.push(assessment);
+
+      // Block unrelated photos during normal submission.
+      if (
+        assessment.relevance === 'unrelated' &&
+        !manualReview
+      ) {
+        return res.status(422).json({
+          error:
+            `Photo ${i + 1} is unrelated. ` +
+            'Remove, replace or request manual review.',
+
+          code: 'UNRELATED_IMAGE',
+          image_index: i
+        });
+      }
+    }
+
+    const hasUnrelated = assessments.some(
+      item => item.relevance === 'unrelated'
     );
 
-    const client = await pool.connect();
+    // Manual review is only available for blocked reports.
+    if (manualReview && !hasUnrelated) {
+      return res.status(400).json({
+        error:
+          'All photos passed screening. Please publish normally.'
+      });
+    }
+
+    // 5. Determine overall report relevance
+    const overallRelevance = hasUnrelated
+      ? 'unrelated'
+      : assessments.some(
+        item => item.relevance === 'partially_relevant'
+      )
+        ? 'partially_relevant'
+        : 'relevant';
+
+    const publicationStatus = manualReview
+      ? 'under_review'
+      : 'published';
+      
+    const generatedTitle = `${category} - ${location}`.slice(0, 200);
+
+
+    // 6. Prepare image storage
+    const imageUrls = [];
+    const savedPaths = [];
+
+    const extensions = {
+      'image/jpeg': '.jpg',
+      'image/png': '.png',
+      'image/webp': '.webp'
+    };
+
+    let client;
+    let committed = false;
 
     try {
+      // Save photos only after successful AI screening
+      for (const image of uploadedImages) {
+        const filename =
+          Date.now() + '-' +
+          crypto.randomBytes(12).toString('hex') +
+          extensions[image.mimetype];
+
+        const fullPath = path.join(uploadDir, filename);
+
+        const handle = await fs.promises.open(fullPath, 'wx');
+        savedPaths.push(fullPath);
+
+        try {
+          await handle.writeFile(image.buffer);
+        } finally {
+          await handle.close();
+        }
+
+        imageUrls.push('/uploads/' + filename);
+      }
+
+      // 7. Start database transaction
+      client = await pool.connect();
+
       await client.query('BEGIN');
 
-      // Insert the report
+      // Enforce the daily manual review limit.
+      if (manualReview) {
+        // Prevent simultaneous requests from bypassing the limit.
+        await client.query(
+          'SELECT id FROM users WHERE id = $1 FOR UPDATE',
+          [req.session.user.id]
+        );
+
+        const used = await getManualReviewUsage(
+          client,
+          req.session.user.id
+        );
+
+        if (used >= MANUAL_REVIEW_LIMIT) {
+          throw Object.assign(
+            new Error(
+              'You have reached your daily limit of 3 manual review requests. Please try again tomorrow.'
+            ),
+            { status: 429 }
+          );
+        }
+      }
+
+      // 8. Save report and overall AI assessment
       const result = await client.query(
         `INSERT INTO user_reports (
     user_id,
@@ -613,50 +925,99 @@ app.post(
     area,
     latitude,
     longitude,
-    image_url
+    image_url,
+    ai_relevance,
+    publication_status,
+    published_at,
+    manual_review_requested_at
   )
-  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  VALUES (
+    $1, $2, $3, $4, $5,
+    $6, $7, $8, $9, $10,
+    $11,
+    CASE WHEN $12::boolean THEN NULL ELSE NOW() END,
+    CASE WHEN $12::boolean THEN NOW() ELSE NULL END
+  )
   RETURNING *`,
         [
           req.session.user.id,
           generatedTitle,
-          str(b.category),
-          str(b.description),
-          str(b.location),
-          str(b.area),
+          category,
+          description,
+          location,
+          area,
           lat,
           lon,
-          imageUrls[0] || null
+          imageUrls[0],
+          overallRelevance,
+          publicationStatus,
+          manualReview
         ]
       );
-      
       const report = result.rows[0];
 
-      // Save every uploaded image
-      for (const imageUrl of imageUrls) {
+      // 9. Save each image with its AI assessment
+      for (let i = 0; i < imageUrls.length; i++) {
+        const assessment = assessments[i];
+
         await client.query(
           `INSERT INTO report_images (
             report_id,
-            image_url
+            image_url,
+            ai_category,
+            ai_relevance,
+            ai_score,
+            ai_reason
           )
-          VALUES ($1, $2)`,
-          [report.id, imageUrl]
+          VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            report.id,
+            imageUrls[i],
+            assessment.category,
+            assessment.relevance,
+            assessment.score,
+            assessment.reason
+          ]
         );
       }
 
+      // 10. Complete transaction
       await client.query('COMMIT');
+      committed = true;
 
       res.status(201).json({
         ...report,
-        images: imageUrls
+        images: imageUrls,
+        image_assessments: assessments
       });
 
     } catch (error) {
-      await client.query('ROLLBACK');
+      if (client && !committed) {
+        try {
+          await client.query('ROLLBACK');
+        } catch (rollbackError) {
+          console.error(
+            'Report rollback failed:',
+            rollbackError.message
+          );
+        }
+      }
+
+      // Remove uploaded files if database saving failed
+      if (!committed) {
+        await Promise.allSettled(
+          savedPaths.map(filePath =>
+            fs.promises.unlink(filePath)
+          )
+        );
+      }
+
       throw error;
 
     } finally {
-      client.release();
+      if (client) {
+        client.release();
+      }
     }
   })
 );
@@ -720,12 +1081,43 @@ app.post(
     if (status === 'rejected' && !note) return res.status(400).json({ error: 'A rejection reason is required.' });
 
     const result = await pool.query(
-      `UPDATE user_reports SET status=$1,review_note=$2,reviewed_by=$3,reviewed_at=NOW(),
-              review_image_url=COALESCE($4,review_image_url),updated_at=NOW()
-        WHERE id=$5 RETURNING *`,
-      [status, note || null, req.session.user.id, file(req), req.params.id]
+      `UPDATE user_reports
+   SET
+     status = $1,
+     review_note = $2,
+     reviewed_by = $3,
+     reviewed_at = NOW(),
+     review_image_url = COALESCE($4, review_image_url),
+     publication_status = CASE
+       WHEN $1 = 'rejected' THEN 'removed'
+       WHEN $1 = 'approved'
+         AND publication_status <> 'unpublished'
+         THEN 'published'
+       ELSE publication_status
+     END,
+     published_at = CASE
+       WHEN $1 = 'approved'
+         AND publication_status <> 'unpublished'
+         THEN COALESCE(published_at, NOW())
+       ELSE published_at
+     END,
+     updated_at = NOW()
+   WHERE id = $5
+   RETURNING *`,
+      [
+        status,
+        note || null,
+        req.session.user.id,
+        file(req),
+        req.params.id
+      ]
     );
-    if (!result.rowCount) return res.status(404).json({ error: 'Report not found.' });
+
+    if (!result.rowCount) {
+      return res.status(404).json({
+        error: 'Report not found.'
+      });
+    }
 
     const approved = status === 'approved';
     await logActivity(req, {
