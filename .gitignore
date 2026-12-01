@@ -40,3 +40,7 @@ ml/heat_risk_prediction/models/*test-predictions.csv
 
 # Image classification testing dataset
 ml/image_classification/test_images/
+
+# Venue AI environment and downloaded model
+ml/venue_verification/.venv/
+ml/venue_verification/model/

@@ -30,9 +30,7 @@ export default function AdminOverview({ ctx }) {
 
   const pending = dash?.reports?.pending;
   const attention = dash?.centres?.attention;
-  const open = centres.filter(
-    c => c.verified && c.status === 'open'
-  ).length;
+  const published = centres.filter(c => c.verified).length;
 
   const data = {
     labels: history.map(r =>
@@ -182,7 +180,7 @@ export default function AdminOverview({ ctx }) {
           value={dash?.centres?.total ?? '—'}
           note={
             dash
-              ? `${open} verified and marked open`
+              ? `${published} verified and published`
               : 'Awaiting dashboard data'
           }
           color="blue"

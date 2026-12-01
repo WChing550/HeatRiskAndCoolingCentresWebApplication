@@ -58,7 +58,7 @@ function FieldNotes({ openTrends, openCommunity }) {
 
 const steps = [
   { title: 'Read the city.', label: 'Heat intelligence', text: 'Get a clearer picture of the heat. Explore local conditions, heat index readings and recent trends before you head outside.', action: 'Explore heat risk', page: 'heat', icon: ThermometerSun },
-  { title: 'Find your cool.', label: 'Cooling spaces', text: 'Discover verified cooling centres around Kuala Lumpur. Check locations, opening information and facilities, all in one place.', action: 'Find cooling centres', page: 'centres', icon: MapPin },
+  { title: 'Find your cool.', label: 'Cooling spaces', text: 'Discover verified cooling centres around Kuala Lumpur. Check locations, opening hours and contact information, all in one place.', action: 'Find cooling centres', page: 'centres', icon: MapPin },
   { title: 'Look out for each other.', label: 'Community care', text: 'Share what you see. Submit a local heat-related report and track its review through your community account.', action: 'Join the community', page: 'register', icon: Waves },
 ];
 export default function Landing({ enter, signIn, register }) {

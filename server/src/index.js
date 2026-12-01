@@ -29,6 +29,8 @@ import { verifyMailer } from './mailer.js';
 import { registerAccountFeatures } from './accountFeatures.js';
 import { registerCentrePhotoRoutes } from './centrePhotos.js';
 import { registerCentreLocationRoutes } from './centreLocation.js';
+import { createCentreSyncService, registerCentreSyncRoutes } from './centreSync.js';
+import { registerVenueAIRoutes, startVenueAutomation } from './centreAI.js';
 
 import { translateToEnglish } from './translation.js';
 /* ==========================================================================
@@ -354,7 +356,13 @@ app.get(
   ar(async (req, res) => {
     const all = req.query.all === 'true' && req.session.user?.role === 'admin';
     const result = await pool.query(
-      `SELECT c.*,${EXPIRED_SQL} AS expired FROM cooling_centres c ${all ? '' : 'WHERE c.verified=TRUE AND NOT ' + EXPIRED_SQL
+      `SELECT c.*,${EXPIRED_SQL} AS expired,COALESCE(osm.requires_confirmation,FALSE) osm_requires_confirmation,
+        COALESCE(osm.air_conditioning_confirmed,FALSE) osm_air_conditioning_confirmed,
+        COALESCE(osm.free_entry_confirmed,FALSE) osm_free_public_entry_confirmed,
+        ai.passed ai_passed,ai.ai_status,ai.photos ai_photos,ai.checked_at ai_checked_at,ai.run_id ai_run_id
+        FROM cooling_centres c LEFT JOIN centre_sync_eligibility osm ON osm.centre_id=c.id
+        LEFT JOIN centre_ai_eligibility ai ON ai.centre_id=c.id
+        ${all ? '' : 'WHERE c.verified=TRUE AND c.verification_status=\'verified\' AND ai.passed=TRUE AND c.source_auto_published=TRUE AND c.ai_approved_run_id=ai.run_id AND NOT ' + EXPIRED_SQL
       } ORDER BY c.name`
     );
     res.json(result.rows.map(centreOut));
@@ -687,11 +695,10 @@ app.get(
     const [centres, reports, users, heat, riskLevels, hotspots] = await Promise.all([
       pool.query(
         `SELECT COUNT(*)::int total,
-                COUNT(*) FILTER(WHERE c.status='open' AND c.verified AND NOT ${EXPIRED_SQL})::int open,
-                COUNT(*) FILTER(WHERE c.verification_status='pending'
-                                 OR (c.verification_status='verified' AND c.next_inspection_date IS NOT NULL
-                                     AND c.next_inspection_date<=${TODAY_KL}+30))::int attention
-           FROM cooling_centres c`
+                COUNT(*) FILTER(WHERE c.status='open' AND c.verified AND ai.passed AND c.source_auto_published=TRUE AND c.ai_approved_run_id=ai.run_id AND NOT ${EXPIRED_SQL})::int open,
+                COUNT(*) FILTER(WHERE NOT(c.verified AND c.source_auto_published AND COALESCE(ai.passed,FALSE)
+                                 AND c.ai_approved_run_id=ai.run_id AND NOT ${EXPIRED_SQL}))::int attention
+           FROM cooling_centres c LEFT JOIN centre_ai_eligibility ai ON ai.centre_id=c.id`
       ),
       pool.query(
         `SELECT COUNT(*)::int total,
@@ -747,6 +754,8 @@ app.get(
    ========================================================================== */
 
 registerAdminFeatures(app, { auth, admin, ar, upload, str, file });
+registerCentreSyncRoutes(app, { auth, admin, ar });
+registerVenueAIRoutes(app, { auth, admin, ar, root:uploadDir });
 registerForecastRoutes(app, { auth, admin, ar });
 registerEmailAuth(app, { ar, str }); // verify-email, resend-verification, forgot-password, reset-password
 registerAccountFeatures(app, { auth, ar, str, upload, userSafe, uploadDir }); // avatar, preferences, favourites, feedback
@@ -770,5 +779,8 @@ app.use((err, _req, res, _next) => {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   verifyMailer();
-  app.listen(PORT, () => console.log(`HeatSafe KL API running on http://localhost:${PORT}`));
+  const server = app.listen(PORT, () => console.log(`HeatSafe KL API running on http://localhost:${PORT}`));
+  const discovery = createCentreSyncService();
+  const automation = startVenueAutomation({discover: () => discovery.run()});
+  server.on('close', () => automation.stop());
 }
