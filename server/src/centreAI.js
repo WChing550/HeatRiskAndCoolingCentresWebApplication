@@ -82,7 +82,9 @@ export function createVenueAIService({db=pool,fetcher=fetchPublic,infer=runNLI,a
       const targets=[],references=[];
       for(const url of photos.slice(0,10)){try{targets.push(await imageReader(url,{fetcher}));}catch(e){if(e.code==='UPLOAD_UNAVAILABLE')throw e;targets.push({url,error:e.message});}}
       const refs=[];for(const p of credits)refs.push({url:p.url,source_url:p.source_url});
-      for(const doc of parsed.sources||[])if(doc.identity_match)for(const url of doc.image_urls||[])if(!refs.some(p=>p.url===url))refs.push({url,source_url:doc.url});
+      // Photo pages need one full name word; text-field checks still require
+      // the original name/address branch identity in Python.
+      for(const doc of parsed.sources||[])if(doc.photo_name_match===true)for(const url of doc.image_urls||[])if(!refs.some(p=>p.url===url))refs.push({url,source_url:doc.url});
       for(const ref of refs.slice(0,8)){try{references.push({...await imageReader(ref.url,{fetcher}),source_url:ref.source_url});}catch{}}
       let result;
       const suppliedContact=contactValue(input.row.contact);
