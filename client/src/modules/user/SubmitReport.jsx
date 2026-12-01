@@ -14,6 +14,7 @@ const EMPTY_REPORT = {
   category: '',
   description: '',
   location: '',
+  area: '',
   latitude: '',
   longitude: ''
 };
@@ -23,19 +24,71 @@ const CATEGORIES = [
   'Cooling centre issue',
 ];
 
+const REPORT_AREAS = [
+  "Bangsar",
+  "Brickfields",
+  "Bukit Bintang",
+  "Bukit Jalil",
+  "Cheras",
+  "Chow Kit",
+  "Damansara",
+  "Desa ParkCity",
+  "Jinjang",
+  "Kepong",
+  "Kuala Lumpur City Centre",
+  "Kuchai Lama",
+  "Mont Kiara",
+  "Pudu",
+  "Segambut",
+  "Sentul",
+  "Seputeh",
+  "Setapak",
+  "Setiawangsa",
+  "Sri Hartamas",
+  "Sri Petaling",
+  "Taman Tun Dr Ismail",
+  "Titiwangsa",
+  "Wangsa Maju",
+  "Other areas"
+];
+
+function detectArea(address, displayName = '') {
+  const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const aliases = [['klcc', 'Kuala Lumpur City Centre'], ['ttdi', 'Taman Tun Dr Ismail'], ['taman tun dr ismail', 'Taman Tun Dr Ismail']];
+  const candidates = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x), x]), ...aliases].sort((a,b) => b[0].length - a[0].length);
+  for (const value of [address.neighbourhood, address.suburb, address.quarter, address.city_district, address.town, address.village, displayName]) {
+    const text = ` ${normalize(value)} `;
+    const match = candidates.find(([name]) => text.includes(` ${name} `));
+    if (match) return match[1];
+  }
+  return '';
+}
+
 const MAX_PHOTOS = 5;
+const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
+
+function screeningMessage(result) {
+  if (!result) return 'Waiting for screening…';
+  if (result.error) return result.error;
+  if (result.relevance === 'relevant') return 'Relevant photo';
+  if (result.relevance === 'unrelated') return 'Unrelated photo — remove or replace it.';
+  if (result.reason === 'category_mismatch') return `Category mismatch: AI suggests ${result.category}.`;
+  if (result.reason === 'uncertain_unrelated') return 'Photo may be unrelated. Please check it.';
+  return 'Partially relevant — please check the photo.';
+}
 
 async function reverseGeocode(lat, lon) {
   try {
     const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}`,
-      { headers: { Accept: 'application/json' } }
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${lat}&lon=${lon}`,
+      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) }
     );
     if (!res.ok) throw new Error('Geocoding failed');
     const data = await res.json();
-    return data.display_name || '';
+    return { location: data.display_name || '', area: detectArea(data.address || {}, data.display_name) };
   } catch {
-    return '';
+    return { location: '', area: '' };
   }
 }
 
@@ -55,7 +108,8 @@ function MapPreview({ latitude, longitude }) {
   );
 }
 
-function PhotoDropzone({ label, files, onChange, max = MAX_PHOTOS }) {
+function PhotoDropzone({ label, files, onChange, assessments, category, onRetry, disabled, max = MAX_PHOTOS }) {
+  const [uploadError, setUploadError] = useState('');
   const inputRef = useRef(null);
   const [dragging, setDragging] = useState(false);
   const [previews, setPreviews] = useState([]);
@@ -67,8 +121,11 @@ function PhotoDropzone({ label, files, onChange, max = MAX_PHOTOS }) {
   }, [files]);
 
   function addFiles(list) {
-    const images = Array.from(list).filter(f => f.type.startsWith('image/'));
-    onChange([...files, ...images].slice(0, max));
+    if (disabled) return;
+    const incoming = Array.from(list);
+    const images = incoming.filter(f => IMAGE_TYPES.includes(f.type) && f.size > 0 && f.size <= MAX_IMAGE_SIZE);
+    setUploadError(images.length !== incoming.length ? 'Only non-empty JPEG, PNG or WebP photos up to 5 MB are accepted.' : files.length + images.length > max ? 'Maximum five photos.' : '');
+    if (images.length) onChange([...files, ...images].slice(0, max));
   }
 
   function onDrop(e) {
@@ -84,7 +141,7 @@ function PhotoDropzone({ label, files, onChange, max = MAX_PHOTOS }) {
         onDragOver={e => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
-        onClick={() => inputRef.current?.click()}
+        onClick={() => !disabled && inputRef.current?.click()}
         style={{
           border: `2px dashed ${dragging ? '#2563eb' : '#9ca3af'}`,
           background: dragging ? 'rgba(37,99,235,0.06)' : 'transparent',
@@ -101,30 +158,39 @@ function PhotoDropzone({ label, files, onChange, max = MAX_PHOTOS }) {
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={disabled}
           multiple
           hidden
           onChange={e => { addFiles(e.target.files); e.target.value = ''; }}
         />
       </div>
 
+      {uploadError && <small role="alert" style={{ color: '#b45309' }}>{uploadError}</small>}
       {previews.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
           {previews.map((src, i) => (
-            <div key={src} style={{ position: 'relative' }}>
-              <img src={src} alt={`Upload ${i + 1}`} style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 8 }} />
+            <div key={src} style={{ width: 150, maxWidth: '100%', border: '1px solid #d1d5db', borderRadius: 10, padding: 8, boxSizing: 'border-box' }}>
+              <div style={{ position: 'relative' }}>
+              <img src={src} alt={`Upload ${i + 1}`} style={{ width: '100%', height: 112, display: 'block', objectFit: 'cover', borderRadius: 8 }} />
               <button
                 type="button"
                 aria-label="Remove photo"
+                disabled={disabled}
                 onClick={() => onChange(files.filter((_, idx) => idx !== i))}
                 style={{
-                  position: 'absolute', top: -6, right: -6, width: 22, height: 22,
+                  position: 'absolute', top: 5, right: 5, width: 22, height: 22,
                   borderRadius: '50%', border: 0, background: '#111', color: '#fff',
                   display: 'grid', placeItems: 'center', cursor: 'pointer',
                 }}
               >
                 <X size={13} />
               </button>
+              </div>
+              <div role="status" style={{ fontSize: 12, marginTop: 6, color: assessments[i]?.relevance === 'relevant' ? '#15803d' : assessments[i]?.relevance === 'unrelated' || assessments[i]?.error ? '#b91c1c' : '#b45309' }}>
+                {!category ? 'Select a category first.' : screeningMessage(assessments[i])}
+              </div>
+              {assessments[i]?.error && <button type="button" className="btn secondary" disabled={disabled} onClick={onRetry}>Retry screening</button>}
             </div>
           ))}
         </div>
@@ -134,10 +200,17 @@ function PhotoDropzone({ label, files, onChange, max = MAX_PHOTOS }) {
 }
 
 export default function SubmitReport({ ctx }) {
-  const { user, locate, refresh, setPage, E: setError, S: setSuccess, Field } = ctx;
+  const { user, refresh, setPage, E: setError, S: setSuccess, Field } = ctx;
   const [form, setForm] = useState({ ...EMPTY_REPORT });
   const [photos, setPhotos] = useState([]);
+  const [screening, setScreening] = useState({ category: '', userId: null, results: new Map() });
+  const [retry, setRetry] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
+  const cacheRef = useRef(new Map());
+  const assessments = photos.map(photo => screening.category === form.category && screening.userId === user?.id ? screening.results.get(photo) : undefined);
+  const screeningReady = photos.length > 0 && assessments.every(result => result && !result.error && ['relevant', 'partially_relevant'].includes(result.relevance));
   const [locating, setLocating] = useState(false);
+  const [areaMessage, setAreaMessage] = useState('');
   const setField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
 
   const [speechLanguage, setSpeechLanguage] = useState('en-MY');
@@ -149,6 +222,48 @@ export default function SubmitReport({ ctx }) {
   const [predicting, setPredicting] = useState(false);
   const [predictionError, setPredictionError] = useState('');
   const manualCategoryRef = useRef(false);
+
+  // Screen each photo sequentially; reuse successful results for unchanged photos.
+  useEffect(() => {
+    const category = form.category;
+    const userId = user?.id;
+    const controller = new AbortController();
+    const results = new Map();
+    for (const file of cacheRef.current.keys()) {
+      if (!photos.includes(file)) cacheRef.current.delete(file);
+    }
+    for (const file of photos) {
+      const cached = cacheRef.current.get(file);
+      if (cached?.category === category && cached.userId === userId) results.set(file, cached.result);
+    }
+    const publish = () => {
+      if (!controller.signal.aborted) setScreening({ category, userId, results: new Map(results) });
+    };
+    publish();
+    if (!userId || !CATEGORIES.includes(category)) return () => controller.abort();
+    async function checkPhotos() {
+      for (const file of photos) {
+        if (controller.signal.aborted) return;
+        if (results.has(file)) continue;
+        const data = new FormData();
+        data.append('image', file);
+        data.append('selected_category', category);
+        try {
+          const result = await api('/reports/predict-image', { method: 'POST', body: data, signal: controller.signal });
+          if (controller.signal.aborted) return;
+          if (!['relevant', 'partially_relevant', 'unrelated'].includes(result.relevance)) throw new Error('Invalid screening response.');
+          cacheRef.current.set(file, { category, userId, result });
+          results.set(file, result);
+        } catch (error) {
+          if (controller.signal.aborted) return;
+          results.set(file, { error: error.message || 'Screening failed. Please retry.' });
+        }
+        publish();
+      }
+    }
+    checkPhotos();
+    return () => controller.abort();
+  }, [photos, form.category, user?.id, retry]);
 
   // Automatically classify the report description
   useEffect(() => {
@@ -285,20 +400,25 @@ export default function SubmitReport({ ctx }) {
   const hasCoords = form.latitude !== '' && form.longitude !== '';
 
   function locateForReport() {
+    if (!navigator.geolocation) { setAreaMessage('Location detection is unavailable. Enter the address and area manually.'); return; }
     setLocating(true);
-    locate(async (coords) => {
-      const lat = String(coords.latitude);
-      const lon = String(coords.longitude);
-      setForm(previous => ({ ...previous, latitude: lat, longitude: lon }));
-      const address = await reverseGeocode(lat, lon);
-      setForm(previous => ({
-        ...previous,
-        location: address || previous.location || 'My current location',
-      }));
+    setAreaMessage('');
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      const lat = coords.latitude, lon = coords.longitude;
+      try {
+        if (lat < 3 || lat > 3.3 || lon < 101.55 || lon > 101.8) {
+          setAreaMessage('Location is outside the supported Kuala Lumpur region. Enter the incident address manually.');
+          return;
+        }
+        const detected = await reverseGeocode(lat, lon);
+        setForm(previous => ({ ...previous, latitude: detected.location ? String(lat) : '', longitude: detected.location ? String(lon) : '', location: detected.location || '', area: detected.area }));
+        setAreaMessage(detected.area ? 'Area detected. Please confirm it is correct.' : 'Area could not be detected. Please select it manually.');
+      } finally { setLocating(false); }
+    }, () => {
       setLocating(false);
-    });
+      setAreaMessage('Unable to access your location. Enter the address and area manually.');
+    }, { timeout: 15000, maximumAge: 0 });
   }
-
 
   async function submitReport(event) {
     event.preventDefault();
@@ -308,7 +428,14 @@ export default function SubmitReport({ ctx }) {
       return;
     }
 
+    if (submitting || locating) return;
+    if (!REPORT_AREAS.includes(form.area)) { setError('Please select the incident area.'); return; }
+    if (!screeningReady) {
+      setError('Add at least one photo and complete screening. Remove or replace unrelated photos.');
+      return;
+    }
     recognitionRef.current?.abort();
+    setSubmitting(true);
 
     const formData = new FormData();
 
@@ -343,6 +470,8 @@ export default function SubmitReport({ ctx }) {
 
     } catch (error) {
       setError(error.message);
+    } finally {
+      setSubmitting(false);
     }
   }
 
@@ -353,17 +482,26 @@ export default function SubmitReport({ ctx }) {
       <header className="panelhead">
         <div>
           <h3>Submit a community report</h3>
-          <p>Provide clear details and optional photo evidence. Reports must relate to Kuala Lumpur.</p>
+          <p>Provide clear details and at least one supporting photo. Reports must relate to Kuala Lumpur.</p>
         </div>
       </header>
       <form className="formgrid" onSubmit={submitReport}>
         <Field label="Location / address *">
-          <input required value={form.location} onChange={e => setField('location', e.target.value)} placeholder="Street, landmark or neighbourhood" />
+          <input required value={form.location} disabled={locating || submitting} onChange={e => { setForm(previous => ({ ...previous, location: e.target.value, latitude: '', longitude: '', area: '' })); setAreaMessage('Select the area for this incident address.'); }} placeholder="Street, landmark or neighbourhood" />
         </Field>
         <div className="locatebtn">
-          <button type="button" className="btn secondary" style={{ marginTop: "24px" }} onClick={locateForReport} disabled={locating}>
+          <button type="button" className="btn secondary" style={{ marginTop: "24px" }} onClick={locateForReport} disabled={locating || submitting}>
             <LocateFixed size={15} /> {locating ? 'Locating…' : 'Use my location'}
           </button>
+        </div>
+        <div className="span2">
+          <Field label="Area *">
+            <select required value={form.area} disabled={locating || submitting} onChange={e => { setField('area', e.target.value); setAreaMessage(''); }}>
+              <option value="">Select incident area</option>
+              {REPORT_AREAS.map(area => <option key={area} value={area}>{area}</option>)}
+            </select>
+          </Field>
+          <small role="status">{areaMessage || 'Choose the area where the incident occurred, not necessarily where you live.'}</small>
         </div>
         {hasCoords && (
           <div className="span2">
@@ -482,11 +620,14 @@ export default function SubmitReport({ ctx }) {
           </small>
         </div>
         <div className="span2">
-          <PhotoDropzone label="Supporting photos (optional)" files={photos} onChange={setPhotos} />
+          <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={setPhotos} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
+          <small style={{ display: 'block', marginTop: 8 }}>AI checks photo relevance, not whether the incident is genuine.</small>
+          {assessments.some(r => r?.relevance === 'unrelated') && <p role="alert" style={{ color: '#b91c1c' }}>Remove or replace unrelated photos before submitting. Manual review requests will be added later.</p>}
+          {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos may not match the selected category. You can still submit after checking them.</p>}
         </div>
         <div className="actions span2">
           <button type="button" className="btn secondary" onClick={() => setPage('myreports')}>Cancel</button>
-          <button type="submit" className="btn primary">Submit for review ↗</button>
+          <button type="submit" className="btn primary" disabled={!screeningReady || submitting || predicting || locating || !REPORT_AREAS.includes(form.area)}>{submitting ? 'Submitting…' : 'Submit for review ↗'}</button>
         </div>
 
 

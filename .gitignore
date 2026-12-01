@@ -44,3 +44,6 @@ ml/image_classification/test_images/
 # Venue AI environment and downloaded model
 ml/venue_verification/.venv/
 ml/venue_verification/model/
+
+# User-uploaded images
+server/uploads/

@@ -429,6 +429,33 @@ app.delete(
 /* ==========================================================================
    Community reports
    ========================================================================== */
+const REPORT_AREAS = [
+  'Bangsar',
+  'Brickfields',
+  'Bukit Bintang',
+  'Bukit Jalil',
+  'Cheras',
+  'Chow Kit',
+  'Damansara',
+  'Desa ParkCity',
+  'Jinjang',
+  'Kepong',
+  'Kuala Lumpur City Centre',
+  'Kuchai Lama',
+  'Mont Kiara',
+  'Pudu',
+  'Segambut',
+  'Sentul',
+  'Seputeh',
+  'Setapak',
+  'Setiawangsa',
+  'Sri Hartamas',
+  'Sri Petaling',
+  'Taman Tun Dr Ismail',
+  'Titiwangsa',
+  'Wangsa Maju',
+  'Other areas'
+];
 
 // Automatic report category classification
 app.post(
@@ -477,6 +504,53 @@ app.post(
   })
 );
 
+// Preliminary image screening: keep uploads in memory, not on disk.
+const screeningUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 1 },
+  fileFilter: (_req, image, cb) =>
+    cb(null, ['image/jpeg', 'image/png', 'image/webp'].includes(image.mimetype)),
+});
+const screeningLimiter = rateLimit({
+  windowMs: 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
+});
+
+app.post(
+  '/api/reports/predict-image',
+  auth,
+  screeningLimiter,
+  screeningUpload.single('image'),
+  ar(async (req, res) => {
+    const category = str(req.body?.selected_category);
+    if (!['Unsafe heat conditions', 'Cooling centre issue'].includes(category)) {
+      return res.status(400).json({ error: 'Invalid report category.' });
+    }
+    if (!req.file?.buffer?.length) {
+      return res.status(400).json({ error: 'Upload a JPEG, PNG or WebP image.' });
+    }
+    try {
+      const data = new FormData();
+      data.append('image', new Blob([req.file.buffer], { type: req.file.mimetype }), req.file.originalname);
+      data.append('selected_category', category);
+      const mlApiUrl = process.env.ML_API_URL || 'http://127.0.0.1:8000';
+      const response = await fetch(`${mlApiUrl}/predict/image-relevance`, {
+        method: 'POST', body: data, signal: AbortSignal.timeout(120000),
+      });
+      const result = await response.json();
+      if ([400, 422].includes(response.status)) {
+        return res.status(400).json({ error: typeof result.detail === 'string' ? result.detail : 'Invalid image or category.' });
+      }
+      if (!response.ok || !['relevant', 'partially_relevant', 'unrelated'].includes(result.relevance)) {
+        throw new Error('Invalid or unavailable ML response.');
+      }
+      res.set('Cache-Control', 'no-store').json(result);
+    } catch (error) {
+      console.error('Image screening failed:', error.message);
+      res.status(503).json({ error: 'Image screening is temporarily unavailable. Please try again.' });
+    }
+  })
+);
+
 app.post(
   '/api/reports',
   auth,
@@ -501,6 +575,20 @@ app.post(
       });
     }
 
+    if (!REPORT_AREAS.includes(str(b.area))) {
+      return res.status(400).json({
+        error: 'Please select a valid incident area.'
+      });
+    }
+
+    // Coordinates are optional, but must be supplied together and be valid.
+    const lat = toNum(b.latitude);
+    const lon = toNum(b.longitude);
+    if ((lat === null) !== (lon === null) ||
+      (lat !== null && (!Number.isFinite(lat) || !Number.isFinite(lon) || !inKL(lat, lon)))) {
+      return res.status(400).json({ error: 'Provide valid coordinates within Kuala Lumpur.' });
+    }
+
     const generatedTitle =
       `${str(b.category)} - ${str(b.location)}`.slice(0, 200);
 
@@ -517,29 +605,31 @@ app.post(
       // Insert the report
       const result = await client.query(
         `INSERT INTO user_reports (
-          user_id,
-          title,
-          category,
-          description,
-          location_text,
-          latitude,
-          longitude,
-          image_url
-        )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-        RETURNING *`,
+    user_id,
+    title,
+    category,
+    description,
+    location_text,
+    area,
+    latitude,
+    longitude,
+    image_url
+  )
+  VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+  RETURNING *`,
         [
           req.session.user.id,
           generatedTitle,
           str(b.category),
           str(b.description),
           str(b.location),
+          str(b.area),
           lat,
           lon,
           imageUrls[0] || null
         ]
       );
-
+      
       const report = result.rows[0];
 
       // Save every uploaded image

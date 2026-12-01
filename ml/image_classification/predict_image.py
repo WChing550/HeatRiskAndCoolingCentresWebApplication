@@ -7,14 +7,22 @@ import torch.nn.functional as F
 from PIL import Image, ImageOps
 from transformers import AutoProcessor, AutoModel
 
-import prompts
+if __package__:
+    from . import prompts
+else:
+    import prompts
 
 
 MODEL_NAME = "google/siglip-base-patch16-256-multilingual"
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-TEST_DIR = Path("test_images")
-RESULTS_CSV = "results.csv"
+BASE_DIR = Path(__file__).resolve().parent
+TEST_DIR = BASE_DIR / "test_images"
+RESULTS_CSV = BASE_DIR / "relevance_results.csv"
+VALID_CATEGORIES = {"Unsafe heat conditions", "Cooling centre issue"}
+UNRELATED_THRESHOLD = 0.006
+RELEVANT_THRESHOLD = 0.01
+MIN_SCORE_RATIO = 2.0
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -98,7 +106,26 @@ def score_categories(image_features, text_features, categories):
 _text_features, _categories = encode_prompts(prompts.CATEGORY_PROMPTS)
 
 
-def predict_image(image_path):
+def assess_relevance(category_scores, selected_category):
+    if selected_category not in VALID_CATEGORIES:
+        raise ValueError("Invalid report category.")
+    ranked = sorted(category_scores.items(), key=lambda item: item[1], reverse=True)
+    predicted, score = ranked[0]
+    second_score = ranked[1][1]
+    strong = score >= MIN_SCORE_RATIO * second_score
+    if predicted == "Unrelated" and score >= UNRELATED_THRESHOLD and strong:
+        relevance, reason = "unrelated", "strong_unrelated_match"
+    elif predicted == selected_category and score >= RELEVANT_THRESHOLD and strong:
+        relevance, reason = "relevant", "category_match"
+    else:
+        relevance = "partially_relevant"
+        reason = ("uncertain_unrelated" if predicted == "Unrelated" else
+                  "category_mismatch" if predicted != selected_category else "weak_category_match")
+    return {"relevance": relevance, "reason": reason,
+            "allow_post": relevance != "unrelated"}
+
+
+def predict_image(image_path, selected_category=None):
     image_features = encode_image(load_image(image_path))
     category_scores = score_categories(
         image_features, _text_features, _categories
@@ -106,11 +133,14 @@ def predict_image(image_path):
 
     predicted_category, score = next(iter(category_scores.items()))
 
-    return {
+    result = {
         "category": predicted_category,
         "score": score,
         "category_scores": category_scores,
     }
+    if selected_category is not None:
+        result.update(assess_relevance(category_scores, selected_category))
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -170,11 +200,16 @@ def test_folder():
             stats[0] += correct
             stats[1] += 1
 
-            rows.append([
+            # For unrelated test images, evaluate against both possible report categories.
+            selected_categories = sorted(VALID_CATEGORIES) if folder.name == "Unrelated" else [folder.name]
+            for selected in selected_categories:
+                assessment = assess_relevance(scores, selected)
+                rows.append([
                 folder.name, path.name, predicted, related,
                 f"{top_score:.4f}", second, f"{second_score:.4f}",
-                "OK" if correct else "WRONG",
-            ])
+                "OK" if correct else "WRONG", selected,
+                assessment["relevance"], assessment["reason"], assessment["allow_post"],
+                ])
 
     if not rows:
         print("No images found.")
@@ -194,6 +229,10 @@ def test_folder():
         print(f"  {category:<26}{ok}/{count}")
     print(f"\nOverall accuracy: {total_correct}/{total}")
 
+    genuine = [r for r in rows if r[0] != "Unrelated"]
+    unrelated = [r for r in rows if r[0] == "Unrelated" and r[8] == "Cooling centre issue"]
+    print(f"Genuine images blocked: {sum(not r[11] for r in genuine)}/{len(genuine)}")
+    print(f"Unrelated images blocked: {sum(not r[11] for r in unrelated)}/{len(unrelated)}")
     wrong = [r for r in rows if r[7] == "WRONG"]
     if wrong:
         print("\nWRONG cases (check which prompt needs changing):")
@@ -205,7 +244,8 @@ def test_folder():
         writer = csv.writer(f)
         writer.writerow([
             "true", "file", "predicted", "related?", "score",
-            "second", "second_score", "result",
+            "second", "second_score", "result", "selected_category",
+            "relevance", "reason", "allow_post",
         ])
         writer.writerows(rows)
     print(f"\nSaved to {RESULTS_CSV}")
@@ -223,7 +263,12 @@ def test_single_image():
         return
 
     try:
-        result = predict_image(image_path)
+        print("1 = Unsafe heat conditions; 2 = Cooling centre issue")
+        selected = {"1": "Unsafe heat conditions", "2": "Cooling centre issue"}.get(input("Select report category: ").strip())
+        if selected is None:
+            print("Invalid category.")
+            return
+        result = predict_image(image_path, selected)
     except Exception as error:
         print(f"Prediction failed: {error}")
         return
@@ -231,6 +276,9 @@ def test_single_image():
     print("\n--- Prediction Result ---")
     print(f"Predicted category: {result['category']}")
     print(f"Matching score: {result['score']:.4f}")
+    print(f"Relevance: {result['relevance']}")
+    print(f"Reason: {result['reason']}")
+    print(f"Allow post: {result['allow_post']}")
     print("\nAll category scores:")
     for category, score in result["category_scores"].items():
         print(f"{category}: {score:.4f}")
