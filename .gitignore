@@ -37,3 +37,6 @@ ml/heat_risk_prediction/data/
 ml/heat_risk_prediction/models/*comparison.csv
 ml/heat_risk_prediction/models/*test-predictions.csv
 *.log
+
+# Image classification testing dataset
+ml/image_classification/test_images/

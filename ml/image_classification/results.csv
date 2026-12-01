@@ -1,0 +1,64 @@
+true,file,predicted,related?,score,second,second_score,result
+Cooling centre issue,aircond leaked 1.jpg,Cooling centre issue,RELATED,0.9765,Unsafe heat conditions,0.0000,OK
+Cooling centre issue,aircond leaked 2.jpg,Cooling centre issue,RELATED,0.9791,Unrelated,0.0000,OK
+Cooling centre issue,aircond leaked 3.jpg,Cooling centre issue,RELATED,0.9569,Unrelated,0.0000,OK
+Cooling centre issue,aircond leaked 4.jpg,Cooling centre issue,RELATED,0.9900,Unrelated,0.0001,OK
+Cooling centre issue,aircond leaked 5.jpg,Cooling centre issue,RELATED,0.0758,Unrelated,0.0000,OK
+Cooling centre issue,broken aircond 1.jpg,Cooling centre issue,RELATED,0.2508,Unrelated,0.0000,OK
+Cooling centre issue,broken aircond 3.jpg,Cooling centre issue,RELATED,0.0003,Unrelated,0.0000,OK
+Cooling centre issue,broken aircond 4.jpg,Cooling centre issue,RELATED,0.3023,Unrelated,0.0002,OK
+Cooling centre issue,broken aircond 5.jpg,Cooling centre issue,RELATED,0.0163,Unsafe heat conditions,0.0011,OK
+Cooling centre issue,broken aircond 6.jpg,Cooling centre issue,RELATED,0.5803,Unsafe heat conditions,0.0001,OK
+Cooling centre issue,broken water dispenser 1.jpg,Cooling centre issue,RELATED,0.1194,Unrelated,0.0000,OK
+Cooling centre issue,broken water dispenser 2.jpg,Cooling centre issue,RELATED,0.4231,Unrelated,0.0001,OK
+Cooling centre issue,closed 1.jpg,Unsafe heat conditions,RELATED,0.0003,Unrelated,0.0002,WRONG
+Cooling centre issue,closed 2.jpg,Cooling centre issue,RELATED,0.0001,Unrelated,0.0000,OK
+Cooling centre issue,closed 3.jpg,Unrelated,UNRELATED,0.0001,Unsafe heat conditions,0.0000,WRONG
+Cooling centre issue,closed 4.jpg,Unrelated,UNRELATED,0.0000,Cooling centre issue,0.0000,WRONG
+Cooling centre issue,hall 1.jpg,Cooling centre issue,RELATED,0.0000,Unrelated,0.0000,OK
+Unrelated,animal on road 1.jpg,Unrelated,UNRELATED,0.0027,Unsafe heat conditions,0.0001,OK
+Unrelated,animal on road 2.jpg,Unsafe heat conditions,RELATED,0.0011,Unrelated,0.0010,WRONG
+Unrelated,animal on road 3.jpg,Unrelated,UNRELATED,0.0050,Unsafe heat conditions,0.0000,OK
+Unrelated,beach 1.jpg,Unrelated,UNRELATED,0.0023,Unsafe heat conditions,0.0000,OK
+Unrelated,beach 2.jpg,Unrelated,UNRELATED,0.0012,Unsafe heat conditions,0.0000,OK
+Unrelated,beach 3.jpg,Unrelated,UNRELATED,0.0062,Unsafe heat conditions,0.0000,OK
+Unrelated,beach 4.jpg,Unrelated,UNRELATED,0.0099,Unsafe heat conditions,0.0000,OK
+Unrelated,cat 1.jpg,Unrelated,UNRELATED,0.0104,Cooling centre issue,0.0000,OK
+Unrelated,cat 2.jpg,Unrelated,UNRELATED,0.0632,Cooling centre issue,0.0000,OK
+Unrelated,cat 3.jpg,Unrelated,UNRELATED,0.0393,Unsafe heat conditions,0.0000,OK
+Unrelated,cat 4.jpg,Unrelated,UNRELATED,0.0006,Unsafe heat conditions,0.0000,OK
+Unrelated,cat 55.jpg,Unrelated,UNRELATED,0.0287,Unsafe heat conditions,0.0000,OK
+Unrelated,cat 6.jpg,Unrelated,UNRELATED,0.0237,Unsafe heat conditions,0.0000,OK
+Unrelated,cat 7.jpg,Unrelated,UNRELATED,0.0177,Unsafe heat conditions,0.0000,OK
+Unrelated,dog 1.jpg,Unrelated,UNRELATED,0.0193,Unsafe heat conditions,0.0000,OK
+Unrelated,dog 2.jpg,Unrelated,UNRELATED,0.0103,Unsafe heat conditions,0.0000,OK
+Unrelated,dog 3.jpg,Unrelated,UNRELATED,0.0165,Unsafe heat conditions,0.0000,OK
+Unrelated,dog 4.jpg,Unrelated,UNRELATED,0.0079,Unsafe heat conditions,0.0001,OK
+Unrelated,dog 5.jpg,Unrelated,UNRELATED,0.0039,Unsafe heat conditions,0.0001,OK
+Unrelated,food 1.jpg,Unrelated,UNRELATED,0.0014,Cooling centre issue,0.0000,OK
+Unrelated,food 17.jpg,Unrelated,UNRELATED,0.0136,Unsafe heat conditions,0.0000,OK
+Unrelated,food 19.jpg,Unrelated,UNRELATED,0.0012,Unsafe heat conditions,0.0000,OK
+Unrelated,food 2.jpg,Unrelated,UNRELATED,0.0042,Cooling centre issue,0.0000,OK
+Unrelated,food 3.jpg,Unrelated,UNRELATED,0.0007,Unsafe heat conditions,0.0000,OK
+Unrelated,food 4.jpg,Unrelated,UNRELATED,0.0011,Unsafe heat conditions,0.0000,OK
+Unrelated,food 5.jpg,Unrelated,UNRELATED,0.0002,Unsafe heat conditions,0.0000,OK
+Unrelated,food 6.jpg,Unrelated,UNRELATED,0.0020,Unsafe heat conditions,0.0000,OK
+Unrelated,food 8.jpg,Unrelated,UNRELATED,0.0040,Unsafe heat conditions,0.0000,OK
+Unrelated,people 1.jpg,Unrelated,UNRELATED,0.0006,Cooling centre issue,0.0000,OK
+Unrelated,people 2.jpg,Cooling centre issue,RELATED,0.0000,Unrelated,0.0000,WRONG
+Unrelated,people 3.jpg,Unrelated,UNRELATED,0.0008,Cooling centre issue,0.0000,OK
+Unrelated,people 4.jpg,Unrelated,UNRELATED,0.0051,Cooling centre issue,0.0000,OK
+Unrelated,people 5.jpg,Unrelated,UNRELATED,0.0017,Unsafe heat conditions,0.0000,OK
+Unrelated,people 6.jpg,Unrelated,UNRELATED,0.0080,Unsafe heat conditions,0.0004,OK
+Unrelated,street 1.jpg,Unrelated,UNRELATED,0.5818,Unsafe heat conditions,0.0000,OK
+Unrelated,street 2.jpg,Unrelated,UNRELATED,0.6828,Unsafe heat conditions,0.0000,OK
+Unrelated,street 3.jpg,Unrelated,UNRELATED,0.9899,Unsafe heat conditions,0.0000,OK
+Unrelated,street 4.jpg,Unrelated,UNRELATED,0.9748,Unsafe heat conditions,0.0006,OK
+Unrelated,street 5.jpg,Unrelated,UNRELATED,0.5532,Unsafe heat conditions,0.0000,OK
+Unsafe heat conditions,hot weather 1.webp,Unsafe heat conditions,RELATED,0.0128,Unrelated,0.0007,OK
+Unsafe heat conditions,hot weather 2.jpg,Unrelated,UNRELATED,0.0055,Unsafe heat conditions,0.0011,WRONG
+Unsafe heat conditions,unshaded bus stop 1.jpg,Unsafe heat conditions,RELATED,0.1176,Unrelated,0.0019,OK
+Unsafe heat conditions,unshaded bus stop 2.jpg,Unsafe heat conditions,RELATED,0.5344,Unrelated,0.0018,OK
+Unsafe heat conditions,unshaded walkway 1.jpg,Unsafe heat conditions,RELATED,0.0791,Unrelated,0.0035,OK
+Unsafe heat conditions,unshaded walkway 2.jpg,Unsafe heat conditions,RELATED,0.0194,Unrelated,0.0007,OK
+Unsafe heat conditions,unshaded walkway 3.jpg,Unsafe heat conditions,RELATED,0.0099,Unrelated,0.0046,OK
