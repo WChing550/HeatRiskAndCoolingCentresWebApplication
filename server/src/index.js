@@ -1066,7 +1066,10 @@ app.get(
             THEN ARRAY[r.image_url::text]
             ELSE ARRAY[]::text[]
           END
-        ) AS images
+        ) AS images,
+        COALESCE((SELECT jsonb_agg(jsonb_build_object(
+          'image_url', ri.image_url, 'relevance', ri.ai_relevance
+        ) ORDER BY ri.id) FROM report_images ri WHERE ri.report_id = r.id), '[]'::jsonb) AS image_assessments
       FROM user_reports r
       WHERE r.user_id = $1
       ORDER BY r.created_at DESC`,

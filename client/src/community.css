@@ -160,3 +160,23 @@ html[data-theme="dark"] .cf-feed .cf-card-actions button:nth-child(2) {color:#f0
 .cf-feed button.cf-stat[aria-pressed="true"] {border-color:currentColor;}
 .cf-feed button.cf-stat:not(:disabled):hover {box-shadow:0 3px 12px #183c3520;}
 .cf-stat-copy>span {display:block;font-size:12px;margin-top:5px;font-weight:600;}
+
+/* Shared report detail layout, scoped to report dialogs only. */
+.viewport-overlay .viewport-modal:has(> .rd-dialog){width:min(1060px,100%);max-width:1060px;padding:0;border-radius:18px;overflow:auto;}
+.rd-dialog{--rd-panel:#fff;--rd-ink:#243e3b;--rd-line:#dbe7e3;--rd-soft:#f1f7f5;display:block;background:var(--rd-panel);color:var(--rd-ink);font-size:14px;}
+html[data-theme="dark"] .rd-dialog{--rd-panel:#202d32;--rd-ink:#e4f1ed;--rd-line:#3a4c50;--rd-soft:#293b3e;}
+.rd-dialog .rd-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;background:#216d69;color:white;padding:22px 26px;}.rd-dialog .rd-header h2{color:white;margin:4px 0;font-size:24px;}.rd-header small,.rd-header p{color:#d6ebe5;margin:0;}.rd-close{display:grid;place-items:center;border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:9px;width:36px;height:36px;flex:none;}
+.rd-columns{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;padding:24px;align-items:start;}.rd-evidence,.rd-info{min-width:0;display:grid;gap:14px;}.rd-dialog h3{font-size:16px;margin:0;color:inherit;}.rd-dialog p{margin:0;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;}.rd-dialog .rd-category{display:flex;gap:8px;align-items:center;padding:12px;border-radius:9px;}.rd-heat{background:#fff1df;color:#96551c!important;}.rd-cooling{background:#eaf4fc;color:#286d9c!important;}.rd-section{display:grid;gap:8px;border-top:1px solid var(--rd-line);padding-top:14px;}.rd-section h3{display:flex;align-items:center;gap:7px;}.rd-note{font-size:12px;opacity:.8;}.rd-dialog .cf-author{padding:0;}.rd-dialog .cf-photo{aspect-ratio:4/3;max-height:none;background:var(--rd-soft);border-radius:12px;overflow:hidden;}.rd-dialog .mr-stage{background:var(--rd-soft);}.rd-dialog .mr-stage img{height:clamp(220px,42vh,420px);}.rd-dialog .cf-assessment{border:0;padding:10px;background:var(--rd-soft);border-radius:8px;}.rd-dialog .cf-card-actions button{display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--rd-line);border-radius:8px;background:var(--rd-soft);color:inherit;}.rd-dialog .cf-card-actions button[aria-pressed=true]{background:#216d69;color:white;}.rd-footer{display:flex;justify-content:flex-end;padding:14px 24px;border-top:1px solid var(--rd-line);}.rd-footer button{border:0;background:#216d69;color:white;padding:10px 18px;border-radius:9px;font-weight:600;}.rd-dialog .mr-feedback img{max-width:100%;}
+@media(max-width:760px){.rd-columns{grid-template-columns:1fr;padding:16px;gap:20px;}.rd-dialog .rd-header{padding:18px;}.rd-footer{padding:12px 16px;}}
+
+/* Category-specific report modal accents; assessment and status colours stay independent. */
+.rd-dialog.rd-theme-heat { --rd-category-accent:#96551c; --rd-category-tint:#fff1df; --rd-category-ink:#96551c; }
+.rd-dialog.rd-theme-cooling { --rd-category-accent:#286d9c; --rd-category-tint:#eaf4fc; --rd-category-ink:#286d9c; }
+html[data-theme="dark"] .rd-dialog.rd-theme-heat { --rd-category-tint:#483624; --rd-category-ink:#f4bd82; }
+html[data-theme="dark"] .rd-dialog.rd-theme-cooling { --rd-category-tint:#263e50; --rd-category-ink:#a0d3f7; }
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .rd-header,
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .rd-footer button { background:var(--rd-category-accent); color:#fff; }
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .rd-header :is(small,p) { color:#fff; }
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) :is(.cf-photo,.mr-stage) { background:var(--rd-category-tint); }
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .rd-category { background:var(--rd-category-tint); color:var(--rd-category-ink)!important; }
+.rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .mr-thumbs button[aria-pressed=true] { border-color:var(--rd-category-ink); outline-color:var(--rd-category-ink); }

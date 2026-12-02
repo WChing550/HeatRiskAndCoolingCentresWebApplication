@@ -26,7 +26,7 @@ function ReportPhoto({ images }) {
 
 const FLAG_REASONS = [['false_information','False or misleading information',ShieldAlert],['incorrect_location','Incorrect incident location',MapPinOff],['outdated_information','Outdated information',Clock],['misleading_photo','Misleading or unrelated photo',ImageOff],['spam_inappropriate','Spam or inappropriate content',AlertCircle]];
 function FeedCard({ report, onConfirmation, onFlag }) {
-  const [expanded,setExpanded] = useState(false);
+  const [detailOpen,setDetailOpen] = useState(false);
   const [flagOpen,setFlagOpen] = useState(false);
   const [reason,setReason] = useState('');
   const [details,setDetails] = useState('');
@@ -56,22 +56,31 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   }
   const isHeat = report.category === CATEGORIES[0];
   const CategoryIcon = isHeat ? Sun : Snowflake;
+  function renderActions() { return <>
+        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
+        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
+        </div>
+        {error && <small role="alert">{error}</small>}
+  </>; }
   return <article className={`cf-card ${isHeat ? "cf-heat" : "cf-cooling"}`}>
     <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
     <ReportPhoto key={JSON.stringify(report.images)} images={report.images}/>
     <div className="cf-body">
       <div className="cf-labels"><span className="cf-category">{report.area || "Kuala Lumpur"}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div>
       <h3 className="cf-category-title"><CategoryIcon size={18}/>{report.category}</h3>
-      <p className={`cf-location ${expanded ? "cf-expanded" : ""}`}><MapPin size={16}/><span>{report.location_text}</span></p>
-      <p className={`cf-description ${expanded ? "cf-expanded" : ""}`}>{report.description}</p>
-      <button type="button" className="cf-details" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded ? "Show less" : "Show full details"}</button>
+      <p className="cf-location"><MapPin size={16}/><span>{report.location_text}</span></p>
+      <p className="cf-description">{report.description}</p>
+      <button type="button" className="cf-details" aria-haspopup="dialog" onClick={()=>setDetailOpen(true)}>View details</button>
       <div className="cf-footer"><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
       <div className="cf-confirmation">
         <span>{report.confirmation_count ?? 0} community {(report.confirmation_count ?? 0) === 1 ? "confirmation" : "confirmations"}</span>
-        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
-        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy} onClick={()=>{setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
-        </div>
-        {error && <small role="alert">{error}</small>}
+        {renderActions()}
+        {detailOpen && !flagOpen && <ViewportModal wide labelledBy={`cf-detail-${report.id}`} onClose={()=>setDetailOpen(false)}><div className={`rd-dialog cf-report-dialog ${isHeat ? "rd-theme-heat" : "rd-theme-cooling"}`}>
+          <header className="rd-header"><div><small>COMMUNITY REPORT</small><h2 id={`cf-detail-${report.id}`}>Report details</h2></div><button type="button" className="rd-close" aria-label="Close report details" onClick={()=>setDetailOpen(false)}><X size={22}/></button></header>
+          <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence</h3><ReportPhoto images={report.images}/></section><section className="rd-info">
+          <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
+          <div className="cf-labels"><span className="cf-category">{report.area || 'Kuala Lumpur'}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div><h3 className={`rd-category ${isHeat?'rd-heat':'rd-cooling'}`}><CategoryIcon size={18}/>{report.category}</h3>
+          <div className="rd-section"><h3>Description</h3><p>{report.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p></div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{report.confirmation_count ?? 0} community confirmations</p></div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}
         {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}>
           <form className="cf-flag-form" onSubmit={submitFlag}>
             <header className="cf-flag-header">
