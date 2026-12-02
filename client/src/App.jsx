@@ -18,7 +18,7 @@ import Profile from './modules/user/Profile.jsx';
 import UserManagement from './modules/admin/UserManagement.jsx';
 import CentreVerification from './modules/admin/CentreVerification.jsx';
 import AlertManagement from './modules/admin/AlertManagement.jsx';
-import AlertBanner from './components/AlertBanner.jsx';
+import AlertBanner,{UserAlertCards} from './components/AlertBanner.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 
 const btn = (label, fn, kind = 'primary', icon = null) => (
@@ -31,6 +31,7 @@ const btn = (label, fn, kind = 'primary', icon = null) => (
 const RESET_TOKEN_IN_URL = new URLSearchParams(window.location.search).has('token');
 
 function App() {
+  const [authReady, AUTH_READY] = useState(false);
   const [user, U] = useState(null),
     [userCoords, SET_USER_COORDS] = useState(null),
     [authMode, AM] = useState(
@@ -131,7 +132,7 @@ function App() {
         api(isAdmin ? '/centres?all=true' : '/centres'),
         api('/weather/history?days=7'),
         api('/dashboard/public'),
-        api('/alerts/active').catch(() => []),
+        isAdmin ? Promise.resolve([]) : api('/alerts/active').catch(() => []),
       ]);
 
       if (requestId !== refreshRequest.current) return;
@@ -170,7 +171,8 @@ function App() {
           M(d.user.role === 'admin' ? 'admin' : 'user');
         }
       })
-      .catch(() => { });
+      .catch(() => { })
+      .finally(() => AUTH_READY(true));
   }, []);
 
   useEffect(() => {
@@ -196,6 +198,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if(isAdmin){SET_ALERTS([]);return;}
     let active = true;
     const load = () => {
       if (document.hidden) return;
@@ -209,7 +212,7 @@ function App() {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', load);
     };
-  }, []);
+  }, [isAdmin]);
 
   async function getWeather(coords) {
     const scope = coords ? 'location' : 'city',
@@ -497,7 +500,7 @@ function App() {
                       : page === 'verification'
                           ? 'View automatically collected venue details, pictures and source-link results.'
                           : page === 'alerts'
-                            ? 'Create and publish heat advisories for users.'
+                            ? 'View automatic forecast alerts and manage shared reminders.'
                             : page === 'users'
                               ? 'Manage accounts and review each user\'s report history.'
                               : page === 'support'
@@ -544,15 +547,14 @@ function App() {
             </div>
           )}
 
-          {(page === 'overview' || page === 'heat') && (
-            <AlertBanner alerts={alerts} />
-          )}
+          {!isAdmin && authReady && <AlertBanner alerts={alerts} fullOnPage={page==='overview'||page==='heat'}/>} 
 
           {page === 'overview' && (
             isAdmin ? <AdminOverview ctx={ctx} /> : <Overview ctx={ctx} />
           )}
 
           {page === 'heat' && <HeatRisk ctx={ctx} />}
+          {!isAdmin && authReady && (page==='overview'||page==='heat') && <UserAlertCards alerts={alerts}/>}
 
           {page === 'centres' && isAdmin && <CentreVerification ctx={ctx} />}
 
@@ -582,10 +584,7 @@ function App() {
 
           <footer className="footer">
             © {new Date().getFullYear()} HeatSafe KL
-            {' · Weather data: '}
-            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a>
-            {' · Place data: '}
-            <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>
+
           </footer>
         </div>
       </main>
