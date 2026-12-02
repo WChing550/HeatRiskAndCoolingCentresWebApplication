@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Camera, User, Heart, ShieldCheck, LifeBuoy, MapPin, ScrollText } from 'lucide-react';
+import { Camera, User, ContactRound, Heart, MessageCircle, ShieldCheck, MapPin, ScrollText } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { centrePhotos } from '../../lib/centrePhotos.js';
 import { isPublishedCentre } from '../../lib/centreVisibility.js';
@@ -10,9 +10,9 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const USER_TABS = [
   ['account', 'Account', User],
-  ['community', 'Community identity', User],
+  ['community', 'Community identity', ContactRound],
   ['saved', 'Saved places', Heart],
-  ['help', 'Help & feedback', LifeBuoy],
+  ['help', 'Help & feedback', MessageCircle],
   ['security', 'Security', ShieldCheck],
 ];
 const ADMIN_TABS = [
@@ -139,7 +139,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
             ? <img src={avatarSrc} alt="Profile" className="profile-avatar-img" />
             : <div className="bigavatar">{user.fullName?.[0]}</div>}
           <span className="profile-avatar-badge"><Camera size={14} /></span>
-          <input type="file" accept={ALLOWED_TYPES.join(',')} hidden onChange={pickAvatar} />
+          <input type="file" aria-label="Change profile photo" accept={ALLOWED_TYPES.join(',')} hidden onChange={pickAvatar} />
         </label>
         <div className="profile-photo-actions">
           {avatarFile ? (
@@ -158,7 +158,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
         {avatarError && <span style={errorStyle}>{avatarError}</span>}
       </div>
 
-      <form className="stack" onSubmit={saveProfile} noValidate>
+      <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
         <Field label="Full name">
           <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} aria-invalid={!!errors.fullName} />
           {errors.fullName && <span style={errorStyle}>{errors.fullName}</span>}
@@ -194,7 +194,7 @@ function CommunityIdentityTab({ctx}) {
     <header className="panelhead"><div><h3>Community identity</h3><p>Manage how you appear on community reports.</p></div></header>
     <div className="ci-preview"><img src={`/community-avatars/${selected}.svg`} alt="Selected avatar"/><div><small>Community username</small><h3>{user.communityUsername || 'Sign in again to refresh your identity'}</h3><small>System generated · Read-only</small></div></div>
     <h4>Choose your avatar</h4><div className="ci-grid">{avatars.map(a=><button key={a} type="button" aria-pressed={selected===a} disabled={busy} onClick={()=>setSelected(a)}><img src={`/community-avatars/${a}.svg`} alt=""/><span>{a}</span></button>)}</div>
-    <p className="profile-hint">Only your community username and preset avatar are shown as your identity on community reports. Avoid including personal details in reports or photos.</p>
+    <p className="profile-hint ci-privacy"><ShieldCheck size={18} aria-hidden="true" /> <span>Only your community username and preset avatar are shown as your identity on community reports. Avoid including personal details in reports or photos.</span></p>
     {error && <p role="alert">{error}</p>}
     <button type="button" className="btn primary" disabled={busy || selected===user.communityAvatar} onClick={save}>{busy?'Saving…':'Save community avatar'}</button>
   </section>;
@@ -364,7 +364,7 @@ export default function Profile({ ctx }) {
     : '';
 
   return (
-    <div className="profile-page">
+    <div className={"profile-page" + (isAdmin ? "" : " resident-profile")} data-profile-tab={tab}>
       <section className="panel profile-hero">
         {avatarSrc
           ? <img src={avatarSrc} alt="" className="profile-hero-img" />
@@ -377,18 +377,14 @@ export default function Profile({ ctx }) {
             {memberSince && <small>Member since {memberSince}</small>}
           </div>
         </div>
-        {!isAdmin && (
-          <div className="profile-stat">
-            <b>{saved.length}</b>
-            <small>Saved places</small>
-          </div>
-        )}
+
       </section>
 
       <div className="profile-tabs" role="tablist" aria-label="Profile sections">
         {tabs.map(([id, label, Icon]) => (
           <button
             key={id}
+            data-tab={id}
             type="button"
             role="tab"
             aria-selected={tab === id}
