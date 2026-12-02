@@ -108,6 +108,8 @@ const userSafe = (u) => ({
   username: u.username,
   role: u.role,
   avatarUrl: u.avatar_url || null,
+  communityUsername: u.community_username,
+  communityAvatar: u.community_avatar,
   alertEmails: !!u.alert_emails,
   createdAt: u.created_at,
 });
@@ -1022,12 +1024,35 @@ app.post(
   })
 );
 
+// Community feed: expose only published reports and public-safe fields.
+app.get('/api/reports/community', auth, ar(async (req, res) => {
+  const result = await pool.query(`
+    SELECT r.id, r.title, r.category, r.description, r.location_text,
+           r.area, r.ai_relevance, r.published_at,
+           u.community_username, u.community_avatar,
+           (r.user_id = $1) AS is_own_report,
+           EXISTS(SELECT 1 FROM report_flags f WHERE f.report_id=r.id AND f.user_id=$1 AND f.active) AS flagged_by_me,
+           (SELECT COUNT(*)::int FROM report_confirmations c WHERE c.report_id = r.id) AS confirmation_count,
+           EXISTS(SELECT 1 FROM report_confirmations c WHERE c.report_id = r.id AND c.user_id = $1) AS confirmed_by_me,
+           (r.status = 'approved' AND r.reviewed_at IS NOT NULL) AS admin_reviewed,
+           COALESCE((SELECT array_agg(ri.image_url::text ORDER BY ri.id)
+                     FROM report_images ri WHERE ri.report_id = r.id),
+                    CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text]
+                         ELSE ARRAY[]::text[] END) AS images
+    FROM user_reports r JOIN users u ON u.id = r.user_id
+    WHERE r.publication_status = 'published'
+    ORDER BY r.published_at DESC NULLS LAST, r.id DESC
+  `, [req.session.user.id]);
+  res.set('Cache-Control', 'no-store').json(result.rows);
+}));
+
 app.get(
   '/api/reports/mine',
   auth,
   ar(async (req, res) => {
     const result = await pool.query(
       `SELECT r.*,
+        (SELECT COUNT(*)::int FROM report_confirmations c WHERE c.report_id = r.id) AS confirmation_count,
         COALESCE(
           (
             SELECT array_agg(
@@ -1051,6 +1076,72 @@ app.get(
     res.json(result.rows);
   })
 );
+
+// Idempotent confirmation and undo; lock the report during changes.
+for (const method of ['put', 'delete']) {
+  app[method]('/api/reports/:id/confirmation', auth, ar(async (req, res) => {
+    const id = req.params.id;
+    if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n) {
+      return res.status(400).json({ error: 'Invalid report ID.' });
+    }
+    const userId = req.session.user.id;
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const report = await client.query('SELECT user_id, publication_status FROM user_reports WHERE id=$1 FOR UPDATE', [id]);
+      const row = report.rows[0];
+      if (!row || row.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), {status:404});
+      if (String(row.user_id) === String(userId)) throw Object.assign(new Error('You cannot confirm your own report.'), {status:403});
+      if (method === 'put') {
+        await client.query('INSERT INTO report_confirmations(report_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id,userId]);
+      } else {
+        await client.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [id,userId]);
+      }
+      const result = await client.query('SELECT COUNT(*)::int AS confirmation_count FROM report_confirmations WHERE report_id=$1', [id]);
+      await client.query('COMMIT');
+      res.set('Cache-Control','no-store').json({...result.rows[0], confirmed_by_me: method === 'put'});
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally { client.release(); }
+  }));
+}
+
+// Community moderation: serialize flags and publication changes per report.
+app.post('/api/reports/:id/flag', auth, ar(async (req, res) => {
+  const id = req.params.id;
+  const userId = req.session.user.id;
+  const reason = str(req.body?.reason), details = str(req.body?.details);
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id)>9223372036854775807n)
+    return res.status(400).json({error:'Invalid report ID.'});
+  if (!['false_information','incorrect_location','outdated_information','misleading_photo','spam_inappropriate'].includes(reason) || details.length>500)
+    return res.status(400).json({error:'Select a valid reason and use at most 500 characters.'});
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const {rows:[report]} = await client.query('SELECT user_id, publication_status FROM user_reports WHERE id=$1 FOR UPDATE',[id]);
+    if (!report || report.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'),{status:404});
+    if (String(report.user_id)===String(userId)) throw Object.assign(new Error('You cannot flag your own report.'),{status:403});
+    const inserted = await client.query('INSERT INTO report_flags(report_id,user_id,reason,details) VALUES($1,$2,$3,$4) ON CONFLICT (report_id,user_id) WHERE active=TRUE DO NOTHING RETURNING id',[id,userId,reason,details||null]);
+    if (!inserted.rowCount) throw Object.assign(new Error('You have already flagged this report.'),{status:409});
+    const {rows:[count]} = await client.query('SELECT COUNT(*)::int AS total FROM report_flags WHERE report_id=$1 AND active',[id]);
+    const hidden = count.total >= 5;
+    if (hidden) await client.query("UPDATE user_reports SET publication_status='temporarily_hidden',updated_at=NOW() WHERE id=$1",[id]);
+    await client.query('COMMIT');
+    res.status(201).json({flagged_by_me:true,hidden});
+  } catch(error) { await client.query('ROLLBACK'); throw error; }
+  finally { client.release(); }
+}));
+
+// Admin-only queue: the teammate can poll this endpoint for notifications.
+app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req,res) => {
+  const result = await pool.query(`SELECT r.id,r.title,r.category,r.description,r.location_text,r.area,r.image_url,r.updated_at,
+    (SELECT COUNT(*)::int FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flag_count,
+    (SELECT json_agg(json_build_object('reason',f.reason,'details',f.details,'created_at',f.created_at) ORDER BY f.created_at) FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flags,
+    COALESCE((SELECT array_agg(i.image_url::text ORDER BY i.id) FROM report_images i WHERE i.report_id=r.id),CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text] ELSE ARRAY[]::text[] END) AS images
+    FROM user_reports r WHERE r.publication_status='temporarily_hidden' ORDER BY r.updated_at DESC`);
+  res.set('Cache-Control','no-store').json(result.rows);
+}));
 
 app.get(
   '/api/admin/reports',
@@ -1081,7 +1172,7 @@ app.post(
     if (status === 'rejected' && !note) return res.status(400).json({ error: 'A rejection reason is required.' });
 
     const result = await pool.query(
-      `UPDATE user_reports
+      `WITH reviewed AS (UPDATE user_reports
    SET
      status = $1,
      review_note = $2,
@@ -1103,7 +1194,11 @@ app.post(
      END,
      updated_at = NOW()
    WHERE id = $5
-   RETURNING *`,
+   RETURNING *), resolved AS (
+     UPDATE report_flags SET active=FALSE,resolved_at=NOW()
+     WHERE report_id IN (SELECT id FROM reviewed) AND active=TRUE
+     RETURNING id
+   ) SELECT * FROM reviewed`,
       [
         status,
         note || null,

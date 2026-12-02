@@ -1,0 +1,125 @@
+import React, { useEffect, useState } from 'react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag } from 'lucide-react';
+import { ViewportModal } from '../../components/Shared.jsx';
+import { api, asset, dt } from '../../lib/api.js';
+
+const AREAS = ['Bangsar','Brickfields','Bukit Bintang','Bukit Jalil','Cheras','Chow Kit','Damansara','Desa ParkCity','Jinjang','Kepong','Kuala Lumpur City Centre','Kuchai Lama','Mont Kiara','Pudu','Segambut','Sentul','Seputeh','Setapak','Setiawangsa','Sri Hartamas','Sri Petaling','Taman Tun Dr Ismail','Titiwangsa','Wangsa Maju','Other areas'];
+const CATEGORIES = ['Unsafe heat conditions', 'Cooling centre issue'];
+const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', unrelated: 'Unrelated' };
+const PAGE_SIZE = 9;
+
+function ReportPhoto({ images }) {
+  const [index, setIndex] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const photos = Array.isArray(images) ? images.filter(Boolean) : [];
+  const current = Math.min(index, Math.max(0, photos.length - 1));
+  function move(delta) {
+    setFailed(false);
+    setIndex((current + delta + photos.length) % photos.length);
+  }
+  return <div className="cf-photo">
+    {photos.length && !failed ? <img src={asset(photos[current])} alt={`Report evidence ${current + 1}`} loading="lazy" onError={() => setFailed(true)} /> : <div className="cf-no-photo"><ImageOff size={24}/>Photo unavailable</div>}
+    {photos.length > 1 && <><button type="button" className="cf-prev" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft size={20}/></button><button type="button" className="cf-next" aria-label="Next photo" onClick={() => move(1)}><ChevronRight size={20}/></button><span className="cf-photo-count">{current + 1} / {photos.length}</span></>}
+  </div>;
+}
+
+const FLAG_REASONS = [['false_information','False or misleading information'],['incorrect_location','Incorrect incident location'],['outdated_information','Outdated information'],['misleading_photo','Misleading or unrelated photo'],['spam_inappropriate','Spam or inappropriate content']];
+function FeedCard({ report, onConfirmation, onFlag }) {
+  const [expanded,setExpanded] = useState(false);
+  const [flagOpen,setFlagOpen] = useState(false);
+  const [reason,setReason] = useState('');
+  const [details,setDetails] = useState('');
+  const [flagBusy,setFlagBusy] = useState(false);
+  const [flagError,setFlagError] = useState('');
+  async function submitFlag(event) {
+    event.preventDefault();
+    if (!reason || flagBusy) return;
+    setFlagBusy(true); setFlagError('');
+    try {
+      const result = await api(`/reports/${report.id}/flag`,{method:'POST',body:JSON.stringify({reason,details})});
+      setFlagOpen(false); onFlag(report.id,result);
+    } catch(err) { setFlagError(err.message); }
+    finally { setFlagBusy(false); }
+  }
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function confirm() {
+    if (busy || report.is_own_report) return;
+    if (!report.confirmed_by_me && !window.confirm('Confirm only if you have personally observed this reported issue. Continue?')) return;
+    setBusy(true); setError('');
+    try {
+      const result = await api(`/reports/${report.id}/confirmation`, { method: report.confirmed_by_me ? 'DELETE' : 'PUT' });
+      onConfirmation(report.id, result);
+    } catch (err) { setError(err.message); }
+    finally { setBusy(false); }
+  }
+  return <article className="cf-card">
+    <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
+    <ReportPhoto key={JSON.stringify(report.images)} images={report.images}/>
+    <div className="cf-body">
+      <div className="cf-labels"><span className="cf-category">{report.area || "Kuala Lumpur"}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div>
+      <h3>{report.category}</h3>
+      <p className={`cf-location ${expanded ? "cf-expanded" : ""}`}><MapPin size={16}/><span>{report.location_text}</span></p>
+      <p className={`cf-description ${expanded ? "cf-expanded" : ""}`}>{report.description}</p>
+      <button type="button" className="cf-details" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded ? "Show less" : "Show full details"}</button>
+      <div className="cf-footer"><div className="cf-assessment">AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
+      <div className="cf-confirmation">
+        <span>{report.confirmation_count ?? 0} community {(report.confirmation_count ?? 0) === 1 ? "confirmation" : "confirmations"}</span>
+        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
+        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy} onClick={()=>{setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
+        </div>
+        {error && <small role="alert">{error}</small>}
+        {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}><form className="cf-flag-form" onSubmit={submitFlag}><h2 id={`flag-title-${report.id}`}>Flag report</h2><p>Why are you flagging this report?</p>{FLAG_REASONS.map(([value,label])=><label key={value}><input type="radio" name="flag-reason" value={value} checked={reason===value} onChange={()=>setReason(value)} disabled={flagBusy} required/>{label}</label>)}<label>Additional details (optional)<textarea maxLength={500} value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/></label><small>Your identity is not shown to the report author.</small>{flagError && <p role="alert">{flagError}</p>}<div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}>{flagBusy?'Submitting…':'Submit flag'}</button></div></form></ViewportModal>}
+      </div></div>
+    </div>
+  </article>;
+}
+
+export default function CommunityFeed() {
+  const [reports, setReports] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [revision, setRevision] = useState(0);
+  const [search, setSearch] = useState('');
+  const [area, setArea] = useState('');
+  const [category, setCategory] = useState('');
+  const [sort, setSort] = useState('latest');
+  const [page, setPage] = useState(1);
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true); setError(''); setReports([]);
+    api('/reports/community', { signal: controller.signal, cache: 'no-store' })
+      .then(rows => { if (!controller.signal.aborted) { if (!Array.isArray(rows)) throw new Error('Invalid report response.'); setReports(rows); } })
+      .catch(err => { if (!controller.signal.aborted) setError(err.message); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [revision]);
+  const query = search.trim().toLowerCase();
+  const filtered = reports.filter(r => (!area || r.area === area) && (!category || r.category === category) && (!query || [r.title,r.description,r.location_text,r.area,r.category].some(v => String(v || '').toLowerCase().includes(query))));
+  if (sort === 'oldest') filtered.reverse();
+  if (sort === 'confirmed') filtered.sort((a,b) => (b.confirmation_count ?? 0) - (a.confirmation_count ?? 0));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const update = setter => event => { setter(event.target.value); setPage(1); };
+  const onConfirmation = (id, result) => setReports(old => old.map(r => r.id === id ? {...r, ...result} : r));
+  const [notice,setNotice] = useState('');
+  const onFlag = (id,result) => {setReports(old=>result.hidden?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
+  const refresh = () => { setPage(1); setRevision(v => v + 1); };
+  return <section className="cf-feed">
+    <header className="cf-header"><div><h2>Community reports</h2><p>Discover heat safety concerns reported around Kuala Lumpur.</p></div><button type="button" className="cf-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Refresh</button></header>
+    <div className="cf-filters">
+      <label className="cf-search"><Search size={19}/><input aria-label="Search reports" placeholder="Search reports or locations..." value={search} onChange={update(setSearch)}/></label>
+      <select aria-label="Filter by area" value={area} onChange={update(setArea)}><option value="">All areas</option>{AREAS.map(a => <option key={a}>{a}</option>)}</select>
+      <select aria-label="Filter by category" value={category} onChange={update(setCategory)}><option value="">All categories</option>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
+      <select aria-label="Sort reports" value={sort} onChange={update(setSort)}><option value="latest">Newest first</option><option value="oldest">Oldest first</option><option value="confirmed">Most confirmed</option></select>
+    </div>
+    {notice && <p role="status" className="cf-note">{notice}</p>}
+    <p className="cf-note">AI photo relevance assesses the match to the report category, not whether the incident is genuine.</p>
+    {loading ? <div className="empty" role="status">Loading community reports…</div> : error ? <div className="empty" role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div> : <>
+      <p className="cf-count">{filtered.length} {filtered.length === 1 ? 'report' : 'reports'}</p>
+      {visible.length ? <div className="cf-grid">{visible.map(report => <FeedCard key={report.id} report={report} onConfirmation={onConfirmation} onFlag={onFlag}/>)}</div> : <div className="empty"><Users size={32}/><b>{reports.length ? 'No matching reports' : 'No published reports yet'}</b><p>{reports.length ? 'Try changing your search or filters.' : 'Published community reports will appear here.'}</p></div>}
+      {totalPages > 1 && <nav className="cf-pagination" aria-label="Report pages"><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></nav>}
+    </>}
+  </section>;
+}
