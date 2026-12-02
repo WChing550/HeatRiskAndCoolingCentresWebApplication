@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../lib/api.js';
+import {REPORT_LABELS,reportState,reportTone} from '../../lib/reportStatus.js';
 import {
   X,
   CheckCircle2,
@@ -36,6 +37,7 @@ export default function ReportReviewModal({
   });
 
   const [reviewPhoto, setReviewPhoto] = useState(null);
+  const [saving,setSaving]=useState(false);
 
   const [language, setLanguage] = useState('auto');
   const [targetLanguage, setTargetLanguage] = useState('en');
@@ -47,6 +49,8 @@ export default function ReportReviewModal({
   const requestRef = React.useRef(null);
 
   useEffect(() => {
+    setRv({status:'approved',note:''});
+    setReviewPhoto(null);
     setLanguage('auto');
     setTargetLanguage('en');
     setTranslation(null);
@@ -98,9 +102,13 @@ export default function ReportReviewModal({
 
     if (!selected) return;
 
+    const action=event.nativeEvent.submitter?.value||'approve';
+    if(action==='remove'&&!window.confirm('Remove this report permanently from Community? It will remain in the author’s My Reports as Removed.'))return;
+    if(action==='reject'&&!rv.note.trim()){setError('Enter a reason before rejecting this report.');return;}
+    setSaving(true);
     const formData = new FormData();
 
-    formData.append('status', rv.status);
+    formData.append('action', action);
     formData.append('note', rv.note);
 
     if (reviewPhoto) {
@@ -116,7 +124,7 @@ export default function ReportReviewModal({
         }
       );
 
-      setSuccess(`Report ${rv.status}.`);
+      setSuccess({approve:'Report approved and published.',reject:'Report rejected.',republish:'Report republished. Earlier flags were resolved.',remove:'Report removed from Community.'}[action]);
       setSelected(null);
       setReviewPhoto(null);
       setRv({ status: 'approved', note: '' });
@@ -124,7 +132,7 @@ export default function ReportReviewModal({
       await refresh();
     } catch (error) {
       setError(error.message);
-    }
+    } finally {setSaving(false);}
   }
 
   if (!selected) return null;
@@ -157,6 +165,7 @@ export default function ReportReviewModal({
         <span>{dt(selected.created_at)}</span>
       </div>
 
+      {isAdmin&&<section className="review-account-identity"><h3>Reporter identity</h3><div><span><small>Full name</small><b>{selected.reporter_name||'—'}</b></span><span><small>Account username</small><b>@{selected.reporter_username||'—'}</b></span><span><small>Email</small><b>{selected.reporter_email||'—'}</b></span><span><small>Community username</small><b>{selected.community_username||'Not assigned'}</b></span></div></section>}
       <span className="tag">{selected.category}</span>
 
       {/* Report description and translation */}
@@ -316,80 +325,13 @@ export default function ReportReviewModal({
         </div>
       )}
 
-      {/* Admin review form */}
-      {isAdmin && (
-        <form
-          className="stack"
-          onSubmit={reviewReport}
-        >
-          <Field label="Decision">
-            <select
-              value={rv.status}
-              onChange={event =>
-                setRv(previous => ({
-                  ...previous,
-                  status: event.target.value
-                }))
-              }
-            >
-              <option value="approved">
-                Approve report
-              </option>
-              <option value="rejected">
-                Reject report
-              </option>
-            </select>
-          </Field>
-
-          <Field
-            label={
-              rv.status === 'rejected'
-                ? 'Rejection reason (required)'
-                : 'Review note (optional)'
-            }
-          >
-            <textarea
-              rows="3"
-              required={rv.status === 'rejected'}
-              value={rv.note}
-              onChange={event =>
-                setRv(previous => ({
-                  ...previous,
-                  note: event.target.value
-                }))
-              }
-            />
-          </Field>
-
-          <Photo
-            label="Review evidence photo (optional)"
-            file={reviewPhoto}
-            onChange={setReviewPhoto}
-          />
-
-          <div className="actions">
-            <button
-              type="button"
-              className="btn secondary"
-              onClick={() => setSelected(null)}
-            >
-              Cancel
-            </button>
-
-            <button className="btn primary">
-              {rv.status === 'approved' ? (
-                <>
-                  <CheckCircle2 size={16} /> Approve
-                </>
-              ) : (
-                <>
-                  <XCircle size={16} /> Reject
-                </>
-              )}
-            </button>
-          </div>
-        </form>
-      )}
+      <div className="report-current-state"><span className={'pill '+reportTone(reportState(selected))}>{REPORT_LABELS[reportState(selected)]}</span><span>AI photo check: <b>{{relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'}[selected.ai_relevance]||'Not assessed'}</b></span></div>
+      {isAdmin&&['under_review','temporarily_hidden'].includes(reportState(selected))&&<form className="stack report-decision" onSubmit={reviewReport}>
+        {reportState(selected)==='under_review'?<p>This user requested administrator review after an AI photo check. Approval publishes the report and records the administrator decision.</p>:<><p>This report was temporarily hidden after {selected.flag_count||5} active flags. Review the evidence before republishing or removing it.</p>{selected.flags?.length>0&&<ul className="report-flags">{selected.flags.map((f,i)=><li key={i}><b>{String(f.reason).replaceAll('_',' ')}</b>{f.details&&<p>{f.details}</p>}</li>)}</ul>}</>}
+        <Field label={reportState(selected)==='under_review'?'Review note (required when rejecting)':'Moderation note (optional)'}><textarea rows={3} value={rv.note} onChange={e=>setRv(p=>({...p,note:e.target.value}))} maxLength={2000}/></Field>
+        {reportState(selected)==='under_review'&&<Photo label="Review evidence photo (optional)" file={reviewPhoto} onChange={setReviewPhoto}/>}
+        <div className="actions">{reportState(selected)==='under_review'?<><button type="submit" value="approve" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Approve</button><button type="submit" value="reject" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Reject</button></>:<><button type="submit" value="republish" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Republish</button><button type="submit" value="remove" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Remove</button></>}</div>
+      </form>}
 
     </ViewportModal>
   );

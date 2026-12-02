@@ -1,31 +1,20 @@
-import React, { useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import React,{useEffect,useMemo,useState} from 'react';
+import {Search,Eye,Flag,RefreshCw} from 'lucide-react';
 import ReportReviewModal from './ReportReviewModal.jsx';
-
-export default function ReportReview({ ctx }) {
-  const { page, isAdmin, reports = [], Panel, ReportTable, refresh, E: setError, S: setSuccess, asset, dt, Field, Photo } = ctx;
-  const [selected, setSelected] = useState(null);
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('all');
-  const filteredReports = useMemo(() => reports.filter(report =>
-    (filter === 'all' || report.status === filter) &&
-    `${report.title} ${report.location_text} ${report.category} ${report.reporter_name || ''}`.toLowerCase().includes(search.toLowerCase())
-  ), [reports, filter, search]);
-
-  if (page !== 'reports' || !isAdmin) return null;
-  return (
-    <>
-      <div className="queue-summary">{[['pending','Awaiting review'],['approved','Approved'],['rejected','Rejected']].map(([key,label])=><button key={key} className={'queue-stat '+(filter===key?'selected':'')} onClick={()=>setFilter(filter===key?'all':key)} aria-pressed={filter===key}><span className={'queue-dot '+key}/><span>{label}</span><b>{reports.filter(r=>r.status===key).length}</b></button>)}</div>
-      <div className="toolbar">
-        <div className="search"><Search size={16} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search report, category or reporter…" /></div>
-        <select value={filter} onChange={event => setFilter(event.target.value)}>
-          <option value="all">All statuses</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option>
-        </select>
-      </div>
-      <Panel title="Community report queue" sub={`${filteredReports.length} submissions`}>
-        <ReportTable rows={filteredReports} onSelect={setSelected} />
-      </Panel>
-      <ReportReviewModal selected={selected} isAdmin={isAdmin} setSelected={setSelected} refresh={refresh} setError={setError} setSuccess={setSuccess} asset={asset} dt={dt} Field={Field} Photo={Photo} />
-    </>
-  );
+import {REPORT_LABELS,reportState,reportTone} from '../../lib/reportStatus.js';
+const states=['published','under_review','temporarily_hidden','removed','rejected'];
+const relevance={relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'};
+export default function ReportReview({ctx}){
+  const {page,isAdmin,reports=[],Panel,refresh,E:setError,S:setSuccess,asset,dt,Field,Photo}=ctx;
+  const [selectedId,S]=useState(null),[query,Q]=useState(''),[filter,F]=useState('all');
+  useEffect(()=>{if(!isAdmin||page!=='reports')return;const t=setInterval(()=>{if(!document.hidden)refresh();},15000);return()=>clearInterval(t);},[isAdmin,page,refresh]);
+  const rows=useMemo(()=>reports.filter(r=>(filter==='all'||reportState(r)===filter)&&[r.title,r.location_text,r.category,r.reporter_name,r.reporter_email,r.reporter_username,r.community_username].join(' ').toLowerCase().includes(query.trim().toLowerCase())),[reports,filter,query]);
+  const selected=reports.find(r=>String(r.id)===String(selectedId));
+  if(page!=='reports'||!isAdmin)return null;
+  return <section className="report-review-page"><div className="publication-summary reports-summary" aria-label="Report publication status">{states.map(state=><button type="button" key={state} className={'publication-stat '+state} aria-pressed={filter===state} onClick={()=>F(filter===state?'all':state)}><span><i/>{REPORT_LABELS[state]}</span><strong>{reports.filter(r=>reportState(r)===state).length}</strong></button>)}</div>
+    <div className="toolbar"><label className="search"><Search size={18}/><input aria-label="Search reports and reporter identities" placeholder="Search report, location, name, email or community username…" value={query} onChange={e=>Q(e.target.value)}/></label><label className="filter-label">Publication status<select aria-label="Filter report publication status" value={filter} onChange={e=>F(e.target.value)}><option value="all">All reports</option>{states.map(s=><option key={s} value={s}>{REPORT_LABELS[s]}</option>)}</select></label><button type="button" className="btn secondary" onClick={refresh}><RefreshCw size={16}/>Refresh</button></div>
+    <Panel title="Community report review" sub={`${rows.length} ${rows.length===1?'report':'reports'} · Published reports are view-only. Review requests and temporarily hidden reports have separate actions.`}>
+      {rows.length?<div className="tablewrap"><table className="admin-report-table"><thead><tr><th>Report</th><th>Account identity</th><th>Community identity</th><th>AI photo check</th><th>Publication</th><th>Actions</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td><b>{r.title}</b><small>{r.location_text}</small><small>{dt(r.created_at)}</small></td><td><b>{r.reporter_name}</b><small>@{r.reporter_username||'—'}</small><small>{r.reporter_email||'—'}</small></td><td><div className="identity-cell"><img src={`/community-avatars/${r.community_avatar||'cat'}.svg`} alt="Community avatar"/><span>{r.community_username||'Not assigned'}</span></div></td><td><span className={'pill '+(r.ai_relevance==='unrelated'?'rejected':'verified')}>{relevance[r.ai_relevance]||'Not assessed'}</span></td><td><span className={'pill '+reportTone(reportState(r))}>{REPORT_LABELS[reportState(r)]}</span>{Number(r.flag_count)>0&&<small className="report-flag-count"><Flag size={14}/>{r.flag_count} active flags</small>}</td><td><button type="button" className="btn secondary small" onClick={()=>S(r.id)}><Eye size={16}/>{['under_review','temporarily_hidden'].includes(reportState(r))?'Review':'View'}</button></td></tr>)}</tbody></table></div>:<p className="empty">No reports match these filters.</p>}
+    </Panel><ReportReviewModal selected={selected} isAdmin={isAdmin} setSelected={value=>S(value?.id||null)} refresh={refresh} setError={setError} setSuccess={setSuccess} asset={asset} dt={dt} Field={Field} Photo={Photo}/>
+  </section>;
 }

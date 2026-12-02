@@ -1,3 +1,4 @@
+import {REPORT_LABELS,reportState,reportTone} from '../../lib/reportStatus.js';
 import React from 'react';
 import { Line } from 'react-chartjs-2';
 import {
@@ -333,8 +334,8 @@ export default function AdminOverview({ ctx }) {
                   <small>{r.location_text}</small>
                 </span>
 
-                <span className={'pill ' + r.status}>
-                  {status(r.status)}
+                <span className={'pill ' + reportTone(reportState(r))}>
+                  {REPORT_LABELS[reportState(r)]}
                 </span>
 
                 <ArrowRight size={17} />

@@ -6,7 +6,7 @@ import { api, asset, dt } from '../../lib/api.js';
 
 const AREAS = ['Bangsar','Brickfields','Bukit Bintang','Bukit Jalil','Cheras','Chow Kit','Damansara','Desa ParkCity','Jinjang','Kepong','Kuala Lumpur City Centre','Kuchai Lama','Mont Kiara','Pudu','Segambut','Sentul','Seputeh','Setapak','Setiawangsa','Sri Hartamas','Sri Petaling','Taman Tun Dr Ismail','Titiwangsa','Wangsa Maju','Other areas'];
 const CATEGORIES = ['Unsafe heat conditions', 'Cooling centre issue'];
-const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', unrelated: 'Unrelated' };
+const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', unrelated: 'Not relevant' };
 const PAGE_SIZE = 9;
 
 function ReportPhoto({ images }) {
