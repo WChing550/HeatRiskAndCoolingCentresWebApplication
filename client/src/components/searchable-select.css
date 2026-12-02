@@ -1,0 +1,14 @@
+/* Scoped styles for the reusable area picker. */
+.hs-area-select { position:relative; min-width:0; width:100%; color:inherit; }
+.hs-area-select .hs-area-trigger { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; min-height:42px; padding:10px 12px; border:1px solid var(--line,#d8dfe2); border-radius:10px; background:var(--surface,#fff); color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.hs-area-trigger span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hs-area-select svg { flex-shrink:0; }
+.hs-area-select .hs-area-menu { position:absolute; top:calc(100% + 6px); left:0; width:max(100%,220px); max-width:calc(100vw - 32px); z-index:50; box-sizing:border-box; padding:8px; border:1px solid var(--line,#d8dfe2); border-radius:12px; background:var(--surface,#fff); box-shadow:0 8px 24px #172b4029; }
+.hs-area-select .hs-area-search { display:flex; align-items:center; gap:8px; padding:8px; border:1px solid var(--line,#d8dfe2); border-radius:8px; }
+.hs-area-select .hs-area-search input { width:100%; min-width:0; padding:0; border:0; background:transparent; color:inherit; box-shadow:none; font:inherit; }
+.hs-area-options { max-height:220px; overflow-y:auto; margin-top:6px; }
+.hs-area-select .hs-area-option { display:flex; align-items:center; justify-content:space-between; gap:8px; width:100%; padding:9px; border:0; border-radius:7px; background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; }
+.hs-area-select .hs-area-option:hover,.hs-area-select .hs-area-option[aria-pressed=true] { background:color-mix(in srgb,currentColor 9%,transparent); }
+.hs-area-select button:focus-visible,.hs-area-search:focus-within { outline:2px solid #6485a5; outline-offset:2px; }
+.hs-area-select button:disabled { opacity:.5; cursor:default; }
+.hs-area-options p { padding:8px; margin:0; font-size:13px; }

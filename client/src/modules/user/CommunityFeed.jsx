@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck } from 'lucide-react';
+import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
 import { api, asset, dt } from '../../lib/api.js';
 
@@ -133,7 +134,7 @@ export default function CommunityFeed() {
     <header className="cf-header"><div><h2>Community reports</h2><p>Discover heat safety concerns reported around Kuala Lumpur.</p></div><button type="button" className="cf-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Refresh</button></header>
     <div className="cf-filters">
       <label className="cf-search"><Search size={19}/><input aria-label="Search reports" placeholder="Search reports or locations..." value={search} onChange={update(setSearch)}/></label>
-      <select aria-label="Filter by area" value={area} onChange={update(setArea)}><option value="">All areas</option>{AREAS.map(a => <option key={a}>{a}</option>)}</select>
+      <SearchableSelect label="Filter by area" value={area} options={AREAS} emptyLabel="All areas" onChange={value => { setArea(value); setPage(1); }}/>
       <select aria-label="Filter by category" value={category} onChange={update(setCategory)}><option value="">All categories</option>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
       <select aria-label="Sort reports" value={sort} onChange={update(setSort)}><option value="latest">Newest first</option><option value="oldest">Oldest first</option><option value="confirmed">Most confirmed</option></select>
     </div>

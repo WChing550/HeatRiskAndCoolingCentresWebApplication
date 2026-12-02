@@ -8,6 +8,7 @@ import {
   Sparkles,
   LoaderCircle
 } from 'lucide-react';
+import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { api } from '../../lib/api.js';
 
 const EMPTY_REPORT = {
@@ -467,20 +468,6 @@ export default function SubmitReport({ ctx }) {
   const hasCoords = form.latitude !== '' && form.longitude !== '';
 
   function locateForReport() {
-    // Temporary test location for local development
-    if (import.meta.env.DEV) {
-      setForm(previous => ({
-        ...previous,
-        latitude: '3.2150',
-        longitude: '101.7280',
-        location: 'Jalan Genting Klang, Setapak, Kuala Lumpur',
-        area: 'Setapak'
-      }));
-
-      setAreaMessage('Development mode: Test location selected.');
-      return;
-    }
-    
     if (!navigator.geolocation) { setAreaMessage('Location detection is unavailable. Enter the address and area manually.'); return; }
     setLocating(true);
     setAreaMessage('');
@@ -647,12 +634,10 @@ export default function SubmitReport({ ctx }) {
           </button>
         </div>
         <div className="span2">
-          <Field label="Area *">
-            <select required value={form.area} disabled={locating || submitting} onChange={e => { setField('area', e.target.value); setAreaMessage(''); }}>
-              <option value="">Select incident area</option>
-              {REPORT_AREAS.map(area => <option key={area} value={area}>{area}</option>)}
-            </select>
-          </Field>
+          <div className="field">
+            <span>Area *</span>
+            <SearchableSelect label="Incident area (required)" value={form.area} options={REPORT_AREAS} emptyLabel="Select incident area" allowEmpty={false} disabled={locating || submitting} onChange={value => { setField('area', value); setAreaMessage(''); }}/>
+          </div>
           <small role="status">{areaMessage || 'Choose the area where the incident occurred, not necessarily where you live.'}</small>
         </div>
         {hasCoords && (
