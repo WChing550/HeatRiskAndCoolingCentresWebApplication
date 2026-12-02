@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { pool } from './db.js';
 import { feelsLikeC, riskLevel } from './heat.js';
+import {readReminderSettings} from './heatAlertReminders.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const ml = path.resolve(here, '../../ml/heat_risk_prediction');
@@ -143,12 +144,11 @@ export function advisoryPlans(points, clock, minimum = 'Moderate') {
     const start = new Date(ordered[0].target_at), end = new Date(Math.min(+new Date(ordered.at(-1).target_at) + HOUR, cutoff));
     const lead = (+new Date(peak.target_at) - +clock)/HOUR;
     return { key: 'kl-feels:' + date, date, peak, window_start: start.toISOString(), window_end: end.toISOString(),
-      lead_hours: lead, title: `${peak.risk_level} Heat Index forecast · Kuala Lumpur · ${localTime(peak.target_at)}`,
+      lead_hours: lead, title: `${peak.risk_level} Heat Risk Forecast`,
       description: `${peak.risk_level} heat risk is predicted on ${localTime(peak.target_at)} in Kuala Lumpur. ` +
         `Predicted Heat Index: ${Number(peak.feels_like_c).toFixed(1)}°C. ` +
         `Hours meeting the heat-alert threshold fall between ${localTime(start)} and ${localTime(end)}; conditions can vary within this period. ` +
-        `This advisory covers the next 24 hours and uses HeatSafe KL's trained forecasting model. Values are estimates of Open-Meteo apparent temperature. ` +
-        `Plan shade breaks and check cooling-centre opening hours.` };
+        `Check the latest alert before heading out, and take regular breaks in a cooler place.` };
   });
 }
 
@@ -188,6 +188,7 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
     const c = await db.connect();
     try {
       await c.query('BEGIN');
+      const reminderSettings=await readReminderSettings(c,{lock:true});
       const batch = (await c.query("INSERT INTO weather_forecast_batches(area,issued_at,input_at,model_version,source_model,reference) VALUES('Kuala Lumpur',$1,$2,$3,$4,$5) ON CONFLICT(area,input_at,model_version) DO UPDATE SET issued_at=EXCLUDED.issued_at RETURNING *",
         [clock, raw.input_at, raw.model_version, raw.source_model, raw.reference || 'Modelled GFS weather'])).rows[0];
       for (const p of points) {
@@ -205,12 +206,13 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
         const fields = [p.title, p.description, p.peak.risk_level, new Date(p.window_end), status,
           status === 'published' ? clock : null, batch.id, p.peak.target_at, p.window_start, p.window_end, p.lead_hours];
         if (old) {
-          await c.query("UPDATE heat_alerts SET title=$1,description=$2,severity=$3,ends_at=$4,status=$5,published_at=COALESCE(published_at,$6),weather_forecast_batch_id=$7,forecast_target_at=$8,forecast_window_start=$9,forecast_window_end=$10,forecast_lead_hours=$11::double precision,forecast_initial_lead_hours=CASE WHEN $5::varchar='published' THEN COALESCE(forecast_initial_lead_hours,$11::double precision) ELSE forecast_initial_lead_hours END,forecast_revision_note='Updated from the latest forecast',suppressed_until=NULL,updated_at=NOW() WHERE id=$12", [...fields, old.id]);
+          await c.query("UPDATE heat_alerts SET title=$1,description=$2,severity=$3,ends_at=$4,status=$5,published_at=COALESCE(published_at,$6),weather_forecast_batch_id=$7,forecast_target_at=$8,forecast_window_start=$9,forecast_window_end=$10,forecast_lead_hours=$11::double precision,forecast_initial_lead_hours=CASE WHEN $5::varchar='published' THEN COALESCE(forecast_initial_lead_hours,$11::double precision) ELSE forecast_initial_lead_hours END,forecast_revision_note='Updated from the latest forecast',updated_at=NOW() WHERE id=$12", [...fields, old.id]);
           outcomes.push({ date: p.date, action: status === 'published' && old.status !== 'published' ? 'published' : 'updated', lead_hours: p.lead_hours });
         } else {
           await c.query("INSERT INTO heat_alerts(title,description,severity,ends_at,status,published_at,weather_forecast_batch_id,forecast_target_at,forecast_window_start,forecast_window_end,forecast_lead_hours,forecast_initial_lead_hours,affected_area,starts_at,origin,automation_key,automation_managed,forecast_metric) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::double precision,CASE WHEN $5::varchar='published' THEN $11::double precision ELSE NULL END,'Kuala Lumpur',$12,'forecast',$13,TRUE,'feels_like')", [...fields, clock, p.key]);
           outcomes.push({ date: p.date, action: status === 'published' ? 'published' : 'draft', lead_hours: p.lead_hours });
         }
+        await c.query('UPDATE heat_alerts SET reminders=$1::jsonb,reminder_revision=$2 WHERE automation_key=$3',[JSON.stringify(reminderSettings.reminders),reminderSettings.revision,p.key]);
       }
       const coveredStart = +new Date(points[0].target_at), coveredEnd = +new Date(points.at(-1).target_at) + HOUR;
       for (const a of existing) {

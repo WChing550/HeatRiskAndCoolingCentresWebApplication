@@ -1,4 +1,4 @@
-import {notifyAlertSubscribers} from './accountFeatures.js';
+import {registerReminderRoutes} from './heatAlertReminders.js';
 import {walkingDirections} from './centreLocation.js';
 import {savedPhotos} from './centrePhotos.js';
 import {contactValue} from './centreContact.js';
@@ -69,25 +69,11 @@ export function diffFields(before, after, fields) {
 }
 
 /* ---------- heat alerts ---------- */
-const SEVERITIES = ['Low', 'Moderate', 'High'];
 const alertState = a => {
   if (a.status !== 'published') return a.status;
   const now = Date.now();
   return now < +new Date(a.starts_at) ? 'scheduled' : now >= +new Date(a.ends_at) ? 'expired' : 'active';
 };
-function parseAlert(b, str) {
-  const title = str(b.title), description = str(b.description), severity = b.severity, area = str(b.affectedArea) || 'Kuala Lumpur';
-  const starts = new Date(b.startsAt), ends = new Date(b.endsAt);
-  if (!title || title.length > 160) return {error: 'Enter an alert title (up to 160 characters).'};
-  if (!description) return {error: 'Enter an alert description.'};
-  if (!SEVERITIES.includes(severity)) return {error: 'Choose a severity: Low, Moderate or High.'};
-  if (area.length > 160) return {error: 'Affected area is too long.'};
-  if (isNaN(starts) || isNaN(ends)) return {error: 'Enter valid start and end times.'};
-  if (ends <= starts) return {error: 'The end time must be after the start time.'};
-  return {title, description, severity, area, starts: starts.toISOString(), ends: ends.toISOString()};
-}
-const ALERT_FIELDS = {title: 'Title', description: 'Description', severity: 'Severity', affected_area: 'Affected area', starts_at: 'Start', ends_at: 'End', status: 'Status'};
-
 /* ---------- analytics thresholds ---------- */
 const periodWhere = {
   current: 'observed_at>=NOW()-make_interval(days=>$1::int) AND observed_at<=NOW()',
@@ -107,11 +93,12 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
   registerFeedbackFeatures(app, {auth, admin, ar, str, pool, logActivity});
   /* ================= 1. USER MANAGEMENT ================= */
   app.get('/api/admin/users', auth, admin, ar(async (_q, s) => {
-    const r = await pool.query(`SELECT u.id,u.full_name,u.email,u.username,u.role,u.account_status,u.created_at,u.updated_at,
+    const r = await pool.query(`SELECT u.id,u.full_name,u.email,u.username,u.role,u.account_status,u.created_at,u.updated_at,u.community_username,u.community_avatar,
+      CASE WHEN u.role='admin' THEN '/api/assets/admin-avatar' ELSE u.avatar_url END avatar_url,
       COUNT(r.id)::int total_reports,
-      COUNT(r.id) FILTER(WHERE r.status='pending')::int pending_reports,
-      COUNT(r.id) FILTER(WHERE r.status='approved')::int approved_reports,
-      COUNT(r.id) FILTER(WHERE r.status='rejected')::int rejected_reports,
+      COUNT(r.id) FILTER(WHERE r.publication_status='under_review')::int pending_reports,
+      COUNT(r.id) FILTER(WHERE r.publication_status='published')::int approved_reports,
+      COUNT(r.id) FILTER(WHERE r.publication_status='rejected')::int rejected_reports,
       MAX(r.created_at) last_report_at
       FROM users u LEFT JOIN user_reports r ON r.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC`);
     s.json(r.rows);
@@ -119,7 +106,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
 
   app.get('/api/admin/users/:id/reports', auth, admin, ar(async (q, s) => {
     if (!isId(q.params.id)) return bad(s, 'User not found.', 404);
-    const u = await pool.query('SELECT id,full_name,email,username,role,account_status,created_at FROM users WHERE id=$1', [q.params.id]);
+    const u = await pool.query("SELECT id,full_name,email,username,role,account_status,created_at,community_username,community_avatar,CASE WHEN role='admin' THEN '/api/assets/admin-avatar' ELSE avatar_url END avatar_url FROM users WHERE id=$1", [q.params.id]);
     if (!u.rowCount) return bad(s, 'User not found.', 404);
     const r = await pool.query('SELECT * FROM user_reports WHERE user_id=$1 ORDER BY created_at DESC', [q.params.id]);
     s.json({user: u.rows[0], reports: r.rows});
@@ -198,59 +185,20 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
   /* ================= 3. HEAT ALERTS ================= */
   // Public: only alerts that are published AND inside their start/end window.
   app.get('/api/alerts/active', ar(async (_q, s) => {
-    const r = await pool.query(`SELECT id,title,description,severity,affected_area,starts_at,ends_at,published_at,origin,forecast_metric,forecast_target_at,forecast_initial_lead_hours FROM heat_alerts
+    const r = await pool.query(`SELECT id,title,description,severity,affected_area,starts_at,ends_at,published_at,origin,forecast_metric,forecast_target_at,forecast_initial_lead_hours,forecast_window_start,forecast_window_end,reminders,reminder_revision FROM heat_alerts
       WHERE status='published' AND starts_at<=NOW() AND ends_at>NOW()
-        AND (origin<>'forecast' OR forecast_metric='feels_like')
-        AND (origin<>'forecast' OR automation_managed=FALSE OR forecast_target_at<=NOW()+INTERVAL '24 hours')
-      ORDER BY CASE severity WHEN 'High' THEN 1 WHEN 'Moderate' THEN 2 ELSE 3 END,starts_at DESC LIMIT 10`);
-    s.json(r.rows);
+        AND origin='forecast' AND forecast_metric='feels_like'
+        AND forecast_target_at<=NOW()+INTERVAL '24 hours'
+      ORDER BY COALESCE(forecast_window_start,forecast_target_at,starts_at),id`);
+    s.set('Cache-Control','no-store').json(r.rows);
   }));
 
   app.get('/api/admin/alerts', auth, admin, ar(async (_q, s) => {
-    const r = await pool.query('SELECT a.*,u.full_name created_by_name FROM heat_alerts a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.created_at DESC LIMIT 300');
+    const r = await pool.query('SELECT a.*,u.full_name created_by_name FROM heat_alerts a LEFT JOIN users u ON u.id=a.created_by ORDER BY a.created_at DESC,a.id DESC');
     s.json(r.rows.map(a => ({...a, state: alertState(a)})));
   }));
 
-  app.post('/api/admin/alerts', auth, admin, ar(async (q, s) => {
-    const p = parseAlert(q.body, str);
-    if (p.error) return bad(s, p.error);
-    const publish = q.body.publish === true || q.body.publish === 'true';
-    if (publish && new Date(p.ends) <= new Date()) return bad(s, 'The end time has already passed, so this alert cannot be published.');
-    const r = await pool.query(`INSERT INTO heat_alerts(title,description,severity,affected_area,starts_at,ends_at,status,created_by,published_at)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8,CASE WHEN $7::varchar='published' THEN NOW() END) RETURNING *`,
-      [p.title, p.description, p.severity, p.area, p.starts, p.ends, publish ? 'published' : 'draft', q.session.user.id]);
-    const a = r.rows[0];
-    await logActivity(q, {action: publish ? 'Published heat alert' : 'Created heat alert draft', module: 'Alert Management', recordType: 'heat_alert', recordId: a.id, summary: `${publish ? 'Published' : 'Created draft of'} ${a.severity} alert "${a.title}" for ${a.affected_area}`});
-    if (publish) notifyAlertSubscribers(a); // emails opted-in users; not awaited
-    s.status(201).json({...a, state: alertState(a)});
-  }));
-
-  app.put('/api/admin/alerts/:id', auth, admin, ar(async (q, s) => {
-    if (!isId(q.params.id)) return bad(s, 'Alert not found.', 404);
-    const p = parseAlert(q.body, str);
-    if (p.error) return bad(s, p.error);
-    const before = await pool.query('SELECT * FROM heat_alerts WHERE id=$1', [q.params.id]);
-    if (!before.rowCount) return bad(s, 'Alert not found.', 404);
-    if (before.rows[0].status === 'published' && new Date(p.ends) <= new Date()) return bad(s, 'A published alert cannot end in the past. Deactivate it instead.');
-    const r = await pool.query('UPDATE heat_alerts SET title=$1,description=$2,severity=$3,affected_area=$4,starts_at=$5,ends_at=$6,automation_managed=FALSE,updated_at=NOW() WHERE id=$7 RETURNING *', [p.title, p.description, p.severity, p.area, p.starts, p.ends, q.params.id]);
-    const a = r.rows[0], changes = diffFields(before.rows[0], a, ALERT_FIELDS);
-    if (Object.keys(changes).length) await logActivity(q, {action: 'Updated heat alert', module: 'Alert Management', recordType: 'heat_alert', recordId: a.id, summary: `Updated alert "${a.title}"`, details: {changes}});
-    s.json({...a, state: alertState(a)});
-  }));
-
-  app.patch('/api/admin/alerts/:id/status', auth, admin, ar(async (q, s) => {
-    const st = q.body.status;
-    if (!isId(q.params.id)) return bad(s, 'Alert not found.', 404);
-    if (!['published', 'deactivated', 'draft'].includes(st)) return bad(s, 'Invalid alert status.');
-    const before = await pool.query('SELECT * FROM heat_alerts WHERE id=$1', [q.params.id]);
-    if (!before.rowCount) return bad(s, 'Alert not found.', 404);
-    if (st === 'published' && new Date(before.rows[0].ends_at) <= new Date()) return bad(s, 'The end time has already passed. Edit the alert times before publishing.');
-    const r = await pool.query("UPDATE heat_alerts SET status=$1::varchar,published_at=CASE WHEN $1::varchar='published' THEN NOW() ELSE published_at END,automation_managed=FALSE,updated_at=NOW() WHERE id=$2 RETURNING *", [st, q.params.id]);
-    const a = r.rows[0];
-    await logActivity(q, {action: st === 'published' ? 'Published heat alert' : st === 'deactivated' ? 'Deactivated heat alert' : 'Moved heat alert to draft', module: 'Alert Management', recordType: 'heat_alert', recordId: a.id, summary: `${st === 'published' ? 'Published' : st === 'deactivated' ? 'Deactivated' : 'Moved to draft:'} alert "${a.title}"`, details: {changes: {Status: {from: before.rows[0].status, to: st}}}});
-    if (st === 'published' && before.rows[0].status !== 'published') notifyAlertSubscribers(a); // not awaited
-    s.json({...a, state: alertState(a)});
-  }));
+  registerReminderRoutes(app,{auth,admin,ar,db:pool});
 
   /* ================= 4. ACTIVITY LOG ================= */
   app.get('/api/admin/activity', auth, admin, ar(async (q, s) => {
@@ -293,7 +241,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
       pool.query(`SELECT ROUND(latitude::numeric,2)::float AS lat,ROUND(longitude::numeric,2)::float AS lon,COUNT(*)::int AS readings,
         ROUND(AVG(feels_like_c)::numeric,1)::float AS avg_feels_like,ROUND(MAX(feels_like_c)::numeric,1)::float AS max_feels_like,COUNT(*) FILTER(WHERE risk_level='High')::int AS high
         FROM feels_like_readings WHERE latitude IS NOT NULL AND longitude IS NOT NULL AND ${periodWhere.current} GROUP BY 1,2 ORDER BY readings DESC LIMIT 200`, p),
-      pool.query(`SELECT COUNT(*)::int AS submitted,COUNT(*) FILTER(WHERE status='pending')::int AS pending,COUNT(*) FILTER(WHERE status='approved')::int AS approved,COUNT(*) FILTER(WHERE status='rejected')::int AS rejected
+      pool.query(`SELECT COUNT(*)::int AS submitted,COUNT(*) FILTER(WHERE publication_status='under_review')::int AS pending,COUNT(*) FILTER(WHERE publication_status='published')::int AS approved,COUNT(*) FILTER(WHERE publication_status='rejected')::int AS rejected
         FROM user_reports WHERE created_at>=NOW()-make_interval(days=>$1::int)`, p)
     ]);
     const hourRows = hourly.rows, peakHour = hourRows.length ? hourRows.reduce((a, b) => b.avg_feels_like > a.avg_feels_like ? b : a) : null;

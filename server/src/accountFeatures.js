@@ -58,6 +58,8 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
   app.post(
     '/api/account/avatar',
     auth,
+    (req,res,next)=>req.session.user.role==='admin'?res.status(403).json({error:'The administrator profile image is fixed.'}):next(),
+    (req,res,next)=>req.session.user.role==='admin'?res.status(403).json({error:'The administrator profile image is fixed.'}):next(),
     upload.single('avatar'),
     ar(async (req, res) => {
       if (!req.file) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP image (max 5 MB).' });
@@ -76,6 +78,8 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
     '/api/account/avatar',
     auth,
     ar(async (req, res) => {
+      if(req.session.user.role==='admin')return res.status(403).json({error:'The administrator profile image is fixed.'});
+      if(req.session.user.role==='admin')return res.status(403).json({error:'The administrator profile image is fixed.'});
       const old = await pool.query('SELECT avatar_url FROM users WHERE id=$1', [req.session.user.id]);
       const r = await pool.query('UPDATE users SET avatar_url=NULL,updated_at=NOW() WHERE id=$1 RETURNING *', [
         req.session.user.id,

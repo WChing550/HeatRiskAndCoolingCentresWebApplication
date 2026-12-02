@@ -33,6 +33,7 @@ import { createCentreSyncService, registerCentreSyncRoutes } from './centreSync.
 import { registerVenueAIRoutes, startVenueAutomation } from './centreAI.js';
 
 import { translateToEnglish } from './translation.js';
+import {registerReportModeration} from './reportModeration.js';
 /* ==========================================================================
    App setup
    ========================================================================== */
@@ -107,7 +108,7 @@ const userSafe = (u) => ({
   email: u.email,
   username: u.username,
   role: u.role,
-  avatarUrl: u.avatar_url || null,
+  avatarUrl: u.role === 'admin' ? '/api/assets/admin-avatar' : u.avatar_url || null,
   communityUsername: u.community_username,
   communityAvatar: u.community_avatar,
   alertEmails: !!u.alert_emails,
@@ -123,6 +124,7 @@ const admin = (req, res, next) =>
    Health + authentication
    ========================================================================== */
 
+app.get('/api/assets/admin-avatar', (_q,s) => s.sendFile(path.resolve(here,'../assets/heatsafe-admin.png'),{maxAge:'7d'}));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get(
   '/api/auth/me',
@@ -1040,7 +1042,7 @@ app.get('/api/reports/community', auth, ar(async (req, res) => {
                     CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text]
                          ELSE ARRAY[]::text[] END) AS images
     FROM user_reports r JOIN users u ON u.id = r.user_id
-    WHERE r.publication_status = 'published'
+    WHERE r.publication_status = 'published' AND (r.ai_relevance IN('relevant','partially_relevant') OR r.admin_review_override=TRUE)
     ORDER BY r.published_at DESC NULLS LAST, r.id DESC
   `, [req.session.user.id]);
   res.set('Cache-Control', 'no-store').json(result.rows);
@@ -1146,89 +1148,7 @@ app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req,res) => {
   res.set('Cache-Control','no-store').json(result.rows);
 }));
 
-app.get(
-  '/api/admin/reports',
-  auth,
-  admin,
-  ar(async (req, res) => {
-    const status = ['pending', 'approved', 'rejected'].includes(req.query.status) ? req.query.status : null;
-    const result = await pool.query(
-      `SELECT r.*,u.full_name reporter_name,u.email reporter_email
-         FROM user_reports r JOIN users u ON u.id=r.user_id
-         ${status ? 'WHERE r.status=$1' : ''}
-        ORDER BY r.created_at DESC`,
-      status ? [status] : []
-    );
-    res.json(result.rows);
-  })
-);
-
-app.post(
-  '/api/admin/reports/:id/review',
-  auth,
-  admin,
-  upload.single('reviewImage'),
-  ar(async (req, res) => {
-    const status = req.body.status;
-    const note = str(req.body.note);
-    if (!['approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'Choose approve or reject.' });
-    if (status === 'rejected' && !note) return res.status(400).json({ error: 'A rejection reason is required.' });
-
-    const result = await pool.query(
-      `WITH reviewed AS (UPDATE user_reports
-   SET
-     status = $1,
-     review_note = $2,
-     reviewed_by = $3,
-     reviewed_at = NOW(),
-     review_image_url = COALESCE($4, review_image_url),
-     publication_status = CASE
-       WHEN $1 = 'rejected' THEN 'removed'
-       WHEN $1 = 'approved'
-         AND publication_status <> 'unpublished'
-         THEN 'published'
-       ELSE publication_status
-     END,
-     published_at = CASE
-       WHEN $1 = 'approved'
-         AND publication_status <> 'unpublished'
-         THEN COALESCE(published_at, NOW())
-       ELSE published_at
-     END,
-     updated_at = NOW()
-   WHERE id = $5
-   RETURNING *), resolved AS (
-     UPDATE report_flags SET active=FALSE,resolved_at=NOW()
-     WHERE report_id IN (SELECT id FROM reviewed) AND active=TRUE
-     RETURNING id
-   ) SELECT * FROM reviewed`,
-      [
-        status,
-        note || null,
-        req.session.user.id,
-        file(req),
-        req.params.id
-      ]
-    );
-
-    if (!result.rowCount) {
-      return res.status(404).json({
-        error: 'Report not found.'
-      });
-    }
-
-    const approved = status === 'approved';
-    await logActivity(req, {
-      action: approved ? 'Approved user report' : 'Rejected user report',
-      module: 'Report Review',
-      recordType: 'user_report',
-      recordId: result.rows[0].id,
-      summary: `${approved ? 'Approved' : 'Rejected'} report "${result.rows[0].title}"`,
-      details: note ? { note, evidence: file(req) } : null,
-    });
-    res.json(result.rows[0]);
-  })
-);
+registerReportModeration(app,{auth,admin,ar,upload,str,file});
 
 app.post(
   '/api/admin/reports/:id/translate',
@@ -1284,9 +1204,9 @@ app.get(
       ),
       pool.query(
         `SELECT COUNT(*)::int total,
-                COUNT(*) FILTER(WHERE status='pending')::int pending,
-                COUNT(*) FILTER(WHERE status='approved')::int approved,
-                COUNT(*) FILTER(WHERE status='rejected')::int rejected
+                COUNT(*) FILTER(WHERE publication_status='under_review')::int pending,
+                COUNT(*) FILTER(WHERE publication_status='published')::int approved,
+                COUNT(*) FILTER(WHERE publication_status='rejected')::int rejected
            FROM user_reports`
       ),
       pool.query("SELECT COUNT(*)::int total FROM users WHERE role='user'"),
@@ -1325,7 +1245,7 @@ app.get(
       pool.query(
         "SELECT risk_level,COUNT(*)::int count FROM feels_like_readings WHERE observed_at>NOW()-INTERVAL '7 days' GROUP BY risk_level"
       ),
-      pool.query("SELECT COUNT(*)::int total FROM user_reports WHERE status='approved'"),
+      pool.query("SELECT COUNT(*)::int total FROM user_reports WHERE publication_status='published' AND (ai_relevance IN('relevant','partially_relevant') OR admin_review_override=TRUE)"),
     ]);
     res.json({ heat: heat.rows[0], riskLevels: riskLevels.rows, approvedReports: reports.rows[0].total });
   })
