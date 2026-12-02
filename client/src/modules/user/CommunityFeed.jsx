@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag } from 'lucide-react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck } from 'lucide-react';
 import { ViewportModal } from '../../components/Shared.jsx';
 import { api, asset, dt } from '../../lib/api.js';
 
@@ -23,7 +23,7 @@ function ReportPhoto({ images }) {
   </div>;
 }
 
-const FLAG_REASONS = [['false_information','False or misleading information'],['incorrect_location','Incorrect incident location'],['outdated_information','Outdated information'],['misleading_photo','Misleading or unrelated photo'],['spam_inappropriate','Spam or inappropriate content']];
+const FLAG_REASONS = [['false_information','False or misleading information',ShieldAlert],['incorrect_location','Incorrect incident location',MapPinOff],['outdated_information','Outdated information',Clock],['misleading_photo','Misleading or unrelated photo',ImageOff],['spam_inappropriate','Spam or inappropriate content',AlertCircle]];
 function FeedCard({ report, onConfirmation, onFlag }) {
   const [expanded,setExpanded] = useState(false);
   const [flagOpen,setFlagOpen] = useState(false);
@@ -69,7 +69,30 @@ function FeedCard({ report, onConfirmation, onFlag }) {
         {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy} onClick={()=>{setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
         </div>
         {error && <small role="alert">{error}</small>}
-        {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}><form className="cf-flag-form" onSubmit={submitFlag}><h2 id={`flag-title-${report.id}`}>Flag report</h2><p>Why are you flagging this report?</p>{FLAG_REASONS.map(([value,label])=><label key={value}><input type="radio" name="flag-reason" value={value} checked={reason===value} onChange={()=>setReason(value)} disabled={flagBusy} required/>{label}</label>)}<label>Additional details (optional)<textarea maxLength={500} value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/></label><small>Your identity is not shown to the report author.</small>{flagError && <p role="alert">{flagError}</p>}<div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}>{flagBusy?'Submitting…':'Submit flag'}</button></div></form></ViewportModal>}
+        {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}>
+          <form className="cf-flag-form" onSubmit={submitFlag}>
+            <header className="cf-flag-header">
+              <span className="cf-flag-symbol"><Flag size={22}/></span>
+              <div><h2 id={`flag-title-${report.id}`}>Flag report</h2><p>Help keep our community information reliable.</p></div>
+              <button className="cf-flag-close" type="button" aria-label="Close flag report" disabled={flagBusy} onClick={()=>setFlagOpen(false)}><X size={20}/></button>
+            </header>
+            <fieldset className="cf-flag-reasons" disabled={flagBusy}>
+              <legend>Why are you flagging this report?</legend>
+              {FLAG_REASONS.map(([value,label,ReasonIcon])=><label key={value} className={`cf-flag-option${reason===value?' selected':''}`}>
+                <ReasonIcon size={19} aria-hidden="true"/><span>{label}</span>
+                <input type="radio" name="flag-reason" value={value} checked={reason===value} onChange={()=>setReason(value)} required/>
+              </label>)}
+            </fieldset>
+            <div className="cf-flag-details">
+              <label htmlFor={`flag-details-${report.id}`}>Additional details <span>(optional)</span></label>
+              <textarea id={`flag-details-${report.id}`} rows={3} maxLength={500} placeholder="Tell us more about the issue..." value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/>
+              <span className="cf-flag-counter">{details.length}/500</span>
+            </div>
+            <div className="cf-flag-privacy"><ShieldCheck size={20}/><div><strong>Your privacy is protected</strong><p>Your identity is not shown to the report author.</p></div></div>
+            {flagError && <p className="cf-flag-error" role="alert">{flagError}</p>}
+            <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
+          </form>
+        </ViewportModal>}
       </div></div>
     </div>
   </article>;
