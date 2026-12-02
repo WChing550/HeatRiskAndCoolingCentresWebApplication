@@ -133,7 +133,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
     <section className="panel" role="tabpanel">
       <header className="panelhead"><div><h3>Account details</h3><p>Manage your personal details and profile photo</p></div></header>
 
-      <div className="profile-photo-block">
+      {user.role==='admin'?<div className="fixed-admin-avatar"><img src={avatarSrc} alt="HeatSafe KL administrator"/><div><b>HeatSafe KL administrator</b><span><ShieldCheck size={16}/>Fixed administrator profile image</span></div></div>:<><div className="profile-photo-block">
         <label className="profile-avatar-pick">
           {avatarSrc
             ? <img src={avatarSrc} alt="Profile" className="profile-avatar-img" />
@@ -156,7 +156,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
           )}
         </div>
         {avatarError && <span style={errorStyle}>{avatarError}</span>}
-      </div>
+      </div></>}
 
       <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
         <Field label="Full name">
@@ -358,7 +358,7 @@ export default function Profile({ ctx }) {
   if (!user) return null;
 
   const tabs = isAdmin ? ADMIN_TABS : USER_TABS;
-  const avatarSrc = avatarPreview || (user.avatarUrl ? asset(user.avatarUrl) : '');
+  const avatarSrc = isAdmin ? asset('/api/assets/admin-avatar') : avatarPreview || (user.avatarUrl ? asset(user.avatarUrl) : '');
   const memberSince = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
     : '';
