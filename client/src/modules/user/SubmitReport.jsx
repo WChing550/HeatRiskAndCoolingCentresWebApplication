@@ -467,6 +467,20 @@ export default function SubmitReport({ ctx }) {
   const hasCoords = form.latitude !== '' && form.longitude !== '';
 
   function locateForReport() {
+    // Temporary test location for local development
+    if (import.meta.env.DEV) {
+      setForm(previous => ({
+        ...previous,
+        latitude: '3.2150',
+        longitude: '101.7280',
+        location: 'Jalan Genting Klang, Setapak, Kuala Lumpur',
+        area: 'Setapak'
+      }));
+
+      setAreaMessage('Development mode: Test location selected.');
+      return;
+    }
+    
     if (!navigator.geolocation) { setAreaMessage('Location detection is unavailable. Enter the address and area manually.'); return; }
     setLocating(true);
     setAreaMessage('');

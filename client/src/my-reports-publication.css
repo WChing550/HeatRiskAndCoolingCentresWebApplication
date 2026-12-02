@@ -1,0 +1,13 @@
+.mr-dashboard .mr-summary { grid-template-columns: repeat(5,minmax(0,1fr)); }
+.mr-dashboard .mr-stat { min-width:0; gap:10px; padding:14px; }
+.mr-stat.published svg { color:#38936e; }
+.mr-stat.under_review svg { color:#b88939; }
+.mr-stat.temporarily_hidden svg { color:#c47b38; }
+.mr-stat.removed svg { color:#c66b68; }
+.mr-dashboard .mr-stat svg { flex-shrink:0; }
+.mr-assessment { display:flex; flex-wrap:wrap; gap:8px; font-size:12px; align-items:center; }
+.mr-reviewed { display:inline-flex; align-items:center; gap:5px; }
+.mr-legacy-link { background:none; border:0; color:inherit; text-decoration:underline; padding:0 4px; }
+.mr-dashboard .pill.legacy,.mr-dialog .pill.legacy { background:rgba(120,130,140,.16); color:inherit; }
+@media(max-width:1000px){.mr-dashboard .mr-summary{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:650px){.mr-dashboard .mr-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}

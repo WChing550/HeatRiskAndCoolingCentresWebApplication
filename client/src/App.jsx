@@ -11,8 +11,7 @@ import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPa
 import UserCoolingCentres from './modules/user/CoolingCentres.jsx';
 import Overview from './modules/user/Overview.jsx';
 import HeatRisk from './modules/user/HeatRisk.jsx';
-import SubmitReport from './modules/user/SubmitReport.jsx';
-import MyReports from './modules/user/MyReports.jsx';
+import Community from './modules/user/Community.jsx';
 import ReportReview from './modules/admin/ReportReview.jsx';
 import Analytics from './modules/admin/Analytics.jsx';
 import Profile from './modules/user/Profile.jsx';
@@ -354,14 +353,13 @@ function App() {
       ['centres', 'Cooling centres', MapPin],
       ...(user
         ? [
-          ['myreports', 'My reports', ClipboardList],
-          ['submit', 'Submit report', Plus],
+          ['community', 'Community', Users],
           ['profile', 'My profile', UserRound],
         ]
         : []),
       ['trends', 'Heat trends', Activity],
     ],
-    title = nav.find(x => x[0] === page)?.[1] || (
+    title = (!isAdmin && ['community', 'myreports', 'submit'].includes(page) ? 'Community' : nav.find(x => x[0] === page)?.[1]) || (
       'Cooling Centres'
     );
 
@@ -510,7 +508,9 @@ function App() {
                                     : 'Understand recent heat patterns and reporting activity.')
                                   : page === 'profile'
                                     ? (isAdmin ? 'Manage your account, security and administrator activity.' : 'Manage account details and security.')
-                                    : 'Manage reports and facility details.'}
+                                    : ['community', 'myreports', 'submit'].includes(page)
+                                      ? 'Share and discover heat-related issues around Kuala Lumpur.'
+                                      : 'Manage reports and facility details.'}
               </p>}
             </div>
 
@@ -572,8 +572,7 @@ function App() {
             />
           )}
 
-          {page === 'submit' && user && <SubmitReport ctx={ctx} />}
-          {page === 'myreports' && user && <MyReports ctx={ctx} />}
+          {!isAdmin && user && ['community', 'myreports', 'submit'].includes(page) && <Community ctx={ctx} />}
           {page === 'reports' && isAdmin && <ReportReview ctx={ctx} />}
           {page === 'alerts' && isAdmin && <AlertManagement ctx={ctx} />}
           {page === 'users' && isAdmin && <UserManagement ctx={ctx} />}

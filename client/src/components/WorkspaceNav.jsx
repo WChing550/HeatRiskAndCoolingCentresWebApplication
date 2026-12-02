@@ -57,7 +57,8 @@ export default function WorkspaceNav({
       >
         {nav.map(([id, label, Icon]) => {
           const active =
-            page === id || (id === 'centres' && ['centreform', 'verification'].includes(page));
+            page === id || (id === 'centres' && ['centreform', 'verification'].includes(page)) ||
+            (id === 'community' && ['myreports', 'submit'].includes(page));
           const count =
             id === 'reports'
               ? dash?.reports?.pending
