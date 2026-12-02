@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Camera, User, Heart, Bell, ShieldCheck, LifeBuoy, MapPin, ScrollText } from 'lucide-react';
+import { Camera, User, Heart, ShieldCheck, LifeBuoy, MapPin, ScrollText } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { centrePhotos } from '../../lib/centrePhotos.js';
 import { isPublishedCentre } from '../../lib/centreVisibility.js';
@@ -10,8 +10,8 @@ const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const USER_TABS = [
   ['account', 'Account', User],
+  ['community', 'Community identity', User],
   ['saved', 'Saved places', Heart],
-  ['notifications', 'Notifications', Bell],
   ['help', 'Help & feedback', LifeBuoy],
   ['security', 'Security', ShieldCheck],
 ];
@@ -177,6 +177,29 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
   );
 }
 
+function CommunityIdentityTab({ctx}) {
+  const {user} = ctx;
+  const avatars = ['cat', 'dog', 'rabbit', 'fox', 'bear', 'panda', 'koala', 'tiger', 'deer', 'hamster', 'penguin', 'owl'];
+  const [selected,setSelected] = useState(user.communityAvatar || 'cat');
+  const [busy,setBusy] = useState(false);
+  const [error,setError] = useState('');
+  async function save() {
+    setBusy(true); setError('');
+    try {
+      const result = await api('/account/community-avatar',{method:'PATCH',body:JSON.stringify({communityAvatar:selected})});
+      ctx.U(result.user); ctx.S('Community avatar updated.');
+    } catch(e) {setError(e.message);} finally {setBusy(false);}
+  }
+  return <section className="panel" role="tabpanel">
+    <header className="panelhead"><div><h3>Community identity</h3><p>Manage how you appear on community reports.</p></div></header>
+    <div className="ci-preview"><img src={`/community-avatars/${selected}.svg`} alt="Selected avatar"/><div><small>Community username</small><h3>{user.communityUsername || 'Sign in again to refresh your identity'}</h3><small>System generated · Read-only</small></div></div>
+    <h4>Choose your avatar</h4><div className="ci-grid">{avatars.map(a=><button key={a} type="button" aria-pressed={selected===a} disabled={busy} onClick={()=>setSelected(a)}><img src={`/community-avatars/${a}.svg`} alt=""/><span>{a}</span></button>)}</div>
+    <p className="profile-hint">Only your community username and preset avatar are shown as your identity on community reports. Avoid including personal details in reports or photos.</p>
+    {error && <p role="alert">{error}</p>}
+    <button type="button" className="btn primary" disabled={busy || selected===user.communityAvatar} onClick={save}>{busy?'Saving…':'Save community avatar'}</button>
+  </section>;
+}
+
 /* ---------------- Saved places ---------------- */
 function SavedTab({ ctx, saved }) {
   const { asset, status, Empty, toggleFavourite } = ctx;
@@ -228,45 +251,6 @@ function SavedTab({ ctx, saved }) {
           })}
         </ul>
       )}
-    </section>
-  );
-}
-
-/* ---------------- Notifications ---------------- */
-function NotificationsTab({ ctx }) {
-  const { user, S: setSuccess, E: setError } = ctx;
-  const [saving, setSaving] = useState(false);
-
-  async function setAlertEmails(next) {
-    setSaving(true);
-    try {
-      const result = await api('/account/preferences', { method: 'PATCH', body: JSON.stringify({ alertEmails: next }) });
-      ctx.U(result.user);
-      setSuccess(next ? 'Heat advisory emails turned on.' : 'Heat advisory emails turned off.');
-    } catch (error) {
-      setError(error.message);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="panel" role="tabpanel">
-      <header className="panelhead"><div><h3>Notifications</h3><p>Choose how HeatSafe KL contacts you</p></div></header>
-      <label className="pref-toggle-row">
-        <div>
-          <b>Email me heat advisories</b>
-          <p>Get an email at {user.email} when administrators publish a new heat alert for Kuala Lumpur.</p>
-        </div>
-        <input
-          type="checkbox"
-          role="switch"
-          className="pref-toggle"
-          checked={!!user.alertEmails}
-          disabled={saving}
-          onChange={e => setAlertEmails(e.target.checked)}
-        />
-      </label>
     </section>
   );
 }
@@ -419,8 +403,8 @@ export default function Profile({ ctx }) {
       {tab === 'account' && (
         <AccountTab ctx={ctx} avatarSrc={avatarSrc} avatarFile={avatarFile} setAvatarPreviewFile={setAvatarFile} />
       )}
+      {tab === 'community' && !isAdmin && <CommunityIdentityTab ctx={ctx} />}
       {tab === 'saved' && !isAdmin && <SavedTab ctx={ctx} saved={saved} />}
-      {tab === 'notifications' && !isAdmin && <NotificationsTab ctx={ctx} />}
       {tab === 'help' && !isAdmin && <HelpTab />}
       {tab === 'security' && <PasswordPanel />}
       {tab === 'activity' && isAdmin && (

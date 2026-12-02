@@ -86,6 +86,15 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
     })
   );
 
+  app.patch('/api/account/community-avatar', auth, ar(async (req, res) => {
+    const avatar = req.body.communityAvatar;
+    if (![ 'cat','dog','rabbit','fox','bear','panda','koala','tiger','deer','hamster','penguin','owl' ].includes(avatar)) return res.status(400).json({error:'Choose a preset community avatar.'});
+    const result = await pool.query('UPDATE users SET community_avatar=$1,updated_at=NOW() WHERE id=$2 RETURNING *', [avatar,req.session.user.id]);
+    if (!result.rowCount) return res.status(404).json({error:'Account not found.'});
+    req.session.user = userSafe(result.rows[0]);
+    res.json({user:req.session.user});
+  }));
+
   /* ---------- notification preference ---------- */
   app.patch(
     '/api/account/preferences',
