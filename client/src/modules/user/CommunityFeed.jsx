@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck } from 'lucide-react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
 import { api, asset, dt } from '../../lib/api.js';
@@ -54,16 +54,18 @@ function FeedCard({ report, onConfirmation, onFlag }) {
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
-  return <article className="cf-card">
+  const isHeat = report.category === CATEGORIES[0];
+  const CategoryIcon = isHeat ? Sun : Snowflake;
+  return <article className={`cf-card ${isHeat ? "cf-heat" : "cf-cooling"}`}>
     <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
     <ReportPhoto key={JSON.stringify(report.images)} images={report.images}/>
     <div className="cf-body">
       <div className="cf-labels"><span className="cf-category">{report.area || "Kuala Lumpur"}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div>
-      <h3>{report.category}</h3>
+      <h3 className="cf-category-title"><CategoryIcon size={18}/>{report.category}</h3>
       <p className={`cf-location ${expanded ? "cf-expanded" : ""}`}><MapPin size={16}/><span>{report.location_text}</span></p>
       <p className={`cf-description ${expanded ? "cf-expanded" : ""}`}>{report.description}</p>
       <button type="button" className="cf-details" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded ? "Show less" : "Show full details"}</button>
-      <div className="cf-footer"><div className="cf-assessment">AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
+      <div className="cf-footer"><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
       <div className="cf-confirmation">
         <span>{report.confirmation_count ?? 0} community {(report.confirmation_count ?? 0) === 1 ? "confirmation" : "confirmations"}</span>
         <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
@@ -131,17 +133,21 @@ export default function CommunityFeed() {
   const onFlag = (id,result) => {setReports(old=>result.hidden?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
   return <section className="cf-feed">
-    <header className="cf-header"><div><h2>Community reports</h2><p>Discover heat safety concerns reported around Kuala Lumpur.</p></div><button type="button" className="cf-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Refresh</button></header>
+    <div className="cf-stats" aria-label="Published report summary">
+      {[{label:'Published reports', count:reports.length, Icon:ClipboardList, tone:'total'},{label:'Heat concerns', count:reports.filter(r=>r.category===CATEGORIES[0]).length, Icon:Sun, tone:'heat'},{label:'Cooling issues', count:reports.filter(r=>r.category===CATEGORIES[1]).length, Icon:Snowflake, tone:'cooling'}].map(({label,count,Icon,tone})=><div className={`cf-stat cf-stat-${tone}`} key={tone}><span className="cf-stat-icon"><Icon size={23}/></span><div><strong>{loading || error ? '—' : count}</strong><span>{label}</span></div></div>)}
+    </div>
+    <div className="cf-filter-panel"><header className="cf-header"><div><h2>Explore reports</h2><p>Find local concerns by area or category.</p></div><button type="button" className="cf-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Refresh</button></header>
     <div className="cf-filters">
       <label className="cf-search"><Search size={19}/><input aria-label="Search reports" placeholder="Search reports or locations..." value={search} onChange={update(setSearch)}/></label>
       <SearchableSelect label="Filter by area" value={area} options={AREAS} emptyLabel="All areas" onChange={value => { setArea(value); setPage(1); }}/>
       <select aria-label="Filter by category" value={category} onChange={update(setCategory)}><option value="">All categories</option>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
       <select aria-label="Sort reports" value={sort} onChange={update(setSort)}><option value="latest">Newest first</option><option value="oldest">Oldest first</option><option value="confirmed">Most confirmed</option></select>
     </div>
+    </div>
     {notice && <p role="status" className="cf-note">{notice}</p>}
     <p className="cf-note">AI photo relevance assesses the match to the report category, not whether the incident is genuine.</p>
     {loading ? <div className="empty" role="status">Loading community reports…</div> : error ? <div className="empty" role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div> : <>
-      <p className="cf-count">{filtered.length} {filtered.length === 1 ? 'report' : 'reports'}</p>
+      <p className="cf-count">Showing {filtered.length} of {reports.length} reports</p>
       {visible.length ? <div className="cf-grid">{visible.map(report => <FeedCard key={report.id} report={report} onConfirmation={onConfirmation} onFlag={onFlag}/>)}</div> : <div className="empty"><Users size={32}/><b>{reports.length ? 'No matching reports' : 'No published reports yet'}</b><p>{reports.length ? 'Try changing your search or filters.' : 'Published community reports will appear here.'}</p></div>}
       {totalPages > 1 && <nav className="cf-pagination" aria-label="Report pages"><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></nav>}
     </>}
