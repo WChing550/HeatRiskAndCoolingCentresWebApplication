@@ -2,12 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { LocateFixed, RefreshCw, MapPin } from 'lucide-react';
 import { Line } from 'react-chartjs-2';
 import { api } from '../../lib/api.js';
+import HeatModelEvaluation from '../admin/HeatModelEvaluation.jsx';
 
 const forecastTime = value => new Date(value).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
 const number = value => value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : '—';
 
 function HeatForecast({ isAdmin }) {
-  const [data, setData] = useState(null), [status, setStatus] = useState(null), [error, setError] = useState('');
+  const [data, setData] = useState(null), [error, setError] = useState('');
   const [windowHours, setWindowHours] = useState(72), [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
   useEffect(() => {
     const controller = new AbortController();
@@ -16,7 +17,7 @@ function HeatForecast({ isAdmin }) {
       try {
         const result = await api('/weather/forecast', { signal: controller.signal });
         setData(result); setError('');
-        if (isAdmin) setStatus(await api('/admin/forecast/status', { signal: controller.signal }).catch(() => null));
+
       } catch (e) { if (e.name !== 'AbortError') { setData(null); setError(e.message); } }
     };
     load(); const timer = setInterval(load, 60000);
@@ -50,9 +51,7 @@ function HeatForecast({ isAdmin }) {
         scales: { x: { grid: { display: false }, ticks: { color, maxTicksLimit: 4, maxRotation: 0, callback: (_value, i) => visible[i] ? [new Date(visible[i].target_at).toLocaleDateString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short' }), new Date(visible[i].target_at).toLocaleTimeString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', hour12: true })] : '' }, title: { display: true, text: 'Malaysia time', color } }, y: { grid: { color: grid }, ticks: { color }, title: { display: true, text: '°C', color } } } }} /></div>
       <details className="forecast-hour-details"><summary>View all {visible.length} hourly estimates</summary><div className="forecast-hour-grid">{visible.map(p => <article key={p.horizon_hours}><time dateTime={p.target_at}>{forecastTime(p.target_at)} MYT</time><b>{number(p.feels_like_c)}°C <span className={'pill ' + p.risk_level}>{p.risk_level} Heat Risk</span></b><small>Air {number(p.temperature_c)}°C · Humidity {Math.round(Number(p.humidity))}%</small></article>)}</div></details>
     </> : <p role="status">{error ? isAdmin ? error : 'Forecasts are temporarily unavailable.' : data?.message || 'Loading hourly forecasts…'}</p>}
-    {isAdmin && status && <details className="forecast-evaluation"><summary>Model evaluation and processing</summary>{status.model_ready ? <><p>Compare errors at each lead time before enabling automatic publication. Lower average error does not establish reliable detection of extreme heat.</p><div className="tablewrap"><table><thead><tr><th>Target</th><th>Selected model</th><th>Test heat index MAE</th><th>Persistence</th><th>Daily baseline</th><th>High test samples / recall</th></tr></thead><tbody>{[24, 48, 72].map(h => { const e = status.model?.horizons_evaluation?.[h]; return <tr key={h}><td>+{h} hours</td><td>{e?.selected_model?.replaceAll('_', ' ') || '—'}</td><td>{number(e?.test?.feels_like_mae_c)}°C</td><td>{number(e?.persistence?.feels_like_mae_c)}°C</td><td>{number(e?.seasonal_naive?.feels_like_mae_c)}°C</td><td>{e?.test?.high_reference_samples ?? '—'} / {e?.test?.high_recall == null ? 'Not measurable' : Math.round(e.test.high_recall * 100) + '%'}</td></tr>; })}</tbody></table></div><p>Model: {status.model.version}</p></> : <p>Train the 72-hour forecast model, then run the forecast job.</p>}
-      <p>Last job: {status.jobs[0] ? status.jobs[0].status + ' · ' + forecastTime(status.jobs[0].started_at) + ' MYT' : 'Not run yet'}{status.jobs[0]?.error ? ' · ' + status.jobs[0].error : ''}</p>
-    </details>}
+    {isAdmin && <HeatModelEvaluation/>}
   </section>;
 }
 
@@ -247,6 +246,7 @@ export default function HeatRisk({ ctx }) {
         </div>
       </div>
 
+      <details className="data-credits"><summary>Data sources</summary><p>Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · CC BY 4.0. Place data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>.</p></details>
       <div className="riskrefs">
         <div>
           <b>🟢 Low</b>

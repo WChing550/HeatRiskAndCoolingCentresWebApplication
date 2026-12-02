@@ -20,6 +20,7 @@ from sklearn.linear_model import LinearRegression
 from sklearn.multioutput import MultiOutputRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import precision_recall_fscore_support, r2_score
 
 ROOT = Path(__file__).resolve().parent
 HORIZONS = list(range(1, 73))
@@ -111,7 +112,10 @@ def score(actual, predicted):
     reference_risk, predicted_risk = risk(reference), risk(estimate)
     high, signalled = reference > 40, estimate > 40
     correct = int(np.sum(high & signalled))
-    return {'samples': len(actual), 'feels_like_mae_c': float(np.abs(reference-estimate).mean()),
+    labels = ['Low', 'Moderate', 'High']
+    precision, recall, f1, support = precision_recall_fscore_support(reference_risk, predicted_risk, labels=labels, zero_division=0)
+    total = int(support.sum())
+    result = {'samples': len(actual), 'feels_like_mae_c': float(np.abs(reference-estimate).mean()),
         'feels_like_mse_c2': float(((reference-estimate)**2).mean()),
         'feels_like_rmse_c': float(np.sqrt(((reference-estimate)**2).mean())),
         'temperature_mae_c': float(np.abs(actual[:, 0]-p[:, 0]).mean()),
@@ -121,7 +125,29 @@ def score(actual, predicted):
         'high_precision': correct/int(signalled.sum()) if signalled.sum() else None,
         'high_recall': correct/int(high.sum()) if high.sum() else None,
         'risk_confusion': {a: {b: int(((reference_risk == a)&(predicted_risk == b)).sum())
-                               for b in ['Low', 'Moderate', 'High']} for a in ['Low', 'Moderate', 'High']}}
+                               for b in labels} for a in labels}}
+    result.update(risk_precision_macro=float(precision.mean()), risk_recall_macro=float(recall.mean()),
+        risk_f1_macro=float(f1.mean()), risk_precision_weighted=float(np.average(precision, weights=support)),
+        risk_recall_weighted=float(np.average(recall, weights=support)), risk_f1_weighted=float(np.average(f1, weights=support)),
+        risk_balanced_accuracy=float(recall[support > 0].mean()),
+        feels_like_r2=float(r2_score(reference, estimate)) if len(reference)>1 else None,
+        per_class={label: {'precision':float(precision[i]), 'recall':float(recall[i]), 'f1':float(f1[i]), 'support':int(support[i])} for i,label in enumerate(labels)})
+    return result
+
+
+def candidate_models():
+    return {
+        'linear_regression': make_pipeline(StandardScaler(), LinearRegression()),
+        'random_forest': RandomForestRegressor(n_estimators=80, max_depth=8,
+            min_samples_leaf=12, max_samples=.8, n_jobs=2, random_state=42),
+        'gradient_boosting': MultiOutputRegressor(HistGradientBoostingRegressor(max_iter=80,
+            max_leaf_nodes=12, l2_regularization=2, learning_rate=.06, early_stopping=False, random_state=42))}
+
+
+def candidate_metrics(actual, predictions):
+    return {name: {'overall':score(actual.reshape(-1,3), values.reshape(-1,3)),
+                   'horizons': {str(h):score(actual[:,3*i:3*i+3], values[:,3*i:3*i+3]) for i,h in enumerate(HORIZONS)}}
+            for name,values in predictions.items()}
 
 
 def prepare(frame, minimum_rows=5000):
@@ -143,12 +169,7 @@ def prepare(frame, minimum_rows=5000):
 
 def train_models(frame, dataset_path, out, estimators=None, minimum_rows=5000, reference=None):
     x, y, tr, va, te = prepare(frame, minimum_rows)
-    models = estimators or {
-        'linear_regression': make_pipeline(StandardScaler(), LinearRegression()),
-        'random_forest': RandomForestRegressor(n_estimators=80, max_depth=8,
-            min_samples_leaf=12, max_samples=.8, n_jobs=2, random_state=42),
-        'gradient_boosting': MultiOutputRegressor(HistGradientBoostingRegressor(max_iter=80,
-            max_leaf_nodes=12, l2_regularization=2, learning_rate=.06, early_stopping=False, random_state=42))}
+    models = estimators or candidate_models()
     validation, comparison, predictions = {}, [], []
     for name, estimator in models.items():
         print('Training / validating '+name, file=sys.stderr, flush=True)
@@ -192,6 +213,9 @@ def train_models(frame, dataset_path, out, estimators=None, minimum_rows=5000, r
         'reference': reference or 'Open-Meteo GFS apparent_temperature; archived modelled feels-like weather, not independent station measurements',
         'dataset_sha256': digest, 'dataset_rows': len(frame), 'usable_origins': len(x),
         'feature_columns': list(x.columns), 'validation': validation, 'horizons_evaluation': evaluation,
+        'candidate_evaluation': candidate_metrics(y.loc[te].values, candidate_predictions),
+        'evaluation_method': {'split':'Chronological held-out test with 72-hour embargo', 'labels':['Low','Moderate','High'],
+            'macro_average':'Equal weight over all three risk bands; zero_division=0', 'overall_unit':'Origin/lead-time forecast pairs across 72 horizons'},
         'partitions': {'training': [str(tr.min()), str(tr.max())], 'validation': [str(va.min()), str(va.max())],
             'test': [str(te.min()), str(te.max())], 'purge_hours': 72},
         'production_refit_through': str(x.index.max()+pd.Timedelta(hours=72)),
