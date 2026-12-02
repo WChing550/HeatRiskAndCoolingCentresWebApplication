@@ -133,8 +133,9 @@ export default function CommunityFeed() {
   const onFlag = (id,result) => {setReports(old=>result.hidden?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
   return <section className="cf-feed">
-    <div className="cf-stats" aria-label="Published report summary">
-      {[{label:'Published reports', count:reports.length, Icon:ClipboardList, tone:'total'},{label:'Heat concerns', count:reports.filter(r=>r.category===CATEGORIES[0]).length, Icon:Sun, tone:'heat'},{label:'Cooling issues', count:reports.filter(r=>r.category===CATEGORIES[1]).length, Icon:Snowflake, tone:'cooling'}].map(({label,count,Icon,tone})=><div className={`cf-stat cf-stat-${tone}`} key={tone}><span className="cf-stat-icon"><Icon size={23}/></span><div><strong>{loading || error ? '—' : count}</strong><span>{label}</span></div></div>)}
+    <div className="cf-summary-heading"><strong>Report summary</strong><span>{area || 'All Kuala Lumpur'}{query || category ? ' · Filtered results' : ''}</span></div>
+    <div className="cf-stats" aria-label="Filtered published report summary">
+      {[{label:'Published reports', count:filtered.length, Icon:ClipboardList, tone:'total', value:''},{label:'Heat concerns', count:filtered.filter(r=>r.category===CATEGORIES[0]).length, Icon:Sun, tone:'heat', value:CATEGORIES[0]},{label:'Cooling issues', count:filtered.filter(r=>r.category===CATEGORIES[1]).length, Icon:Snowflake, tone:'cooling', value:CATEGORIES[1]}].map(({label,count,Icon,tone,value})=><button type="button" className={`cf-stat cf-stat-${tone}`} key={tone} aria-pressed={category===value} onClick={()=>{setCategory(value);setPage(1);}} disabled={loading || !!error}><span className="cf-stat-icon"><Icon size={23}/></span><span className="cf-stat-copy"><strong>{loading || error ? '—' : count}</strong><span>{label}</span></span></button>)}
     </div>
     <div className="cf-filter-panel"><header className="cf-header"><div><h2>Explore reports</h2><p>Find local concerns by area or category.</p></div><button type="button" className="cf-refresh" onClick={refresh} disabled={loading}><RefreshCw size={16}/> Refresh</button></header>
     <div className="cf-filters">
