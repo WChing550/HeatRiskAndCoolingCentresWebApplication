@@ -26,6 +26,22 @@ const summaries = [
 ];
 const PAGE_SIZE = 6;
 
+function CardPhotos({ report, asset, onOpen }) {
+  const [index, setIndex] = useState(0);
+  const images = photos(report);
+  const current = Math.min(index, Math.max(0, images.length - 1));
+  return <div className="mr-card-carousel">
+    <button type="button" className="mr-cover" aria-label={`View report ${report.id} details`} onClick={onOpen}>
+      {images.length ? <img loading="lazy" src={asset(images[current])} alt={`Report evidence ${current + 1} of ${images.length}`}/> : <span className="mr-no-photo"><Images size={30}/>No photos</span>}
+    </button>
+    {images.length > 0 && <span className="mr-photo-count" aria-live="polite">{current + 1} / {images.length}</span>}
+    {images.length > 1 && <>
+      <button type="button" className="mr-card-arrow mr-card-prev" aria-label="Previous photo" onClick={() => setIndex((current + images.length - 1) % images.length)}><ChevronLeft size={20}/></button>
+      <button type="button" className="mr-card-arrow mr-card-next" aria-label="Next photo" onClick={() => setIndex((current + 1) % images.length)}><ChevronRight size={20}/></button>
+    </>}
+  </div>;
+}
+
 function Gallery({ report, asset }) {
   const [index, setIndex] = useState(0);
   const images = photos(report);
@@ -62,8 +78,8 @@ export default function MyReports({ ctx }) {
     {reports.some(r => publication(r) === 'unpublished') && <p className="mr-muted">{reports.filter(r => publication(r) === 'unpublished').length} unpublished reports from earlier submissions. <button type="button" className="mr-legacy-link" onClick={() => setStatus('unpublished')}>View unpublished</button></p>}
     <div className="mr-filter-panel"><h3>Your submissions</h3><div className="mr-toolbar"><label className="mr-search"><Search size={18}/><input aria-label="Search reports" placeholder="Search reports or locations…" value={query} onChange={e => setQuery(e.target.value)}/></label><select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}><option value="all">All statuses</option>{Object.entries(labels).map(([k,v]) => <option key={k} value={k}>{v}</option>)}</select><select aria-label="Filter by category" value={kind} onChange={e => setKind(e.target.value)}><option value="all">All categories</option>{kinds.map(k => <option key={k}>{k}</option>)}</select><select aria-label="Sort reports" value={sort} onChange={e => setSort(e.target.value)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option></select></div>
     <div className="mr-results"><span>Showing {filtered.length} of {reports.length} {filtered.length === 1 ? 'report' : 'reports'}</span>{(query || status !== 'all' || kind !== 'all' || sort !== 'newest') && <button type="button" onClick={reset}>Clear filters</button>}</div></div>
-    <div className="mr-grid">{filtered.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(r => { const images = photos(r); return <article className={`mr-card ${category(r) === categories[0] ? 'mr-heat' : category(r) === categories[1] ? 'mr-cooling' : ''}`} key={r.id}>
-      <button type="button" className="mr-cover" aria-label={`View report ${r.id} details`} onClick={() => setSelectedId(String(r.id))}>{images.length ? <img loading="lazy" src={asset(images[0])} alt="Report evidence preview"/> : <span className="mr-no-photo"><Images size={30}/>No photos</span>}<span className="mr-photo-count"><Images size={14}/> {images.length} {images.length === 1 ? 'photo' : 'photos'}</span></button>
+    <div className="mr-grid">{filtered.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(r => { return <article className={`mr-card ${category(r) === categories[0] ? 'mr-heat' : category(r) === categories[1] ? 'mr-cooling' : ''}`} key={r.id}>
+      <CardPhotos report={r} asset={asset} onOpen={() => setSelectedId(String(r.id))}/>
       <div className="mr-card-body"><div className="mr-meta"><ReportStatus report={r}/><small>#{r.id} · {dt(r.created_at)}</small></div><h3 className="mr-category">{category(r) === categories[0] ? <Sun size={17}/> : category(r) === categories[1] ? <Snowflake size={17}/> : null}{category(r)}</h3><Assessment report={r}/><p className="mr-muted">{r.confirmation_count ?? 0} community confirmations</p><p className="mr-description">{r.description}</p><p className="mr-location"><MapPin size={15}/><span>{r.area ? `${r.area} · ` : ''}{r.location_text}</span></p><button type="button" className="mr-detail" onClick={() => setSelectedId(String(r.id))}>View details <ChevronRight size={17}/></button></div>
     </article>; })}</div>
     {!filtered.length && <div className="mr-empty"><div className="mr-empty-icon"><FileText size={36}/></div><h3>{reports.length ? 'No matching reports' : 'No reports yet'}</h3><p>{reports.length ? 'Try changing your search or filters.' : 'Submit a report to help improve heat safety.'}</p>{reports.length > 0 ? <button type="button" className="mr-action" onClick={reset}>Clear filters</button> : <button type="button" className="mr-action" onClick={() => setPage('submit')}><Plus size={17}/> Submit your first report</button>}</div>}

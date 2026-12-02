@@ -45,5 +45,3 @@ ml/image_classification/test_images/
 ml/venue_verification/.venv/
 ml/venue_verification/model/
 
-# User-uploaded images
-server/uploads/

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  LocateFixed,
+  LocateFixed, MapPin, FileText, Camera, ShieldCheck, Send,
   ImagePlus,
   X,
   Mic,
@@ -9,6 +9,7 @@ import {
   LoaderCircle
 } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
+import '../../submit-report.css';
 import { api } from '../../lib/api.js';
 
 const EMPTY_REPORT = {
@@ -138,24 +139,10 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
   return (
     <div>
       <label style={{ display: 'block', marginBottom: 6 }}>{label}</label>
-      <div
-        onDragOver={e => { e.preventDefault(); setDragging(true); }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={onDrop}
-        onClick={() => !disabled && inputRef.current?.click()}
-        style={{
-          border: `2px dashed ${dragging ? '#2563eb' : '#9ca3af'}`,
-          background: dragging ? 'rgba(37,99,235,0.06)' : 'transparent',
-          borderRadius: 12,
-          padding: 20,
-          textAlign: 'center',
-          cursor: 'pointer',
-        }}
-      >
-        <ImagePlus size={22} />
-        <p style={{ margin: '6px 0 0' }}>
-          Drag & drop images here, or click to browse ({files.length}/{max})
-        </p>
+      <div className={`sr-drop ${dragging ? 'is-dragging' : ''}`} onDragOver={e => { e.preventDefault(); if (!disabled) setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}>
+        <button type="button" className="sr-browse" disabled={disabled} onClick={() => inputRef.current?.click()}>
+          <ImagePlus size={32}/><strong>Upload supporting photos</strong><span>Drag and drop or click to browse</span><small>JPG, PNG, WebP · Max 5 MB per photo</small><span className="sr-browse-label">Browse files</span>
+        </button>
         <input
           ref={inputRef}
           type="file"
@@ -169,9 +156,9 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
 
       {uploadError && <small role="alert" style={{ color: '#b45309' }}>{uploadError}</small>}
       {previews.length > 0 && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+        <div className="sr-previews">
           {previews.map((src, i) => (
-            <div key={src} style={{ width: 150, maxWidth: '100%', border: '1px solid #d1d5db', borderRadius: 10, padding: 8, boxSizing: 'border-box' }}>
+            <div key={src} className="sr-preview">
               <div style={{ position: 'relative' }}>
                 <img src={src} alt={`Upload ${i + 1}`} style={{ width: '100%', height: 112, display: 'block', objectFit: 'cover', borderRadius: 8 }} />
                 <button
@@ -468,6 +455,14 @@ export default function SubmitReport({ ctx }) {
   const hasCoords = form.latitude !== '' && form.longitude !== '';
 
   function locateForReport() {
+    // Temporary test location for development outside Kuala Lumpur.
+    // Remove this block before committing the production-ready version.
+    if (import.meta.env.DEV) {
+      setForm(previous => ({ ...previous, latitude: '3.2150', longitude: '101.7280', location: 'Jalan Genting Klang, Setapak, Kuala Lumpur', area: 'Setapak' }));
+      setAreaMessage('Development mode: Test location selected.');
+      return;
+    }
+
     if (!navigator.geolocation) { setAreaMessage('Location detection is unavailable. Enter the address and area manually.'); return; }
     setLocating(true);
     setAreaMessage('');
@@ -617,19 +612,20 @@ export default function SubmitReport({ ctx }) {
   if (!user) return null;
 
   return (
-    <section className="panel">
-      <header className="panelhead">
+    <section className="sr-page">
+      <header className="sr-hero">
         <div>
-          <h3>Submit a community report</h3>
+          <span className="sr-eyebrow">MAKE A DIFFERENCE</span><h2>Submit a community report</h2>
           <p>Provide clear details and at least one supporting photo. Reports must relate to Kuala Lumpur.</p>
-        </div>
+        </div><FileText size={56} aria-hidden="true"/>
       </header>
-      <form className="formgrid" onSubmit={submitReport}>
+      <form className="sr-form" onSubmit={submitReport}>
+        <section className="sr-section sr-location"><div className="sr-section-head"><span><MapPin size={23}/></span><div><h3>01 · Incident location</h3><p>Where did the issue occur?</p></div></div><div className="sr-location-grid">
         <Field label="Location / address *">
           <input required value={form.location} disabled={locating || submitting} onChange={e => { setForm(previous => ({ ...previous, location: e.target.value, latitude: '', longitude: '', area: '' })); setAreaMessage('Select the area for this incident address.'); }} placeholder="Street, landmark or neighbourhood" />
         </Field>
         <div className="locatebtn">
-          <button type="button" className="btn secondary" style={{ marginTop: "24px" }} onClick={locateForReport} disabled={locating || submitting}>
+          <button type="button" className="btn secondary"  onClick={locateForReport} disabled={locating || submitting}>
             <LocateFixed size={15} /> {locating ? 'Locating…' : 'Use my location'}
           </button>
         </div>
@@ -646,6 +642,8 @@ export default function SubmitReport({ ctx }) {
           </div>
         )}
 
+        </div></section>
+        <section className="sr-section sr-details"><div className="sr-section-head"><span><FileText size={23}/></span><div><h3>02 · Incident details</h3><p>Tell us what happened.</p></div></div>
         <div className="span2 report-description">
           <div className="report-description-header">
             <label htmlFor="report-description">Description *</label>
@@ -707,16 +705,7 @@ export default function SubmitReport({ ctx }) {
             </select>
           </Field>
 
-          <div
-            role="status"
-            style={{
-              marginTop: 8,
-              fontSize: 13,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6
-            }}
-          >
+          <div className="sr-ai"><strong><Sparkles size={17}/> AI-assisted category detection</strong><div role="status" className="sr-ai-result">
             {predicting ? (
               <>
                 <LoaderCircle size={15} />
@@ -755,15 +744,15 @@ export default function SubmitReport({ ctx }) {
             )}
           </div>
 
-          <small style={{ color: '#6b7280' }}>
-            You can change the suggested category if necessary.
-          </small>
+          <small>You can change the suggested category if necessary.</small></div>
         </div>
+        </section>
+        <section className="sr-section sr-evidence"><div className="sr-section-head"><span><Camera size={23}/></span><div><h3>03 · Supporting evidence</h3><p>Add photos of the reported issue.</p></div><b className="sr-count">{photos.length} / 5</b></div>
         <div className="span2">
           <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={setPhotos} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
-          <small style={{ display: 'block', marginTop: 8 }}>AI checks photo relevance, not whether the incident is genuine.</small>
+          <div className="sr-ai"><strong><ShieldCheck size={18}/> AI photo screening</strong><small>AI checks photo relevance, not whether the incident is genuine.</small></div>
           {hasUnrelated && (
-            <div role="alert" style={{ marginTop: 12, padding: 16, border: '1px solid #fca5a5', borderRadius: 12, background: 'rgba(239, 68, 68, 0.05)' }}>
+            <div role="alert" className="sr-warning">
               <strong style={{ color: '#b91c1c' }}>Unrelated photo detected</strong>
               <p style={{ fontSize: 13, margin: '8px 0' }}>
                 Remove or replace unrelated photos before publishing. If you believe the AI assessment is incorrect, you may request a manual review.
@@ -787,7 +776,8 @@ export default function SubmitReport({ ctx }) {
           {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos may not match the selected category. You can still submit after checking them.</p>}
         </div>
 
-        <div className="actions span2">
+        </section>
+        <div className="sr-actions">
           <button
             type="button"
             className="btn secondary"
@@ -832,7 +822,7 @@ export default function SubmitReport({ ctx }) {
             >
               {submitting
                 ? 'Publishing…'
-                : 'Publish report ↗'}
+                : <><Send size={16}/> Publish report</>}
             </button>
           )}
         </div>

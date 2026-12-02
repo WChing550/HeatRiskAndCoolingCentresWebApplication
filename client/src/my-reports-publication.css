@@ -26,3 +26,20 @@ html[data-theme="dark"] :is(.mr-dashboard,.mr-dialog){--mr-accent:#8bd4c4;--mr-l
 .mr-dashboard .mr-empty{display:grid;justify-items:center;gap:12px;padding:42px 20px;background:var(--mr-panel);border:1px solid var(--mr-line);border-radius:18px;}.mr-empty-icon{display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--mr-mint);color:var(--mr-accent);}.mr-dashboard .mr-empty h3,.mr-dashboard .mr-empty p{margin:0;}.mr-dashboard .mr-empty p{color:var(--mr-muted);max-width:420px;}.mr-dashboard .mr-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;background:#216d69;color:white;padding:12px 18px;font-weight:600;}.mr-dashboard .mr-action:hover{background:#175a58;}
 .mr-dialog .mr-intro{padding:16px;border-radius:12px;background:var(--mr-mint);color:var(--mr-accent);}.mr-dialog .mr-intro h2{color:inherit;}.mr-dialog .mr-feedback{background:var(--mr-soft);}.mr-dialog .mr-assessment{padding:10px;border-radius:8px;background:var(--mr-soft);}
 @media(max-width:1200px){.mr-dashboard .mr-summary{grid-template-columns:repeat(3,minmax(0,1fr));}}@media(max-width:650px){.mr-dashboard .mr-summary{grid-template-columns:repeat(2,minmax(0,1fr));}.mr-dashboard .mr-stat{padding:12px;gap:8px;}.mr-dashboard .mr-stat .mr-stat-icon{width:32px;height:32px;}.mr-dashboard .mr-hero{padding:22px;}.mr-hero>svg{width:42px;}.mr-filter-panel{padding:12px;}}@media(max-width:360px){.mr-dashboard .mr-summary{grid-template-columns:1fr;}}
+
+/* Independent photo navigation on each report card. */
+.mr-dashboard .mr-card-carousel { position:relative; min-width:0; }
+.mr-dashboard .mr-card-arrow { position:absolute; top:50%; transform:translateY(-50%); display:grid; place-items:center; width:36px; height:36px; padding:0; border:1px solid #dce5e2; border-radius:50%; background:#fff; color:#216d69; box-shadow:0 2px 8px #0002; z-index:1; }
+.mr-dashboard .mr-card-arrow:hover { background:#e5f3ee; }
+.mr-dashboard .mr-card-prev { left:9px; }
+.mr-dashboard .mr-card-next { right:9px; }
+.mr-dashboard .mr-card-carousel .mr-photo-count { pointer-events:none; }
+
+/* Match Community Feed photo controls. */
+.mr-dashboard .mr-card-carousel .mr-cover { max-height:260px; background:var(--mr-soft); }
+.mr-dashboard .mr-heat .mr-card-carousel .mr-cover { background:var(--mr-orange-bg); }
+.mr-dashboard .mr-cooling .mr-card-carousel .mr-cover { background:var(--mr-blue-bg); }
+.mr-dashboard .mr-card-arrow { width:34px; height:34px; border:0; color:#344454; box-shadow:none; }
+.mr-dashboard .mr-card-prev { left:8px; }
+.mr-dashboard .mr-card-next { right:8px; }
+.mr-dashboard .mr-card-carousel .mr-photo-count { bottom:8px; right:8px; background:#263440; border-radius:12px; padding:3px 9px; font-size:12px; }
