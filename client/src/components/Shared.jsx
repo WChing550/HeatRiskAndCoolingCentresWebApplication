@@ -1,3 +1,4 @@
+import {REPORT_LABELS,reportState,reportTone} from '../lib/reportStatus.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Upload, MapPin, FileText, Eye, DoorOpen, Coffee, HelpCircle, Wallet } from 'lucide-react';
@@ -147,8 +148,8 @@ export function ReportTable({ rows, onSelect }) {
               <td>{r.location_text}</td>
               <td>{dt(r.created_at)}</td>
               <td>
-                <span className={'pill ' + r.status}>
-                  {status(r.status)}
+                <span className={'pill ' + reportTone(reportState(r))}>
+                  {REPORT_LABELS[reportState(r)]}
                 </span>
               </td>
               <td>
@@ -177,7 +178,7 @@ export function ReportCard({ r }) {
   return (
     <article className="reportcard">
       <div className="reporttop">
-        <span className={'pill ' + r.status}>{status(r.status)}</span>
+        <span className={'pill ' + reportTone(reportState(r))}>{REPORT_LABELS[reportState(r)]}</span>
         <small>{dt(r.created_at)}</small>
       </div>
 
@@ -322,8 +323,8 @@ export function PasswordPanel() {
   );
 }
 
-/* Viewport dialog shared by admin pages */
-export function ViewportModal({ children, onClose, labelledBy, wide = false }) {
+/* Accessible viewport dialog shared by website pages */
+export function ViewportModal({ children, onClose, labelledBy, wide = false, className = '' }) {
   const dialog = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -384,7 +385,7 @@ export function ViewportModal({ children, onClose, labelledBy, wide = false }) {
     >
       <div
         ref={dialog}
-        className={`modal viewport-modal${wide ? ' wide' : ''}`}
+        className={`modal viewport-modal${wide ? ' wide' : ''}${className ? ' '+className : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
