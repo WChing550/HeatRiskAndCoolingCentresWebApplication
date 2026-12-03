@@ -133,7 +133,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
     <section className="panel" role="tabpanel">
       <header className="panelhead"><div><h3>Account details</h3><p>Manage your personal details and profile photo</p></div></header>
 
-      {user.role==='admin'?<div className="fixed-admin-avatar"><img src={avatarSrc} alt="HeatSafe KL administrator"/><div><b>HeatSafe KL administrator</b><span><ShieldCheck size={16}/>Fixed administrator profile image</span></div></div>:<><div className="profile-photo-block">
+      {user.role==='admin'?<div className="fixed-admin-avatar"><img src={avatarSrc} alt="HeatSafe KL administrator"/><div><b className="admin-profile-title"><ShieldCheck size={20} aria-hidden="true"/>HeatSafe KL Administrator</b></div></div>:<><div className="profile-photo-block">
         <label className="profile-avatar-pick">
           {avatarSrc
             ? <img src={avatarSrc} alt="Profile" className="profile-avatar-img" />
