@@ -1,37 +1,137 @@
 ﻿description,expected_category
-"I discovered a new cooling centre nearby.",Unrelated
-"I found a new cooling centre near my house.",Unrelated
-"There is a new cooling centre in this shopping mall.",Unrelated
-"Where is the nearest cooling centre?",Unrelated
-"The cooling centre is very comfortable.",Unrelated
-"Saya menjumpai pusat penyejukan baharu.",Unrelated
-"我发现了一个新的降温中心。",Unrelated
-"The bus stop has no shelter and is extremely hot.",Unsafe heat conditions
-"The pedestrian walkway has no shade.",Unsafe heat conditions
-"The playground has no shelter for children.",Unsafe heat conditions
-"Laluan pejalan kaki terlalu panas kerana tiada pokok.",Unsafe heat conditions
-"巴士站没有遮阳棚，等车的时候非常热。",Unsafe heat conditions
-"The outdoor seating area becomes extremely hot in the afternoon.",Unsafe heat conditions
-"冷气机坏了，降温中心里面很热。",Cooling centre issue
-"Kipas di pusat penyejukan tidak berfungsi.",Cooling centre issue
-"The cooling centre is closed during operating hours.",Cooling centre issue
-"The cooling centre has insufficient seating.",Cooling centre issue
-"降温中心的饮水机坏了。",Cooling centre issue
-"Pusat penyejukan ini terlalu sesak.",Cooling centre issue
-"A person fainted due to extreme heat.",Unrelated
-"I forgot my password.",Unrelated
-"Someone collapsed because of the hot weather.",Unrelated
-"The weather is hot today.",Unrelated
-"The air conditioner at the cooling centre works perfectly.",Unrelated
-"The bus stop has plenty of shade.",Unrelated
-"Pusat penyejukan ini sangat selesa dan bersih.",Unrelated
-"降温中心的冷气很凉爽，环境也很舒服。",Unrelated
-"I would like to know the opening hours of the cooling centre.",Unrelated
-"The cooling centre provides free drinking water.",Unrelated
-"Saya sedang mencari pusat penyejukan yang berdekatan.",Unrelated
-"There is an air conditioner inside but it doesn't cool the room at all.",Cooling centre issue
+I discovered a new cooling centre nearby.,Unrelated
+I found a new cooling centre near my house.,Unrelated
+There is a new cooling centre in this shopping mall.,Unrelated
+Where is the nearest cooling centre?,Unrelated
+The cooling centre is very comfortable.,Unrelated
+Saya menjumpai pusat penyejukan baharu.,Unrelated
+我发现了一个新的降温中心。,Unrelated
+The bus stop has no shelter and is extremely hot.,Unsafe heat conditions
+The pedestrian walkway has no shade.,Unsafe heat conditions
+The playground has no shelter for children.,Unsafe heat conditions
+Laluan pejalan kaki terlalu panas kerana tiada pokok.,Unsafe heat conditions
+巴士站没有遮阳棚，等车的时候非常热。,Unsafe heat conditions
+The outdoor seating area becomes extremely hot in the afternoon.,Unsafe heat conditions
+冷气机坏了，降温中心里面很热。,Cooling centre issue
+Kipas di pusat penyejukan tidak berfungsi.,Cooling centre issue
+The cooling centre is closed during operating hours.,Cooling centre issue
+The cooling centre has insufficient seating.,Cooling centre issue
+降温中心的饮水机坏了。,Cooling centre issue
+Pusat penyejukan ini terlalu sesak.,Cooling centre issue
+A person fainted due to extreme heat.,Unrelated
+I forgot my password.,Unrelated
+Someone collapsed because of the hot weather.,Unrelated
+The weather is hot today.,Unrelated
+The air conditioner at the cooling centre works perfectly.,Unrelated
+The bus stop has plenty of shade.,Unrelated
+Pusat penyejukan ini sangat selesa dan bersih.,Unrelated
+降温中心的冷气很凉爽，环境也很舒服。,Unrelated
+I would like to know the opening hours of the cooling centre.,Unrelated
+The cooling centre provides free drinking water.,Unrelated
+Saya sedang mencari pusat penyejukan yang berdekatan.,Unrelated
+There is an air conditioner inside but it doesn't cool the room at all.,Cooling centre issue
 "There is a roof at the bus stop, but it is too small to provide enough shade.",Unsafe heat conditions
-"The cooling centre is open but there is nowhere to sit.",Cooling centre issue
-"冷气机有开，但是里面还是很热。",Cooling centre issue
-"Ada bumbung tetapi cahaya matahari masih terkena tempat menunggu bas.",Unsafe heat conditions
+The cooling centre is open but there is nowhere to sit.,Cooling centre issue
+冷气机有开，但是里面还是很热。,Cooling centre issue
+Ada bumbung tetapi cahaya matahari masih terkena tempat menunggu bas.,Unsafe heat conditions
 "The cooling centre used to be crowded, but now there are plenty of seats.",Unrelated
+The metal handrail on the pedestrian bridge was so hot at lunchtime that my son pulled his hand away immediately.,Unsafe heat conditions
+"Our school moved the assembly to the open court this morning. By the end several pupils were sitting down because they felt faint, and there was no covered space for them.",Unsafe heat conditions
+Waiting outside the pharmacy for my prescription was unbearable today. The queue extended beyond the awning and the elderly people had to stand directly in the afternoon sun.,Unsafe heat conditions
+"The trees along the footpath were removed last month. Walking home from the station now feels like walking through an oven, especially around three.",Unsafe heat conditions
+No shade at all near the taxi queue lah.,Unsafe heat conditions
+The playground slide gets too hot to touch even though the park is still open to children.,Unsafe heat conditions
+"I usually walk my dad to his appointment, but today we had to stop twice because the pavement beside the hospital has no shelter and he was getting weak in the heat.",Unsafe heat conditions
+The outdoor workers have a water dispenser but nowhere shaded to take their breaks.,Unsafe heat conditions
+"The covered walkway ends halfway to the station, leaving a long exposed stretch where commuters struggle during the hottest part of the day.",Unsafe heat conditions
+At the weekend market the stalls have fans but the public seating area is directly under the sun; my little girl could not sit there for more than a minute.,Unsafe heat conditions
+"Tempat tunggu van sekolah tak ada bumbung langsung, budak-budak berdiri tengah panas.",Unsafe heat conditions
+Semalam saya bawa ayah ke klinik. Kerusi menunggu di luar semuanya kena cahaya matahari dan ayah mula pening sebelum nombor giliran dipanggil.,Unsafe heat conditions
+"Pokok tepi laluan pejalan kaki dah ditebang, sekarang susah nak berjalan balik waktu tengah hari.",Unsafe heat conditions
+Pekerja kutip sampah berehat tepi jalan tanpa tempat teduh walaupun cuaca terik.,Unsafe heat conditions
+"Bumbung tempat menunggu feri kecil sangat, bila matahari condong semua orang tetap kena panas.",Unsafe heat conditions
+"Dekat padang tu ada pertandingan dari pagi sampai petang. Tempat rehat peserta cuma beberapa kerusi plastik di kawasan terbuka, ramai terpaksa cari teduh sendiri.",Unsafe heat conditions
+Panas sampai tak boleh pegang pemegang besi kat tangga luar.,Unsafe heat conditions
+"Tolong sediakan tempat berteduh dekat barisan masuk pejabat kerajaan, orang tua pun kena tunggu lama di luar.",Unsafe heat conditions
+早上送孩子去学校，校门外排队的地方一点遮挡都没有，孩子等了十几分钟就满脸通红。,Unsafe heat conditions
+天桥的顶棚只盖了一小段，剩下的路下午走过去真的很晒。,Unsafe heat conditions
+公园的金属座椅晒得根本坐不下去。,Unsafe heat conditions
+昨天陪爸爸去办手续，排队的人一直延伸到建筑物外面。外面没有风也没有遮阳的地方，他后来只能先回车里休息。,Unsafe heat conditions
+工地旁边的休息区没有遮阳设施，工人只能坐在太阳底下吃午餐。,Unsafe heat conditions
+公交车站虽然有棚，但是下午的太阳从侧面照进来，整个座位区还是很热。,Unsafe heat conditions
+幼儿园外面接小孩的家长都站在烈日下，希望能加个遮阳棚。,Unsafe heat conditions
+"The walkway got roof but only until the corner, lepas tu kena jalan under direct sun for another ten minutes.",Unsafe heat conditions
+"My nenek almost pengsan waiting outside the bank, queue panjang and no shaded chairs.",Unsafe heat conditions
+今天去 pasar 买菜，排队付款的地方没有遮阳，真的 panas sampai pening。,Unsafe heat conditions
+"Bus stop punya seat so hot cannot sit, even the kids stand beside the road instead.",Unsafe heat conditions
+"I know the council recently repainted the park, but the new benches are all exposed. Petang time nobody can use them because the surface burns your legs.",Unsafe heat conditions
+"The listing says the library has a public cooling room, but the receptionist said it is reserved for staff only.",Cooling centre issue
+"I finally found the entrance after walking around the building twice. The ramp to the cooling room was blocked by stacked furniture, so my wheelchair could not get through.",Cooling centre issue
+The fans are spinning but the room is still stuffy and much warmer than the corridor.,Cooling centre issue
+"The cooling room was open, but the only drinking water tap was out of order and the staff had no alternative.",Cooling centre issue
+The app pin leads to a locked service entrance instead of the public entrance to the cooling facility.,Cooling centre issue
+"I visited the advertised refuge with my aunt. There were signs saying visitors were welcome, but the guard insisted that we had to pay a membership fee to enter.",Cooling centre issue
+The aircon turns on for a few minutes then shuts off again. Nobody at the centre seems to know how to fix it.,Cooling centre issue
+"There is a lift to the cooling space but it has been broken for days, and my grandfather cannot climb the stairs.",Cooling centre issue
+The room is supposed to accommodate visitors but all the seats have been removed for storage.,Cooling centre issue
+The cooling facility closes for lunch although the published schedule says it stays open continuously.,Cooling centre issue
+"Pusat tu buka tapi ruang rehat dipenuhi kotak, langsung tak ada tempat nak duduk.",Cooling centre issue
+"Dalam aplikasi tulis boleh masuk percuma, sampai sana pengawal minta bayaran untuk guna bilik sejuk.",Cooling centre issue
+"Aircond menyala tapi angin yang keluar suam je, dah tunggu lama pun tak sejuk.",Cooling centre issue
+Saya ikut lokasi dalam peta sampai belakang bangunan. Pintu situ dikunci dan tiada papan tanda untuk cari pintu masuk pusat penyejukan.,Cooling centre issue
+"Lif ke ruang penyejukan rosak, mak saya guna kerusi roda jadi tak dapat masuk.",Cooling centre issue
+"Waktu operasi dalam sistem kata buka sampai malam, tapi staf suruh kami keluar pukul empat petang.",Cooling centre issue
+Paip air minum di pusat penyejukan tak berfungsi sejak minggu lepas.,Cooling centre issue
+"Bilik rehat tu ada kipas, tapi tingkap ditutup dan udara dalam bilik terasa lebih panas daripada luar.",Cooling centre issue
+地图标的位置是停车场出口，绕了半天都找不到避暑中心的入口。,Cooling centre issue
+避暑室的空调一直滴水，工作人员把大部分座位围起来不让坐。,Cooling centre issue
+冷气虽然有声音，可是吹出来的风一点都不凉。,Cooling centre issue
+网站写着免费开放，到了才知道要出示会员卡才能进去。,Cooling centre issue
+陪奶奶去避暑，结果电梯坏了，她腿脚不好根本上不了楼。,Cooling centre issue
+里面的饮水机显示故障，问了工作人员也没有其他饮水设施。,Cooling centre issue
+今天中午去休息的时候发现房间被用来堆放活动器材，连一张可以坐的椅子都没有。,Cooling centre issue
+"App say open sampai 6 but the staff chased everyone out before 4, please update the timing.",Cooling centre issue
+"The cooling room aircon got power but macam heater, keluar angin panas only.",Cooling centre issue
+带妈妈去那个 cooling space，guard 说只给员工用，网站却写 public access。,Cooling centre issue
+"Water dispenser dekat centre tu leaking all over the floor, people cannot safely reach it.",Cooling centre issue
+"I followed the pin to the hall but the actual cooling area is in another block, signage pun tak ada and nobody could direct us.",Cooling centre issue
+Does the cooling room have a place to charge my phone while I rest?,Unrelated
+The staff at the cooling centre were really kind to my grandmother today.,Unrelated
+Is there a list of cooling facilities that are accessible by train?,Unrelated
+The air conditioning was repaired yesterday and the room is pleasantly cool again.,Unrelated
+Can I bring a book and spend an hour reading at the cooling centre?,Unrelated
+The centre has plenty of chairs now after the new furniture arrived.,Unrelated
+I am doing a school presentation about how air conditioning works. Can someone explain the basic principle?,Unrelated
+I visited the library cooling space this afternoon and everything was exactly as advertised. I wanted to thank the volunteers who helped us find seats.,Unrelated
+Do cooling centres allow visitors to bring their own drinking bottles?,Unrelated
+I accidentally saved the wrong cooling centre as a favourite and want to remove it from my profile.,Unrelated
+The weather was hot yesterday but I stayed at home and watched a movie.,Unrelated
+I would like to volunteer at a cooling centre during the school holidays. Who should I contact about registration?,Unrelated
+The bus stop has a new shade structure and it made my afternoon commute much more comfortable.,Unrelated
+My office air conditioner remote needs new batteries. Where can I buy them?,Unrelated
+Boleh bawa makanan sendiri masuk pusat penyejukan tak?,Unrelated
+"Terima kasih kepada staf pusat tu, mereka tolong carikan kerusi untuk ibu saya.",Unrelated
+"Aircond yang rosak minggu lepas dah dibaiki, sekarang bilik sejuk macam biasa.",Unrelated
+Saya nak tahu sama ada pusat penyejukan buka pada cuti umum.,Unrelated
+Ada tak senarai pusat yang boleh pergi naik MRT?,Unrelated
+"Saya tersalah tekan butang simpan lokasi, macam mana nak buang daripada senarai kegemaran?",Unrelated
+Hari ni panas tapi saya duduk rumah je sambil tengok drama.,Unrelated
+"Bumbung baru dekat hentian bas memang membantu, sekarang tak perlu berdiri bawah matahari.",Unrelated
+Saya tengah buat tugasan sekolah tentang cuaca panas dan nak cari maklumat untuk pembentangan.,Unrelated
+"Pusat penyejukan tu bersih dan air minum pun cukup, pengalaman kami sangat baik.",Unrelated
+请问避暑中心里面可以给手机充电吗？,Unrelated
+昨天带奶奶去休息，工作人员很热心，还帮她找了靠近门口的座位。,Unrelated
+之前坏掉的空调已经修好了，今天去的时候温度很舒服。,Unrelated
+想知道星期日有没有开放，我打算带家人去看看。,Unrelated
+附近有没有可以搭轻轨直接到达的避暑地点？,Unrelated
+我不小心收藏了两个一样的地点，怎样取消其中一个？,Unrelated
+学校要做关于高温天气的报告，我想找一些参考资料。,Unrelated
+巴士站新装了遮阳棚，现在等车舒服多了。,Unrelated
+今天在家开冷气看电影，没有出门。,Unrelated
+避暑中心的饮水机可以直接装水吗？需要自己带瓶子吗？,Unrelated
+"Centre tu very nice lah, staff even offered my mum a chair near the fan.",Unrelated
+"Aircon last week spoil but now fixed already, just wanted to say thanks.",Unrelated
+Can bring laptop masuk cooling room or not? I want to finish my assignment there.,Unrelated
+今天那个 cooling centre 很舒服，坐了一会儿就回家了。,Unrelated
+"I saved wrong location in app, macam mana nak remove favourite?",Unrelated
+"Bus stop now got new roof, finally can wait without kena sun. Good job council.",Unrelated

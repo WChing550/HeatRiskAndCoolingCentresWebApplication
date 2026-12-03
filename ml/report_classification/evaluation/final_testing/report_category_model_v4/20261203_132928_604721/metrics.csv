@@ -1,0 +1,6 @@
+group,value,raw_accuracy,suggestion_precision,correct_coverage,supported_coverage,unrelated_rejection,suggestions
+overall,all,0.95,0.93359375,0.9958333333333333,0.9958333333333333,0.8583333333333333,256
+language,en,1.0,1.0,1.0,1.0,1.0,60
+language,mixed,1.0,1.0,1.0,1.0,1.0,60
+language,ms,1.0,1.0,1.0,1.0,1.0,60
+language,zh,0.8,0.7763157894736842,0.9833333333333333,0.9833333333333333,0.43333333333333335,76

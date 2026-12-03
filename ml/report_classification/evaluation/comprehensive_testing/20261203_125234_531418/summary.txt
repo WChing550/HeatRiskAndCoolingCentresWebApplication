@@ -1,0 +1,23 @@
+Threshold: 0.2
+Distinct scenarios: 75
+samples: 300
+raw_accuracy: 67.67% (203/300)
+suggestion_precision: 100.00% (69/69)
+supported_coverage: 34.50% (69/200)
+correct_coverage: 34.50% (69/200)
+unrelated_rejection: 100.00% (100/100)
+supported_no_suggestion: 131
+incorrect_suggestions: 0
+
+Raw classification report:
+                        precision    recall  f1-score   support
+
+Unsafe heat conditions       0.95      0.71      0.81       100
+  Cooling centre issue       0.87      0.33      0.48       100
+             Unrelated       0.53      0.99      0.69       100
+
+              accuracy                           0.68       300
+             macro avg       0.78      0.68      0.66       300
+          weighted avg       0.78      0.68      0.66       300
+
+Outcomes: {'No suggestion': 131, 'Correct suggestion': 69, 'Correct rejection': 100}

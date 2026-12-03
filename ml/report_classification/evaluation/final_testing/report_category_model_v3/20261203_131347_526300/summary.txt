@@ -1,0 +1,13 @@
+Model: report_category_model_v3.joblib
+Threshold: 0.07436887899853045
+Scenarios: 9
+{'group': 'overall', 'value': 'all', 'raw_accuracy': 0.7638888888888888, 'suggestion_precision': 0.8064516129032258, 'correct_coverage': 0.5208333333333334, 'supported_coverage': 0.5625, 'unrelated_rejection': 0.8333333333333334, 'suggestions': 31}
+                        precision    recall  f1-score   support
+
+  Cooling centre issue       0.68      0.88      0.76        24
+             Unrelated       0.82      0.75      0.78        24
+Unsafe heat conditions       0.84      0.67      0.74        24
+
+              accuracy                           0.76        72
+             macro avg       0.78      0.76      0.76        72
+          weighted avg       0.78      0.76      0.76        72

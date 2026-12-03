@@ -1,0 +1,137 @@
+﻿id,description,expected_category,predicted_category,decision_score,decision_threshold,auto_suggest,suggested_category,classification_correct,status
+1,I discovered a new cooling centre nearby.,Unrelated,Unrelated,1.862273,0.13671591664280838,False,,True,Correct rejection
+2,I found a new cooling centre near my house.,Unrelated,Unrelated,2.012333,0.13671591664280838,False,,True,Correct rejection
+3,There is a new cooling centre in this shopping mall.,Unrelated,Unrelated,1.614976,0.13671591664280838,False,,True,Correct rejection
+4,Where is the nearest cooling centre?,Unrelated,Cooling centre issue,1.621401,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+5,The cooling centre is very comfortable.,Unrelated,Cooling centre issue,2.250379,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+6,Saya menjumpai pusat penyejukan baharu.,Unrelated,Unrelated,1.817891,0.13671591664280838,False,,True,Correct rejection
+7,我发现了一个新的降温中心。,Unrelated,Unrelated,0.999467,0.13671591664280838,False,,True,Correct rejection
+8,The bus stop has no shelter and is extremely hot.,Unsafe heat conditions,Unsafe heat conditions,1.891164,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+9,The pedestrian walkway has no shade.,Unsafe heat conditions,Unsafe heat conditions,3.332047,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+10,The playground has no shelter for children.,Unsafe heat conditions,Unsafe heat conditions,2.339188,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+11,Laluan pejalan kaki terlalu panas kerana tiada pokok.,Unsafe heat conditions,Unsafe heat conditions,2.336227,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+12,巴士站没有遮阳棚，等车的时候非常热。,Unsafe heat conditions,Unsafe heat conditions,1.361522,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+13,The outdoor seating area becomes extremely hot in the afternoon.,Unsafe heat conditions,Unsafe heat conditions,2.577092,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+14,冷气机坏了，降温中心里面很热。,Cooling centre issue,Unrelated,0.495458,0.13671591664280838,False,,False,Manual selection required
+15,Kipas di pusat penyejukan tidak berfungsi.,Cooling centre issue,Cooling centre issue,3.248762,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+16,The cooling centre is closed during operating hours.,Cooling centre issue,Cooling centre issue,2.578001,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+17,The cooling centre has insufficient seating.,Cooling centre issue,Cooling centre issue,2.343021,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+18,降温中心的饮水机坏了。,Cooling centre issue,Cooling centre issue,0.949857,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+19,Pusat penyejukan ini terlalu sesak.,Cooling centre issue,Cooling centre issue,1.803563,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+20,A person fainted due to extreme heat.,Unrelated,Unrelated,1.758393,0.13671591664280838,False,,True,Correct rejection
+21,I forgot my password.,Unrelated,Unrelated,1.459739,0.13671591664280838,False,,True,Correct rejection
+22,Someone collapsed because of the hot weather.,Unrelated,Unrelated,1.015334,0.13671591664280838,False,,True,Correct rejection
+23,The weather is hot today.,Unrelated,Unrelated,1.292372,0.13671591664280838,False,,True,Correct rejection
+24,The air conditioner at the cooling centre works perfectly.,Unrelated,Unrelated,1.299396,0.13671591664280838,False,,True,Correct rejection
+25,The bus stop has plenty of shade.,Unrelated,Unrelated,0.905978,0.13671591664280838,False,,True,Correct rejection
+26,Pusat penyejukan ini sangat selesa dan bersih.,Unrelated,Unrelated,1.281832,0.13671591664280838,False,,True,Correct rejection
+27,降温中心的冷气很凉爽，环境也很舒服。,Unrelated,Unrelated,0.925917,0.13671591664280838,False,,True,Correct rejection
+28,I would like to know the opening hours of the cooling centre.,Unrelated,Cooling centre issue,1.253744,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+29,The cooling centre provides free drinking water.,Unrelated,Cooling centre issue,1.613425,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+30,Saya sedang mencari pusat penyejukan yang berdekatan.,Unrelated,Cooling centre issue,1.482715,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+31,There is an air conditioner inside but it doesn't cool the room at all.,Cooling centre issue,Unrelated,0.869769,0.13671591664280838,False,,False,Manual selection required
+32,"There is a roof at the bus stop, but it is too small to provide enough shade.",Unsafe heat conditions,Unrelated,0.712904,0.13671591664280838,False,,False,Manual selection required
+33,The cooling centre is open but there is nowhere to sit.,Cooling centre issue,Cooling centre issue,1.819262,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+34,冷气机有开，但是里面还是很热。,Cooling centre issue,Unrelated,0.761835,0.13671591664280838,False,,False,Manual selection required
+35,Ada bumbung tetapi cahaya matahari masih terkena tempat menunggu bas.,Unsafe heat conditions,Unsafe heat conditions,1.329581,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+36,"The cooling centre used to be crowded, but now there are plenty of seats.",Unrelated,Cooling centre issue,1.335781,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+37,The metal handrail on the pedestrian bridge was so hot at lunchtime that my son pulled his hand away immediately.,Unsafe heat conditions,Unsafe heat conditions,1.121814,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+38,"Our school moved the assembly to the open court this morning. By the end several pupils were sitting down because they felt faint, and there was no covered space for them.",Unsafe heat conditions,Unsafe heat conditions,0.27787,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+39,Waiting outside the pharmacy for my prescription was unbearable today. The queue extended beyond the awning and the elderly people had to stand directly in the afternoon sun.,Unsafe heat conditions,Unsafe heat conditions,1.537021,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+40,"The trees along the footpath were removed last month. Walking home from the station now feels like walking through an oven, especially around three.",Unsafe heat conditions,Unsafe heat conditions,0.764709,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+41,No shade at all near the taxi queue lah.,Unsafe heat conditions,Unsafe heat conditions,1.698927,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+42,The playground slide gets too hot to touch even though the park is still open to children.,Unsafe heat conditions,Unsafe heat conditions,0.834696,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+43,"I usually walk my dad to his appointment, but today we had to stop twice because the pavement beside the hospital has no shelter and he was getting weak in the heat.",Unsafe heat conditions,Unsafe heat conditions,1.065428,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+44,The outdoor workers have a water dispenser but nowhere shaded to take their breaks.,Unsafe heat conditions,Unsafe heat conditions,1.166795,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+45,"The covered walkway ends halfway to the station, leaving a long exposed stretch where commuters struggle during the hottest part of the day.",Unsafe heat conditions,Unsafe heat conditions,1.080041,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+46,At the weekend market the stalls have fans but the public seating area is directly under the sun; my little girl could not sit there for more than a minute.,Unsafe heat conditions,Unsafe heat conditions,0.666345,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+47,"Tempat tunggu van sekolah tak ada bumbung langsung, budak-budak berdiri tengah panas.",Unsafe heat conditions,Unsafe heat conditions,1.751275,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+48,Semalam saya bawa ayah ke klinik. Kerusi menunggu di luar semuanya kena cahaya matahari dan ayah mula pening sebelum nombor giliran dipanggil.,Unsafe heat conditions,Unsafe heat conditions,0.903617,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+49,"Pokok tepi laluan pejalan kaki dah ditebang, sekarang susah nak berjalan balik waktu tengah hari.",Unsafe heat conditions,Unsafe heat conditions,1.008689,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+50,Pekerja kutip sampah berehat tepi jalan tanpa tempat teduh walaupun cuaca terik.,Unsafe heat conditions,Unsafe heat conditions,1.83793,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+51,"Bumbung tempat menunggu feri kecil sangat, bila matahari condong semua orang tetap kena panas.",Unsafe heat conditions,Unsafe heat conditions,2.016836,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+52,"Dekat padang tu ada pertandingan dari pagi sampai petang. Tempat rehat peserta cuma beberapa kerusi plastik di kawasan terbuka, ramai terpaksa cari teduh sendiri.",Unsafe heat conditions,Unsafe heat conditions,1.704127,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+53,Panas sampai tak boleh pegang pemegang besi kat tangga luar.,Unsafe heat conditions,Unsafe heat conditions,1.225792,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+54,"Tolong sediakan tempat berteduh dekat barisan masuk pejabat kerajaan, orang tua pun kena tunggu lama di luar.",Unsafe heat conditions,Unsafe heat conditions,1.515195,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+55,早上送孩子去学校，校门外排队的地方一点遮挡都没有，孩子等了十几分钟就满脸通红。,Unsafe heat conditions,Unsafe heat conditions,0.469504,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+56,天桥的顶棚只盖了一小段，剩下的路下午走过去真的很晒。,Unsafe heat conditions,Unrelated,0.382658,0.13671591664280838,False,,False,Manual selection required
+57,公园的金属座椅晒得根本坐不下去。,Unsafe heat conditions,Unrelated,0.413003,0.13671591664280838,False,,False,Manual selection required
+58,昨天陪爸爸去办手续，排队的人一直延伸到建筑物外面。外面没有风也没有遮阳的地方，他后来只能先回车里休息。,Unsafe heat conditions,Unsafe heat conditions,1.159733,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+59,工地旁边的休息区没有遮阳设施，工人只能坐在太阳底下吃午餐。,Unsafe heat conditions,Unsafe heat conditions,1.702859,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+60,公交车站虽然有棚，但是下午的太阳从侧面照进来，整个座位区还是很热。,Unsafe heat conditions,Unrelated,0.521619,0.13671591664280838,False,,False,Manual selection required
+61,幼儿园外面接小孩的家长都站在烈日下，希望能加个遮阳棚。,Unsafe heat conditions,Unsafe heat conditions,0.680777,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+62,"The walkway got roof but only until the corner, lepas tu kena jalan under direct sun for another ten minutes.",Unsafe heat conditions,Unsafe heat conditions,0.898611,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+63,"My nenek almost pengsan waiting outside the bank, queue panjang and no shaded chairs.",Unsafe heat conditions,Unsafe heat conditions,1.522999,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+64,今天去 pasar 买菜，排队付款的地方没有遮阳，真的 panas sampai pening。,Unsafe heat conditions,Unsafe heat conditions,1.691543,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+65,"Bus stop punya seat so hot cannot sit, even the kids stand beside the road instead.",Unsafe heat conditions,Unsafe heat conditions,0.93676,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+66,"I know the council recently repainted the park, but the new benches are all exposed. Petang time nobody can use them because the surface burns your legs.",Unsafe heat conditions,Unsafe heat conditions,0.40822,0.13671591664280838,True,Unsafe heat conditions,True,Correct suggestion
+67,"The listing says the library has a public cooling room, but the receptionist said it is reserved for staff only.",Cooling centre issue,Cooling centre issue,2.364171,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+68,"I finally found the entrance after walking around the building twice. The ramp to the cooling room was blocked by stacked furniture, so my wheelchair could not get through.",Cooling centre issue,Cooling centre issue,0.944582,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+69,The fans are spinning but the room is still stuffy and much warmer than the corridor.,Cooling centre issue,Cooling centre issue,1.228227,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+70,"The cooling room was open, but the only drinking water tap was out of order and the staff had no alternative.",Cooling centre issue,Cooling centre issue,1.508507,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+71,The app pin leads to a locked service entrance instead of the public entrance to the cooling facility.,Cooling centre issue,Cooling centre issue,2.624516,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+72,"I visited the advertised refuge with my aunt. There were signs saying visitors were welcome, but the guard insisted that we had to pay a membership fee to enter.",Cooling centre issue,Cooling centre issue,0.928883,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+73,The aircon turns on for a few minutes then shuts off again. Nobody at the centre seems to know how to fix it.,Cooling centre issue,Unrelated,1.368807,0.13671591664280838,False,,False,Manual selection required
+74,"There is a lift to the cooling space but it has been broken for days, and my grandfather cannot climb the stairs.",Cooling centre issue,Cooling centre issue,1.841436,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+75,The room is supposed to accommodate visitors but all the seats have been removed for storage.,Cooling centre issue,Cooling centre issue,1.116944,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+76,The cooling facility closes for lunch although the published schedule says it stays open continuously.,Cooling centre issue,Cooling centre issue,1.544561,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+77,"Pusat tu buka tapi ruang rehat dipenuhi kotak, langsung tak ada tempat nak duduk.",Cooling centre issue,Cooling centre issue,0.767859,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+78,"Dalam aplikasi tulis boleh masuk percuma, sampai sana pengawal minta bayaran untuk guna bilik sejuk.",Cooling centre issue,Unrelated,1.057959,0.13671591664280838,False,,False,Manual selection required
+79,"Aircond menyala tapi angin yang keluar suam je, dah tunggu lama pun tak sejuk.",Cooling centre issue,Unrelated,0.681794,0.13671591664280838,False,,False,Manual selection required
+80,Saya ikut lokasi dalam peta sampai belakang bangunan. Pintu situ dikunci dan tiada papan tanda untuk cari pintu masuk pusat penyejukan.,Cooling centre issue,Cooling centre issue,1.637717,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+81,"Lif ke ruang penyejukan rosak, mak saya guna kerusi roda jadi tak dapat masuk.",Cooling centre issue,Cooling centre issue,1.995631,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+82,"Waktu operasi dalam sistem kata buka sampai malam, tapi staf suruh kami keluar pukul empat petang.",Cooling centre issue,Cooling centre issue,0.318951,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+83,Paip air minum di pusat penyejukan tak berfungsi sejak minggu lepas.,Cooling centre issue,Cooling centre issue,1.434802,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+84,"Bilik rehat tu ada kipas, tapi tingkap ditutup dan udara dalam bilik terasa lebih panas daripada luar.",Cooling centre issue,Unsafe heat conditions,0.259197,0.13671591664280838,True,Unsafe heat conditions,False,Incorrect suggestion
+85,地图标的位置是停车场出口，绕了半天都找不到避暑中心的入口。,Cooling centre issue,Cooling centre issue,1.044888,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+86,避暑室的空调一直滴水，工作人员把大部分座位围起来不让坐。,Cooling centre issue,Cooling centre issue,0.364592,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+87,冷气虽然有声音，可是吹出来的风一点都不凉。,Cooling centre issue,Unrelated,0.711944,0.13671591664280838,False,,False,Manual selection required
+88,网站写着免费开放，到了才知道要出示会员卡才能进去。,Cooling centre issue,Unrelated,0.737664,0.13671591664280838,False,,False,Manual selection required
+89,陪奶奶去避暑，结果电梯坏了，她腿脚不好根本上不了楼。,Cooling centre issue,Cooling centre issue,0.184597,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+90,里面的饮水机显示故障，问了工作人员也没有其他饮水设施。,Cooling centre issue,Cooling centre issue,0.182197,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+91,今天中午去休息的时候发现房间被用来堆放活动器材，连一张可以坐的椅子都没有。,Cooling centre issue,Unrelated,0.181292,0.13671591664280838,False,,False,Manual selection required
+92,"App say open sampai 6 but the staff chased everyone out before 4, please update the timing.",Cooling centre issue,Cooling centre issue,0.84227,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+93,"The cooling room aircon got power but macam heater, keluar angin panas only.",Cooling centre issue,Cooling centre issue,0.887157,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+94,带妈妈去那个 cooling space，guard 说只给员工用，网站却写 public access。,Cooling centre issue,Cooling centre issue,2.050074,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+95,"Water dispenser dekat centre tu leaking all over the floor, people cannot safely reach it.",Cooling centre issue,Cooling centre issue,0.511189,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+96,"I followed the pin to the hall but the actual cooling area is in another block, signage pun tak ada and nobody could direct us.",Cooling centre issue,Cooling centre issue,0.70144,0.13671591664280838,True,Cooling centre issue,True,Correct suggestion
+97,Does the cooling room have a place to charge my phone while I rest?,Unrelated,Unrelated,1.085851,0.13671591664280838,False,,True,Correct rejection
+98,The staff at the cooling centre were really kind to my grandmother today.,Unrelated,Cooling centre issue,1.290412,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+99,Is there a list of cooling facilities that are accessible by train?,Unrelated,Cooling centre issue,0.9917,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+100,The air conditioning was repaired yesterday and the room is pleasantly cool again.,Unrelated,Unrelated,1.389512,0.13671591664280838,False,,True,Correct rejection
+101,Can I bring a book and spend an hour reading at the cooling centre?,Unrelated,Unrelated,2.018108,0.13671591664280838,False,,True,Correct rejection
+102,The centre has plenty of chairs now after the new furniture arrived.,Unrelated,Unrelated,1.551957,0.13671591664280838,False,,True,Correct rejection
+103,I am doing a school presentation about how air conditioning works. Can someone explain the basic principle?,Unrelated,Unrelated,1.886891,0.13671591664280838,False,,True,Correct rejection
+104,I visited the library cooling space this afternoon and everything was exactly as advertised. I wanted to thank the volunteers who helped us find seats.,Unrelated,Unrelated,0.830654,0.13671591664280838,False,,True,Correct rejection
+105,Do cooling centres allow visitors to bring their own drinking bottles?,Unrelated,Cooling centre issue,1.242101,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+106,I accidentally saved the wrong cooling centre as a favourite and want to remove it from my profile.,Unrelated,Unrelated,2.979728,0.13671591664280838,False,,True,Correct rejection
+107,The weather was hot yesterday but I stayed at home and watched a movie.,Unrelated,Unrelated,2.160038,0.13671591664280838,False,,True,Correct rejection
+108,I would like to volunteer at a cooling centre during the school holidays. Who should I contact about registration?,Unrelated,Unrelated,1.198153,0.13671591664280838,False,,True,Correct rejection
+109,The bus stop has a new shade structure and it made my afternoon commute much more comfortable.,Unrelated,Unrelated,1.650084,0.13671591664280838,False,,True,Correct rejection
+110,My office air conditioner remote needs new batteries. Where can I buy them?,Unrelated,Unrelated,2.419468,0.13671591664280838,False,,True,Correct rejection
+111,Boleh bawa makanan sendiri masuk pusat penyejukan tak?,Unrelated,Cooling centre issue,1.256259,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+112,"Terima kasih kepada staf pusat tu, mereka tolong carikan kerusi untuk ibu saya.",Unrelated,Unrelated,0.513751,0.13671591664280838,False,,True,Correct rejection
+113,"Aircond yang rosak minggu lepas dah dibaiki, sekarang bilik sejuk macam biasa.",Unrelated,Unrelated,0.96036,0.13671591664280838,False,,True,Correct rejection
+114,Saya nak tahu sama ada pusat penyejukan buka pada cuti umum.,Unrelated,Unrelated,1.472318,0.13671591664280838,False,,True,Correct rejection
+115,Ada tak senarai pusat yang boleh pergi naik MRT?,Unrelated,Cooling centre issue,0.73601,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+116,"Saya tersalah tekan butang simpan lokasi, macam mana nak buang daripada senarai kegemaran?",Unrelated,Unrelated,0.925109,0.13671591664280838,False,,True,Correct rejection
+117,Hari ni panas tapi saya duduk rumah je sambil tengok drama.,Unrelated,Unrelated,1.159911,0.13671591664280838,False,,True,Correct rejection
+118,"Bumbung baru dekat hentian bas memang membantu, sekarang tak perlu berdiri bawah matahari.",Unrelated,Unsafe heat conditions,1.814548,0.13671591664280838,True,Unsafe heat conditions,False,Incorrect suggestion
+119,Saya tengah buat tugasan sekolah tentang cuaca panas dan nak cari maklumat untuk pembentangan.,Unrelated,Unrelated,1.88937,0.13671591664280838,False,,True,Correct rejection
+120,"Pusat penyejukan tu bersih dan air minum pun cukup, pengalaman kami sangat baik.",Unrelated,Unrelated,0.933148,0.13671591664280838,False,,True,Correct rejection
+121,请问避暑中心里面可以给手机充电吗？,Unrelated,Cooling centre issue,1.01399,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+122,昨天带奶奶去休息，工作人员很热心，还帮她找了靠近门口的座位。,Unrelated,Unrelated,0.619907,0.13671591664280838,False,,True,Correct rejection
+123,之前坏掉的空调已经修好了，今天去的时候温度很舒服。,Unrelated,Unrelated,0.897586,0.13671591664280838,False,,True,Correct rejection
+124,想知道星期日有没有开放，我打算带家人去看看。,Unrelated,Unrelated,0.914568,0.13671591664280838,False,,True,Correct rejection
+125,附近有没有可以搭轻轨直接到达的避暑地点？,Unrelated,Unrelated,0.332202,0.13671591664280838,False,,True,Correct rejection
+126,我不小心收藏了两个一样的地点，怎样取消其中一个？,Unrelated,Unrelated,0.860314,0.13671591664280838,False,,True,Correct rejection
+127,学校要做关于高温天气的报告，我想找一些参考资料。,Unrelated,Unrelated,1.256767,0.13671591664280838,False,,True,Correct rejection
+128,巴士站新装了遮阳棚，现在等车舒服多了。,Unrelated,Unrelated,0.466636,0.13671591664280838,False,,True,Correct rejection
+129,今天在家开冷气看电影，没有出门。,Unrelated,Unrelated,0.410672,0.13671591664280838,False,,True,Correct rejection
+130,避暑中心的饮水机可以直接装水吗？需要自己带瓶子吗？,Unrelated,Cooling centre issue,0.888064,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+131,"Centre tu very nice lah, staff even offered my mum a chair near the fan.",Unrelated,Unrelated,1.263838,0.13671591664280838,False,,True,Correct rejection
+132,"Aircon last week spoil but now fixed already, just wanted to say thanks.",Unrelated,Unrelated,0.703485,0.13671591664280838,False,,True,Correct rejection
+133,Can bring laptop masuk cooling room or not? I want to finish my assignment there.,Unrelated,Unrelated,1.785995,0.13671591664280838,False,,True,Correct rejection
+134,今天那个 cooling centre 很舒服，坐了一会儿就回家了。,Unrelated,Cooling centre issue,2.990497,0.13671591664280838,True,Cooling centre issue,False,Incorrect suggestion
+135,"I saved wrong location in app, macam mana nak remove favourite?",Unrelated,Unrelated,1.667313,0.13671591664280838,False,,True,Correct rejection
+136,"Bus stop now got new roof, finally can wait without kena sun. Good job council.",Unrelated,Unrelated,0.808112,0.13671591664280838,False,,True,Correct rejection

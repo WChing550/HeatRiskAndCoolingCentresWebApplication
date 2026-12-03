@@ -1,0 +1,69 @@
+﻿id,scenario_id,language,test_type,description,expected_category
+1,SUP001,en,user_supplied,The bus stop along Jalan Ampang has zero shade and the metal seats are burning hot; elderly commuters are standing under direct afternoon sun.,Unsafe heat conditions
+2,SUP002,en,user_supplied,Construction workers near the highway flyover are working through peak afternoon heat without shaded rest areas or drinking water.,Unsafe heat conditions
+3,SUP003,en,user_supplied,"Our low-cost flat's corridor ventilation is completely broken and indoor temperatures feel unbearable, especially for bedridden seniors.",Unsafe heat conditions
+4,SUP004,en,user_supplied,"Outdoor school sports training is still going on at 2 PM despite the extreme heat alert, and the water coolers are empty.",Unsafe heat conditions
+5,SUP001,ms,user_supplied,"Perhentian bas dekat LRT ni langsung tak ada bumbung teduh, cuaca panas terik sangat sampai warga emas hampir pitam tunggu bas.",Unsafe heat conditions
+6,SUP002,ms,user_supplied,Pekerja tapak pembinaan di kawasan perindustrian terpaksa bekerja bawah matahari terik tanpa tempat rehat berbumbung atau bekalan air minuman.,Unsafe heat conditions
+7,SUP003,ms,user_supplied,"Sistem pengudaraan di dewan komuniti rosak teruk, suhu dalam bangunan terlalu bahang dan berbahaya untuk kanak-kanak dan orang tua.",Unsafe heat conditions
+8,SUP005,ms,user_supplied,"Jalan tar di laluan pejalan kaki mula cair dan merekah akibat cuaca panas melampau, sangat bahaya untuk pengguna kerusi roda.",Unsafe heat conditions
+9,SUP001,zh,user_supplied,地铁站外面的巴士站完全没有遮阳棚，下午太阳暴晒，很多老人在烈日下等车快中暑了。,Unsafe heat conditions
+10,SUP002,zh,user_supplied,工地工人在中午最高温时段还在露天作业，现场没有遮阳休息区，也没有提供充足的饮用水。,Unsafe heat conditions
+11,SUP003,zh,user_supplied,顶楼组屋的通风系统坏了好几天，热浪期间室内闷热难耐，家里老人呼吸都很困难。,Unsafe heat conditions
+12,SUP005,zh,user_supplied,公园步道的沥青路面因为高温软化变形，推婴儿车和轮椅经过非常危险。,Unsafe heat conditions
+13,SUP001,mixed,user_supplied,"Bro, the bus stop depan mall tu zero shade langsung, panas gila sampai pakcik tu almost faint waiting for bus.",Unsafe heat conditions
+14,SUP002,mixed,user_supplied,"Construction site sebelah condo ni still suruh workers kerja under hot sun at 2pm, air minum pun takde, very dangerous lah.",Unsafe heat conditions
+15,SUP004,mixed,user_supplied,学校草场这么热还在搞户外运动会，water dispenser 也没水了，很多学生头晕。,Unsafe heat conditions
+16,SUP003,mixed,user_supplied,"Flat tingkat atas ni ventilation rosak, dalam rumah panas macam oven, kesian elderly residents.",Unsafe heat conditions
+17,SUP006,en,user_supplied,The downtown community hall cooling center is completely full and turning families and senior citizens away at the door.,Cooling centre issue
+18,SUP007,en,user_supplied,"Went to the public library listed as a cooling shelter, but the air conditioning is broken and only blowing warm air.",Cooling centre issue
+19,SUP008,en,user_supplied,"The municipal sports complex is listed as open until 9 PM on the website, but the gates are locked when we arrived at 6 PM.",Cooling centre issue
+20,SUP009,en,user_supplied,The cooling center at the district hall has run out of bottled water and there aren't enough chairs for elderly visitors.,Cooling centre issue
+21,SUP010,en,user_supplied,The nearest cooling shelter has no wheelchair ramp at the entrance and no free shuttle bus from the residential area.,Cooling centre issue
+22,SUP006,ms,user_supplied,Pusat penyejukan di dewan orang ramai sudah penuh sesak dan terpaksa menolak kemasukan warga emas yang datang berteduh.,Cooling centre issue
+23,SUP007,ms,user_supplied,"Penyaman udara di perpustakaan awam yang disenaraikan sebagai pusat perlindungan haba rosak, dalam dewan masih panas dan berbahang.",Cooling centre issue
+24,SUP008,ms,user_supplied,"Dalam laman web tulis pusat penyejukan buka sampai malam, tapi bila sampai pukul 6 petang pintu pagar sudah berkunci.",Cooling centre issue
+25,SUP009,ms,user_supplied,"Bekalan air minuman di pusat bantuan haba daerah sudah habis, kerusi untuk warga emas berehat pun tidak mencukupi.",Cooling centre issue
+26,SUP010,ms,user_supplied,Pusat penyejukan terdekat terletak jauh dan tiada laluan kerusi roda untuk golongan OKU masuk ke dalam.,Cooling centre issue
+27,SUP006,zh,user_supplied,市中心社区礼堂的避暑中心已经完全满员，工作人员在门口劝退了很多带着小孩和老人的家庭。,Cooling centre issue
+28,SUP007,zh,user_supplied,官方名单上的公共图书馆避暑点冷气坏了，风扇吹出来的全是热风，里面跟外面一样热。,Cooling centre issue
+29,SUP008,zh,user_supplied,网站写着体育馆避暑中心开放到晚上9点，结果我们傍晚6点到的时候大门已经上锁了。,Cooling centre issue
+30,SUP009,zh,user_supplied,区礼堂的避暑站瓶装水已经派完了，椅子也不够，很多老人只能站在角落。,Cooling centre issue
+31,SUP010,zh,user_supplied,最近的避暑中心门口只有楼梯没有无障碍坡道，坐轮椅的老人根本进不去。,Cooling centre issue
+32,SUP006,mixed,user_supplied,"Dewan komuniti cooling center dah full house, staff suruh people balik padahal luar panas gila.",Cooling centre issue
+33,SUP007,mixed,user_supplied,图书馆说是 cooling shelter，结果 aircond rosak 吹热风，inside hotter than outside!,Cooling centre issue
+34,SUP008,mixed,user_supplied,"Website cakap cooling center buka sampai 9pm, tapi 6pm sampai gate dah lock, no staff around at all.",Cooling centre issue
+35,SUP009,mixed,user_supplied,"Cooling center dekat hall tu air mineral habis, kerusi pun tak cukup for elderly people to sit.",Cooling centre issue
+36,SUP010,mixed,user_supplied,"Nearest cooling shelter jauh gila, OKU wheelchair ramp pun takde, macam mana orang tua nak naik?",Cooling centre issue
+37,SUP007,mixed,short_noisy,"AC rosak at library cooling center, super panas inside",Cooling centre issue
+38,SUP009,zh,short_noisy,避暑中心没水了，老人家都没地方坐,Cooling centre issue
+39,SUP001,ms,short_noisy,"Perhentian bas takde bumbung, panas terik sangat!!",Unsafe heat conditions
+40,SUP008,mixed,short_noisy,"Cooling shelter tutup awal lah, where to go now?",Cooling centre issue
+41,SUP002,mixed,short_noisy,工地大热天还在赶工，no water no shade,Unsafe heat conditions
+42,SUP001,mixed,short_noisy,"Elderly dizzy dekat LRT station, terlalu panas",Unsafe heat conditions
+43,SUP006,mixed,short_noisy,"Dewan cooling center penuh, kena halau balik",Cooling centre issue
+44,SUP007,mixed,short_noisy,冷气坏了还写什么 cooling center，热死人,Cooling centre issue
+45,SUP011,en,hard_unrelated,"The cooling centre was comfortable and open as advertised, but I left my wallet on a chair and want to contact lost property.",Unrelated
+46,SUP012,en,hard_unrelated,I bought a sun umbrella during the heatwave and the seller sent the wrong colour. Can I exchange it?,Unrelated
+47,SUP013,en,hard_unrelated,The library air conditioning works fine. I am reporting a duplicate charge for printing my assignment.,Unrelated
+48,SUP014,en,hard_unrelated,"The bus stop has a shaded waiting area, but my travel card was charged twice this morning.",Unrelated
+49,SUP015,en,hard_unrelated,"Our office is comfortably cool, but the payroll portal keeps rejecting my password.",Unrelated
+50,SUP016,en,hard_unrelated,I need a recipe for a cold drink to serve at a birthday party this weekend.,Unrelated
+51,SUP011,ms,hard_unrelated,"Pusat penyejukan dibuka seperti biasa, tetapi saya tertinggal telefon di sana dan ingin mencari barang hilang.",Unrelated
+52,SUP012,ms,hard_unrelated,"Saya beli kipas semasa cuaca panas, tetapi kedai tersalah hantar warna dan saya mahu tukar barang.",Unrelated
+53,SUP013,ms,hard_unrelated,"Penyaman udara perpustakaan berfungsi baik, cuma mesin cetak mengenakan bayaran dua kali.",Unrelated
+54,SUP014,ms,hard_unrelated,"Perhentian bas ada tempat teduh, tetapi kad perjalanan saya ditolak tambang dua kali.",Unrelated
+55,SUP015,ms,hard_unrelated,"Pejabat kami sejuk dan selesa, cuma saya tidak dapat log masuk ke sistem gaji.",Unrelated
+56,SUP016,ms,hard_unrelated,Saya mahu resipi minuman sejuk untuk majlis hari jadi hujung minggu ini.,Unrelated
+57,SUP011,zh,hard_unrelated,避暑中心正常开放，里面也很凉快，只是我把钱包忘在椅子上了，想联系失物招领处。,Unrelated
+58,SUP012,zh,hard_unrelated,天气热的时候买了一把遮阳伞，商家发错颜色，我想申请换货。,Unrelated
+59,SUP013,zh,hard_unrelated,图书馆冷气正常，我的问题是打印作业时被重复扣费。,Unrelated
+60,SUP014,zh,hard_unrelated,巴士站有遮阳棚，不过今天交通卡被扣了两次车费。,Unrelated
+61,SUP015,zh,hard_unrelated,办公室温度很舒服，但是工资系统一直提示密码错误。,Unrelated
+62,SUP016,zh,hard_unrelated,周末生日聚会想准备一些冰饮料，有没有简单的食谱？,Unrelated
+63,SUP011,mixed,hard_unrelated,"Cooling center buka macam biasa, I left my wallet dekat kerusi, ada lost and found tak?",Unrelated
+64,SUP012,mixed,hard_unrelated,"Panas gila so I ordered umbrella online, tapi seller hantar wrong colour, nak exchange.",Unrelated
+65,SUP013,mixed,hard_unrelated,图书馆 aircond 没问题，printing fee 被扣了两次。,Unrelated
+66,SUP014,mixed,hard_unrelated,"Bus stop ada shade lah, cuma Touch n Go kena charge twice today.",Unrelated
+67,SUP015,mixed,hard_unrelated,"Office aircond okay, tapi payroll login cannot masuk since yesterday.",Unrelated
+68,SUP016,mixed,hard_unrelated,周末 birthday party 想做 cold drinks，有什么 recipe 推荐？,Unrelated

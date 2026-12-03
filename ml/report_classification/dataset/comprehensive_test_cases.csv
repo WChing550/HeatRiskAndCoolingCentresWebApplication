@@ -1,0 +1,301 @@
+﻿id,scenario_id,language,test_type,description,expected_category
+1,C001,en,long,I wanted to share what happened during my visit yesterday afternoon. The zebra crossing outside the clinic has no shade and patients wait in direct sunlight. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+2,C001,ms,straightforward,Lintasan zebra di luar klinik tiada teduhan dan pesakit menunggu di bawah matahari.,Unsafe heat conditions
+3,C001,zh-CN,straightforward,诊所外的斑马线没有遮阴，病人只能在太阳下等待。,Unsafe heat conditions
+4,C001,mixed,mixed_language,Lintasan zebra di luar klinik tiada teduhan dan pesakit menunggu di bawah matahari. The zebra crossing outside the clinic has no shade and patients wait in direct sunlight.,Unsafe heat conditions
+5,C002,en,typos,Children at teh school pickup point stand on scorchin asphalt every afternoon.,Unsafe heat conditions
+6,C002,ms,straightforward,Murid menunggu ibu bapa di atas tar yang panas setiap petang.,Unsafe heat conditions
+7,C002,zh-CN,straightforward,学校接送区的孩子每天下午站在滚烫的柏油路上。,Unsafe heat conditions
+8,C002,mixed,mixed_language,Murid menunggu ibu bapa di atas tar yang panas setiap petang. Children at the school pickup point stand on scorching asphalt every afternoon.,Unsafe heat conditions
+9,C003,en,contextual,"The nearby indoor facilities were working normally. The outdoor ticket queue stretches beyond the canopy and people are overheating. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+10,C003,ms,straightforward,Barisan tiket luar melebihi kawasan berbumbung dan orang ramai kepanasan.,Unsafe heat conditions
+11,C003,zh-CN,straightforward,户外售票队伍超出遮棚，排队的人热得难受。,Unsafe heat conditions
+12,C003,mixed,mixed_language,Barisan tiket luar melebihi kawasan berbumbung dan orang ramai kepanasan. The outdoor ticket queue stretches beyond the canopy and people are overheating.,Unsafe heat conditions
+13,C004,en,long,I wanted to share what happened during my visit yesterday afternoon. The pedestrian bridge has a transparent roof that traps heat instead of providing relief. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+14,C004,ms,straightforward,Bumbung lutsinar jejantas memerangkap haba.,Unsafe heat conditions
+15,C004,zh-CN,straightforward,天桥的透明屋顶反而积聚热气。,Unsafe heat conditions
+16,C004,mixed,mixed_language,Bumbung lutsinar jejantas memerangkap haba. The pedestrian bridge has a transparent roof that traps heat instead of providing relief.,Unsafe heat conditions
+17,C005,en,typos,Teh playground slide becomes too hot to touch by midday.,Unsafe heat conditions
+18,C005,ms,straightforward,Gelongsor taman permainan terlalu panas untuk disentuh pada tengah hari.,Unsafe heat conditions
+19,C005,zh-CN,straightforward,游乐场滑梯中午烫得不能碰。,Unsafe heat conditions
+20,C005,mixed,mixed_language,Gelongsor taman permainan terlalu panas untuk disentuh pada tengah hari. The playground slide becomes too hot to touch by midday.,Unsafe heat conditions
+21,C006,en,contextual,"The nearby indoor facilities were working normally. Workers unloading goods beside the market have no sheltered rest area. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+22,C006,ms,straightforward,Pekerja memunggah barang di pasar tanpa tempat rehat berbumbung.,Unsafe heat conditions
+23,C006,zh-CN,straightforward,市场卸货工人没有遮阴的休息区。,Unsafe heat conditions
+24,C006,mixed,mixed_language,Pekerja memunggah barang di pasar tanpa tempat rehat berbumbung. Workers unloading goods beside the market have no sheltered rest area.,Unsafe heat conditions
+25,C007,en,long,I wanted to share what happened during my visit yesterday afternoon. The outdoor exercise equipment is exposed to intense afternoon sun. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+26,C007,ms,straightforward,Alat senaman luar terdedah kepada matahari petang.,Unsafe heat conditions
+27,C007,zh-CN,straightforward,户外健身器材暴露在下午的烈日下。,Unsafe heat conditions
+28,C007,mixed,mixed_language,Alat senaman luar terdedah kepada matahari petang. The outdoor exercise equipment is exposed to intense afternoon sun.,Unsafe heat conditions
+29,C008,en,typos,Teh temporary bus interchange has benches but no roof over them.,Unsafe heat conditions
+30,C008,ms,straightforward,Terminal bas sementara ada bangku tetapi tiada bumbung.,Unsafe heat conditions
+31,C008,zh-CN,straightforward,临时巴士站有长椅却没有屋顶。,Unsafe heat conditions
+32,C008,mixed,mixed_language,Terminal bas sementara ada bangku tetapi tiada bumbung. The temporary bus interchange has benches but no roof over them.,Unsafe heat conditions
+33,C009,en,contextual,"The nearby indoor facilities were working normally. The public square has recently lost its mature trees and now feels unbearably hot. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+34,C009,ms,straightforward,Pokok di dataran awam ditebang dan kawasan itu kini terlalu panas.,Unsafe heat conditions
+35,C009,zh-CN,straightforward,公共广场的大树被移走后变得非常炎热。,Unsafe heat conditions
+36,C009,mixed,mixed_language,Pokok di dataran awam ditebang dan kawasan itu kini terlalu panas. The public square has recently lost its mature trees and now feels unbearably hot.,Unsafe heat conditions
+37,C010,en,long,I wanted to share what happened during my visit yesterday afternoon. The covered walkway ends halfway to the station leaving commuters exposed. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+38,C010,ms,straightforward,Laluan berbumbung tamat separuh jalan ke stesen.,Unsafe heat conditions
+39,C010,zh-CN,straightforward,通往车站的有盖走道只建到一半。,Unsafe heat conditions
+40,C010,mixed,mixed_language,Laluan berbumbung tamat separuh jalan ke stesen. The covered walkway ends halfway to the station leaving commuters exposed.,Unsafe heat conditions
+41,C011,en,typos,Teh metal handrail along teh public stairs burns when touched in teh afternoon.,Unsafe heat conditions
+42,C011,ms,straightforward,Susur tangan logam tangga awam terlalu panas disentuh.,Unsafe heat conditions
+43,C011,zh-CN,straightforward,公共楼梯的金属扶手下午烫手。,Unsafe heat conditions
+44,C011,mixed,mixed_language,Susur tangan logam tangga awam terlalu panas disentuh. The metal handrail along the public stairs burns when touched in the afternoon.,Unsafe heat conditions
+45,C012,en,contextual,"The nearby indoor facilities were working normally. The open-air food court has no fans and the roof radiates heat onto diners. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+46,C012,ms,straightforward,Medan selera terbuka tiada kipas dan bumbung memancarkan haba.,Unsafe heat conditions
+47,C012,zh-CN,straightforward,露天美食中心没有风扇，屋顶不断散热。,Unsafe heat conditions
+48,C012,mixed,mixed_language,Medan selera terbuka tiada kipas dan bumbung memancarkan haba. The open-air food court has no fans and the roof radiates heat onto diners.,Unsafe heat conditions
+49,C013,en,long,I wanted to share what happened during my visit yesterday afternoon. The roadworks diversion forces pedestrians to walk along an unshaded road. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+50,C013,ms,straightforward,Lencongan kerja jalan memaksa pejalan kaki melalui jalan tanpa teduhan.,Unsafe heat conditions
+51,C013,zh-CN,straightforward,道路施工改道迫使行人走没有遮阴的路。,Unsafe heat conditions
+52,C013,mixed,mixed_language,Lencongan kerja jalan memaksa pejalan kaki melalui jalan tanpa teduhan. The roadworks diversion forces pedestrians to walk along an unshaded road.,Unsafe heat conditions
+53,C014,en,typos,Teh outdoor school assembly area offers no protection from midday sunlight.,Unsafe heat conditions
+54,C014,ms,straightforward,Tapak perhimpunan sekolah tidak terlindung daripada matahari tengah hari.,Unsafe heat conditions
+55,C014,zh-CN,straightforward,学校户外集会场地中午没有遮阳设施。,Unsafe heat conditions
+56,C014,mixed,mixed_language,Tapak perhimpunan sekolah tidak terlindung daripada matahari tengah hari. The outdoor school assembly area offers no protection from midday sunlight.,Unsafe heat conditions
+57,C015,en,contextual,"The nearby indoor facilities were working normally. The public basketball court has no shaded seating for players between games. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+58,C015,ms,straightforward,Gelanggang bola keranjang awam tiada tempat duduk teduh.,Unsafe heat conditions
+59,C015,zh-CN,straightforward,公共篮球场没有供球员休息的阴凉座位。,Unsafe heat conditions
+60,C015,mixed,mixed_language,Gelanggang bola keranjang awam tiada tempat duduk teduh. The public basketball court has no shaded seating for players between games.,Unsafe heat conditions
+61,C016,en,long,I wanted to share what happened during my visit yesterday afternoon. The taxi queue outside the hospital is exposed to the sun for long periods. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+62,C016,ms,straightforward,Barisan teksi di luar hospital terdedah kepada matahari terlalu lama.,Unsafe heat conditions
+63,C016,zh-CN,straightforward,医院外等出租车的人长时间暴晒。,Unsafe heat conditions
+64,C016,mixed,mixed_language,Barisan teksi di luar hospital terdedah kepada matahari terlalu lama. The taxi queue outside the hospital is exposed to the sun for long periods.,Unsafe heat conditions
+65,C017,en,typos,Teh park drinkin fountain is broken and runners cannot refill water outdoors.,Unsafe heat conditions
+66,C017,ms,straightforward,Pancuran air minum taman rosak dan pelari tidak boleh mengisi botol.,Unsafe heat conditions
+67,C017,zh-CN,straightforward,公园饮水设施坏了，跑步的人无法补水。,Unsafe heat conditions
+68,C017,mixed,mixed_language,Pancuran air minum taman rosak dan pelari tidak boleh mengisi botol. The park drinking fountain is broken and runners cannot refill water outdoors.,Unsafe heat conditions
+69,C018,en,contextual,"The nearby indoor facilities were working normally. The outdoor market stalls have narrow awnings that leave customers in direct sun. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+70,C018,ms,straightforward,Awning gerai pasar terlalu sempit untuk melindungi pelanggan daripada matahari.,Unsafe heat conditions
+71,C018,zh-CN,straightforward,市场摊位的遮棚太窄，顾客只能晒太阳。,Unsafe heat conditions
+72,C018,mixed,mixed_language,Awning gerai pasar terlalu sempit untuk melindungi pelanggan daripada matahari. The outdoor market stalls have narrow awnings that leave customers in direct sun.,Unsafe heat conditions
+73,C019,en,long,I wanted to share what happened during my visit yesterday afternoon. The public ramp beside the station is enclosed by hot glass panels with little ventilation. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+74,C019,ms,straightforward,Laluan tanjakan stesen dikelilingi kaca panas dan kurang pengudaraan.,Unsafe heat conditions
+75,C019,zh-CN,straightforward,车站坡道被发热的玻璃包围，通风很差。,Unsafe heat conditions
+76,C019,mixed,mixed_language,Laluan tanjakan stesen dikelilingi kaca panas dan kurang pengudaraan. The public ramp beside the station is enclosed by hot glass panels with little ventilation.,Unsafe heat conditions
+77,C020,en,typos,Teh construction site pedestrian corridor is covered in dark metal that radiates heat.,Unsafe heat conditions
+78,C020,ms,straightforward,Koridor pejalan kaki tapak binaan menggunakan logam gelap yang memancarkan haba.,Unsafe heat conditions
+79,C020,zh-CN,straightforward,工地旁行人通道的深色金属板不断散热。,Unsafe heat conditions
+80,C020,mixed,mixed_language,Koridor pejalan kaki tapak binaan menggunakan logam gelap yang memancarkan haba. The construction site pedestrian corridor is covered in dark metal that radiates heat.,Unsafe heat conditions
+81,C021,en,contextual,"The nearby indoor facilities were working normally. The outdoor prayer gathering area has no shelter for elderly visitors. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+82,C021,ms,straightforward,Kawasan ibadah luar tiada teduhan untuk warga emas.,Unsafe heat conditions
+83,C021,zh-CN,straightforward,户外祈祷区没有供老人遮阳的地方。,Unsafe heat conditions
+84,C021,mixed,mixed_language,Kawasan ibadah luar tiada teduhan untuk warga emas. The outdoor prayer gathering area has no shelter for elderly visitors.,Unsafe heat conditions
+85,C022,en,long,I wanted to share what happened during my visit yesterday afternoon. The open parking payment kiosk has a long queue with no shade. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+86,C022,ms,straightforward,Barisan mesin bayaran parkir terbuka tiada teduhan.,Unsafe heat conditions
+87,C022,zh-CN,straightforward,露天停车缴费机前排长队却没有遮阴。,Unsafe heat conditions
+88,C022,mixed,mixed_language,Barisan mesin bayaran parkir terbuka tiada teduhan. The open parking payment kiosk has a long queue with no shade.,Unsafe heat conditions
+89,C023,en,typos,Teh pedestrian island is surrounded by traffic and has nowhere cool to wait.,Unsafe heat conditions
+90,C023,ms,straightforward,Pulau lintasan jalan tiada tempat sejuk untuk menunggu.,Unsafe heat conditions
+91,C023,zh-CN,straightforward,道路中央安全岛没有阴凉处供行人等待。,Unsafe heat conditions
+92,C023,mixed,mixed_language,Pulau lintasan jalan tiada tempat sejuk untuk menunggu. The pedestrian island is surrounded by traffic and has nowhere cool to wait.,Unsafe heat conditions
+93,C024,en,contextual,"The nearby indoor facilities were working normally. The public waterfront path has no trees or sheltered benches. My concern is the outdoor conditions, not the indoor facilities.",Unsafe heat conditions
+94,C024,ms,straightforward,Laluan tepi air awam tiada pokok atau bangku berbumbung.,Unsafe heat conditions
+95,C024,zh-CN,straightforward,公共滨水步道没有树木或有盖座椅。,Unsafe heat conditions
+96,C024,mixed,mixed_language,Laluan tepi air awam tiada pokok atau bangku berbumbung. The public waterfront path has no trees or sheltered benches.,Unsafe heat conditions
+97,C025,en,long,I wanted to share what happened during my visit yesterday afternoon. The outdoor event entrance has barriers that keep visitors waiting in the sun. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unsafe heat conditions
+98,C025,ms,straightforward,Pagar di pintu masuk acara luar menyebabkan pengunjung menunggu di bawah matahari.,Unsafe heat conditions
+99,C025,zh-CN,straightforward,户外活动入口的围栏让访客只能在太阳下排队。,Unsafe heat conditions
+100,C025,mixed,mixed_language,Pagar di pintu masuk acara luar menyebabkan pengunjung menunggu di bawah matahari. The outdoor event entrance has barriers that keep visitors waiting in the sun.,Unsafe heat conditions
+101,C026,en,typos,Teh recommended library is closed for renovations despite bein listed as available.,Cooling centre issue
+102,C026,ms,straightforward,Perpustakaan yang disyorkan ditutup untuk ubah suai walaupun disenaraikan tersedia.,Cooling centre issue
+103,C026,zh-CN,straightforward,推荐的图书馆正在装修关闭，但系统仍显示可用。,Cooling centre issue
+104,C026,mixed,mixed_language,Perpustakaan yang disyorkan ditutup untuk ubah suai walaupun disenaraikan tersedia. The recommended library is closed for renovations despite being listed as available.,Cooling centre issue
+105,C027,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The listed community hall requires a membership card before visitors can enter. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+106,C027,ms,straightforward,Dewan komuniti dalam senarai memerlukan kad ahli untuk masuk.,Cooling centre issue
+107,C027,zh-CN,straightforward,系统列出的社区礼堂要求会员卡才能进入。,Cooling centre issue
+108,C027,mixed,mixed_language,Dewan komuniti dalam senarai memerlukan kad ahli untuk masuk. The listed community hall requires a membership card before visitors can enter.,Cooling centre issue
+109,C028,en,long,I wanted to share what happened during my visit yesterday afternoon. The map pin for the recommended resting facility points to an empty lot. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+110,C028,ms,straightforward,Pin peta tempat rehat yang disyorkan menunjukkan tanah kosong.,Cooling centre issue
+111,C028,zh-CN,straightforward,推荐休息点的地图定位指向一块空地。,Cooling centre issue
+112,C028,mixed,mixed_language,Pin peta tempat rehat yang disyorkan menunjukkan tanah kosong. The map pin for the recommended resting facility points to an empty lot.,Cooling centre issue
+113,C029,en,typos,Teh air conditionin in teh designated public refuge has stopped working.,Cooling centre issue
+114,C029,ms,straightforward,Penyaman udara di tempat perlindungan awam yang ditetapkan rosak.,Cooling centre issue
+115,C029,zh-CN,straightforward,指定公共避暑点的空调坏了。,Cooling centre issue
+116,C029,mixed,mixed_language,Penyaman udara di tempat perlindungan awam yang ditetapkan rosak. The air conditioning in the designated public refuge has stopped working.,Cooling centre issue
+117,C030,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The listed facility has moved its entrance to another street but the directions are outdated. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+118,C030,ms,straightforward,Pintu masuk tempat rehat berpindah ke jalan lain tetapi arah masih lama.,Cooling centre issue
+119,C030,zh-CN,straightforward,休息设施入口已搬到另一条街，导航却没更新。,Cooling centre issue
+120,C030,mixed,mixed_language,Pintu masuk tempat rehat berpindah ke jalan lain tetapi arah masih lama. The listed facility has moved its entrance to another street but the directions are outdated.,Cooling centre issue
+121,C031,en,long,I wanted to share what happened during my visit yesterday afternoon. The cooling space is full and staff are turning away new visitors. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+122,C031,ms,straightforward,Ruang penyejukan penuh dan kakitangan menolak pengunjung baharu.,Cooling centre issue
+123,C031,zh-CN,straightforward,避暑空间已经满员，工作人员拒绝新访客进入。,Cooling centre issue
+124,C031,mixed,mixed_language,Ruang penyejukan penuh dan kakitangan menolak pengunjung baharu. The cooling space is full and staff are turning away new visitors.,Cooling centre issue
+125,C032,en,typos,Teh advertised accessible entrance to teh coolin facility is locked.,Cooling centre issue
+126,C032,ms,straightforward,Pintu masuk mesra OKU pusat penyejukan dikunci.,Cooling centre issue
+127,C032,zh-CN,straightforward,避暑中心的无障碍入口被锁住。,Cooling centre issue
+128,C032,mixed,mixed_language,Pintu masuk mesra OKU pusat penyejukan dikunci. The advertised accessible entrance to the cooling facility is locked.,Cooling centre issue
+129,C033,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The listed opening hours omit a regular midday closure. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+130,C033,ms,straightforward,Waktu operasi dalam aplikasi tidak menyatakan penutupan tengah hari.,Cooling centre issue
+131,C033,zh-CN,straightforward,应用显示的开放时间没有注明午间关闭。,Cooling centre issue
+132,C033,mixed,mixed_language,Waktu operasi dalam aplikasi tidak menyatakan penutupan tengah hari. The listed opening hours omit a regular midday closure.,Cooling centre issue
+133,C034,en,long,I wanted to share what happened during my visit yesterday afternoon. The recommended mall resting area has been removed during refurbishment. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+134,C034,ms,straightforward,Ruang rehat pusat beli-belah yang disyorkan dibuang semasa ubah suai.,Cooling centre issue
+135,C034,zh-CN,straightforward,推荐商场的休息区装修时已被拆除。,Cooling centre issue
+136,C034,mixed,mixed_language,Ruang rehat pusat beli-belah yang disyorkan dibuang semasa ubah suai. The recommended mall resting area has been removed during refurbishment.,Cooling centre issue
+137,C035,en,typos,Teh designated refuge has no workin drinking water despite teh listed amenities.,Cooling centre issue
+138,C035,ms,straightforward,Tempat perlindungan yang disenaraikan tiada air minuman walaupun kemudahan itu diiklankan.,Cooling centre issue
+139,C035,zh-CN,straightforward,指定避暑点没有可用饮水设施，与介绍不符。,Cooling centre issue
+140,C035,mixed,mixed_language,Tempat perlindungan yang disenaraikan tiada air minuman walaupun kemudahan itu diiklankan. The designated refuge has no working drinking water despite the listed amenities.,Cooling centre issue
+141,C036,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The public cooling room is being used for a private event today. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+142,C036,ms,straightforward,Bilik penyejukan awam digunakan untuk majlis persendirian hari ini.,Cooling centre issue
+143,C036,zh-CN,straightforward,公共避暑室今天被私人活动占用。,Cooling centre issue
+144,C036,mixed,mixed_language,Bilik penyejukan awam digunakan untuk majlis persendirian hari ini. The public cooling room is being used for a private event today.,Cooling centre issue
+145,C037,en,long,I wanted to share what happened during my visit yesterday afternoon. The listed centre is on an upper floor and its only lift is broken. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+146,C037,ms,straightforward,Pusat yang disenaraikan di tingkat atas dan lifnya rosak.,Cooling centre issue
+147,C037,zh-CN,straightforward,推荐中心位于楼上，唯一的电梯坏了。,Cooling centre issue
+148,C037,mixed,mixed_language,Pusat yang disenaraikan di tingkat atas dan lifnya rosak. The listed centre is on an upper floor and its only lift is broken.,Cooling centre issue
+149,C038,en,typos,Teh facility charges an entrance fee although teh app describes it as free.,Cooling centre issue
+150,C038,ms,straightforward,Tempat itu mengenakan bayaran masuk walaupun aplikasi menyatakan percuma.,Cooling centre issue
+151,C038,zh-CN,straightforward,应用写着免费进入，但现场要求付入场费。,Cooling centre issue
+152,C038,mixed,mixed_language,Tempat itu mengenakan bayaran masuk walaupun aplikasi menyatakan percuma. The facility charges an entrance fee although the app describes it as free.,Cooling centre issue
+153,C039,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The recommended location is a staff-only office rather than a public resting place. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+154,C039,ms,straightforward,Lokasi disyorkan sebenarnya pejabat khas kakitangan.,Cooling centre issue
+155,C039,zh-CN,straightforward,推荐地点其实是员工专用办公室。,Cooling centre issue
+156,C039,mixed,mixed_language,Lokasi disyorkan sebenarnya pejabat khas kakitangan. The recommended location is a staff-only office rather than a public resting place.,Cooling centre issue
+157,C040,en,long,I wanted to share what happened during my visit yesterday afternoon. The listed community centre closes two hours earlier than the app indicates. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+158,C040,ms,straightforward,Pusat komuniti tutup dua jam lebih awal daripada waktu dalam aplikasi.,Cooling centre issue
+159,C040,zh-CN,straightforward,社区中心比应用显示的时间早两小时关闭。,Cooling centre issue
+160,C040,mixed,mixed_language,Pusat komuniti tutup dua jam lebih awal daripada waktu dalam aplikasi. The listed community centre closes two hours earlier than the app indicates.,Cooling centre issue
+161,C041,en,typos,Teh coolin facility has a power outage and cannot operate its fans.,Cooling centre issue
+162,C041,ms,straightforward,Pusat penyejukan terputus bekalan elektrik dan kipas tidak berfungsi.,Cooling centre issue
+163,C041,zh-CN,straightforward,避暑设施停电，风扇无法使用。,Cooling centre issue
+164,C041,mixed,mixed_language,Pusat penyejukan terputus bekalan elektrik dan kipas tidak berfungsi. The cooling facility has a power outage and cannot operate its fans.,Cooling centre issue
+165,C042,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The address shown for the refuge refers to a different branch of the library. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+166,C042,ms,straightforward,Alamat tempat perlindungan menunjukkan cawangan perpustakaan lain.,Cooling centre issue
+167,C042,zh-CN,straightforward,避暑点地址指向另一家图书馆分馆。,Cooling centre issue
+168,C042,mixed,mixed_language,Alamat tempat perlindungan menunjukkan cawangan perpustakaan lain. The address shown for the refuge refers to a different branch of the library.,Cooling centre issue
+169,C043,en,long,I wanted to share what happened during my visit yesterday afternoon. The public rest room has been temporarily converted into a storage area. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+170,C043,ms,straightforward,Bilik rehat awam dijadikan stor sementara.,Cooling centre issue
+171,C043,zh-CN,straightforward,公共休息室暂时改成储藏室。,Cooling centre issue
+172,C043,mixed,mixed_language,Bilik rehat awam dijadikan stor sementara. The public rest room has been temporarily converted into a storage area.,Cooling centre issue
+173,C044,en,typos,Teh recommended buildin has permanently ceased operations.,Cooling centre issue
+174,C044,ms,straightforward,Bangunan yang disyorkan sudah berhenti beroperasi secara kekal.,Cooling centre issue
+175,C044,zh-CN,straightforward,推荐建筑已经永久停止营业。,Cooling centre issue
+176,C044,mixed,mixed_language,Bangunan yang disyorkan sudah berhenti beroperasi secara kekal. The recommended building has permanently ceased operations.,Cooling centre issue
+177,C045,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The centre has a working air conditioner but its public seating is inaccessible behind a barrier. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+178,C045,ms,straightforward,Penyaman udara pusat berfungsi tetapi tempat duduk awam dihalang pagar.,Cooling centre issue
+179,C045,zh-CN,straightforward,中心空调正常，但公共座位被围栏封住。,Cooling centre issue
+180,C045,mixed,mixed_language,Penyaman udara pusat berfungsi tetapi tempat duduk awam dihalang pagar. The centre has a working air conditioner but its public seating is inaccessible behind a barrier.,Cooling centre issue
+181,C046,en,long,I wanted to share what happened during my visit yesterday afternoon. The cooling centre listing shows a telephone number belonging to another organisation. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+182,C046,ms,straightforward,Nombor telefon pusat penyejukan dalam aplikasi milik organisasi lain.,Cooling centre issue
+183,C046,zh-CN,straightforward,避暑中心的联系电话属于另一家机构。,Cooling centre issue
+184,C046,mixed,mixed_language,Nombor telefon pusat penyejukan dalam aplikasi milik organisasi lain. The cooling centre listing shows a telephone number belonging to another organisation.,Cooling centre issue
+185,C047,en,typos,Teh designated rest facility has reduced capacity because half its rooms are under repair.,Cooling centre issue
+186,C047,ms,straightforward,Kapasiti tempat rehat berkurang kerana separuh bilik dibaiki.,Cooling centre issue
+187,C047,zh-CN,straightforward,指定休息设施一半房间维修，接待人数减少。,Cooling centre issue
+188,C047,mixed,mixed_language,Kapasiti tempat rehat berkurang kerana separuh bilik dibaiki. The designated rest facility has reduced capacity because half its rooms are under repair.,Cooling centre issue
+189,C048,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The recommended facility does not allow visitors to remain without purchasing food. This is the main issue I want to report, rather than the weather itself.",Cooling centre issue
+190,C048,ms,straightforward,Tempat disyorkan hanya membenarkan pelanggan yang membeli makanan duduk.,Cooling centre issue
+191,C048,zh-CN,straightforward,推荐设施只允许购买食物的顾客留下。,Cooling centre issue
+192,C048,mixed,mixed_language,Tempat disyorkan hanya membenarkan pelanggan yang membeli makanan duduk. The recommended facility does not allow visitors to remain without purchasing food.,Cooling centre issue
+193,C049,en,long,I wanted to share what happened during my visit yesterday afternoon. The centre is marked open on public holidays but staff say it is always closed then. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Cooling centre issue
+194,C049,ms,straightforward,Pusat ditanda buka pada cuti umum tetapi sebenarnya sentiasa tutup.,Cooling centre issue
+195,C049,zh-CN,straightforward,中心显示假日开放，但员工说假日一律关闭。,Cooling centre issue
+196,C049,mixed,mixed_language,Pusat ditanda buka pada cuti umum tetapi sebenarnya sentiasa tutup. The centre is marked open on public holidays but staff say it is always closed then.,Cooling centre issue
+197,C050,en,typos,Teh coolin room is open but its ventilation system is under maintenance.,Cooling centre issue
+198,C050,ms,straightforward,Bilik penyejukan dibuka tetapi sistem pengudaraan sedang diselenggara.,Cooling centre issue
+199,C050,zh-CN,straightforward,避暑室开放，但通风系统正在维修。,Cooling centre issue
+200,C050,mixed,mixed_language,Bilik penyejukan dibuka tetapi sistem pengudaraan sedang diselenggara. The cooling room is open but its ventilation system is under maintenance.,Cooling centre issue
+201,C051,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The shop charged me twice for a portable fan and I need a refund. This is the main issue I want to report, rather than the weather itself.",Unrelated
+202,C051,ms,straightforward,Kedai caj kipas mudah alih dua kali dan saya mahu bayaran balik.,Unrelated
+203,C051,zh-CN,straightforward,商店把便携风扇收费两次，我要求退款。,Unrelated
+204,C051,mixed,mixed_language,Kedai caj kipas mudah alih dua kali dan saya mahu bayaran balik. The shop charged me twice for a portable fan and I need a refund.,Unrelated
+205,C052,en,long,I wanted to share what happened during my visit yesterday afternoon. My home air conditioner makes a rattling noise and my landlord refuses to repair it. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+206,C052,ms,straightforward,Penyaman udara rumah berbunyi kuat dan tuan rumah enggan membaiki.,Unrelated
+207,C052,zh-CN,straightforward,出租屋空调发出异响，房东不肯维修。,Unrelated
+208,C052,mixed,mixed_language,Penyaman udara rumah berbunyi kuat dan tuan rumah enggan membaiki. My home air conditioner makes a rattling noise and my landlord refuses to repair it.,Unrelated
+209,C053,en,typos,Teh bus driver did not accept my travel card this mornin.,Unrelated
+210,C053,ms,straightforward,Pemandu bas tidak menerima kad perjalanan saya pagi tadi.,Unrelated
+211,C053,zh-CN,straightforward,今天早上巴士司机不接受我的交通卡。,Unrelated
+212,C053,mixed,mixed_language,Pemandu bas tidak menerima kad perjalanan saya pagi tadi. The bus driver did not accept my travel card this morning.,Unrelated
+213,C054,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The restaurant served the wrong meal even though the dining room was pleasantly cool. This is the main issue I want to report, rather than the weather itself.",Unrelated
+214,C054,ms,straightforward,Restoran tersalah hidang makanan walaupun ruang makan sejuk.,Unrelated
+215,C054,zh-CN,straightforward,餐厅虽然凉快，却上错了菜。,Unrelated
+216,C054,mixed,mixed_language,Restoran tersalah hidang makanan walaupun ruang makan sejuk. The restaurant served the wrong meal even though the dining room was pleasantly cool.,Unrelated
+217,C055,en,long,I wanted to share what happened during my visit yesterday afternoon. My umbrella was stolen from the rack outside the library. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+218,C055,ms,straightforward,Payung saya dicuri dari rak luar perpustakaan.,Unrelated
+219,C055,zh-CN,straightforward,我放在图书馆外架子上的雨伞被偷了。,Unrelated
+220,C055,mixed,mixed_language,Payung saya dicuri dari rak luar perpustakaan. My umbrella was stolen from the rack outside the library.,Unrelated
+221,C056,en,typos,Teh online order for a coolin towel arrived in teh wrong colour.,Unrelated
+222,C056,ms,straightforward,Tuala penyejuk yang dibeli dalam talian sampai dengan warna salah.,Unrelated
+223,C056,zh-CN,straightforward,网购的降温毛巾送来的颜色不对。,Unrelated
+224,C056,mixed,mixed_language,Tuala penyejuk yang dibeli dalam talian sampai dengan warna salah. The online order for a cooling towel arrived in the wrong colour.,Unrelated
+225,C057,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The train station ticket machine swallowed my banknote. This is the main issue I want to report, rather than the weather itself.",Unrelated
+226,C057,ms,straightforward,Mesin tiket stesen menelan wang kertas saya.,Unrelated
+227,C057,zh-CN,straightforward,车站售票机吞了我的纸币。,Unrelated
+228,C057,mixed,mixed_language,Mesin tiket stesen menelan wang kertas saya. The train station ticket machine swallowed my banknote.,Unrelated
+229,C058,en,long,I wanted to share what happened during my visit yesterday afternoon. The shopping centre parking app charged an incorrect fee. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+230,C058,ms,straightforward,Aplikasi parkir pusat beli-belah mengenakan caj salah.,Unrelated
+231,C058,zh-CN,straightforward,商场停车应用收错了费用。,Unrelated
+232,C058,mixed,mixed_language,Aplikasi parkir pusat beli-belah mengenakan caj salah. The shopping centre parking app charged an incorrect fee.,Unrelated
+233,C059,en,typos,Teh parcel delivery driver left my package at teh wrong apartment.,Unrelated
+234,C059,ms,straightforward,Penghantar bungkusan meletakkan barang di pangsapuri yang salah.,Unrelated
+235,C059,zh-CN,straightforward,快递员把包裹放到错误的公寓。,Unrelated
+236,C059,mixed,mixed_language,Penghantar bungkusan meletakkan barang di pangsapuri yang salah. The parcel delivery driver left my package at the wrong apartment.,Unrelated
+237,C060,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The cinema cancelled my booking without refunding the payment. This is the main issue I want to report, rather than the weather itself.",Unrelated
+238,C060,ms,straightforward,Pawagam membatalkan tempahan tanpa memulangkan wang.,Unrelated
+239,C060,zh-CN,straightforward,电影院取消订票却没有退款。,Unrelated
+240,C060,mixed,mixed_language,Pawagam membatalkan tempahan tanpa memulangkan wang. The cinema cancelled my booking without refunding the payment.,Unrelated
+241,C061,en,long,I wanted to share what happened during my visit yesterday afternoon. My phone overheats while playing games and the battery drains quickly. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+242,C061,ms,straightforward,Telefon saya terlalu panas semasa bermain permainan dan bateri cepat habis.,Unrelated
+243,C061,zh-CN,straightforward,手机玩游戏时发热，电池很快耗尽。,Unrelated
+244,C061,mixed,mixed_language,Telefon saya terlalu panas semasa bermain permainan dan bateri cepat habis. My phone overheats while playing games and the battery drains quickly.,Unrelated
+245,C062,en,typos,Teh refrigerator in my kitchen is leakin water onto teh floor.,Unrelated
+246,C062,ms,straightforward,Peti sejuk dapur bocor ke lantai.,Unrelated
+247,C062,zh-CN,straightforward,厨房冰箱漏水到地板上。,Unrelated
+248,C062,mixed,mixed_language,Peti sejuk dapur bocor ke lantai. The refrigerator in my kitchen is leaking water onto the floor.,Unrelated
+249,C063,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The hotel booking website displayed the wrong room price. This is the main issue I want to report, rather than the weather itself.",Unrelated
+250,C063,ms,straightforward,Laman tempahan hotel memaparkan harga bilik yang salah.,Unrelated
+251,C063,zh-CN,straightforward,酒店订房网站显示错误房价。,Unrelated
+252,C063,mixed,mixed_language,Laman tempahan hotel memaparkan harga bilik yang salah. The hotel booking website displayed the wrong room price.,Unrelated
+253,C064,en,long,I wanted to share what happened during my visit yesterday afternoon. The cafe Wi-Fi disconnects whenever I try to upload a document. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+254,C064,ms,straightforward,Wi-Fi kafe terputus setiap kali saya memuat naik dokumen.,Unrelated
+255,C064,zh-CN,straightforward,咖啡店网络每次上传文件时都会断开。,Unrelated
+256,C064,mixed,mixed_language,Wi-Fi kafe terputus setiap kali saya memuat naik dokumen. The cafe Wi-Fi disconnects whenever I try to upload a document.,Unrelated
+257,C065,en,typos,Teh public library charged me a fine for a book I returned last week.,Unrelated
+258,C065,ms,straightforward,Perpustakaan mengenakan denda untuk buku yang sudah dipulangkan.,Unrelated
+259,C065,zh-CN,straightforward,图书馆对我上周已归还的书收取罚款。,Unrelated
+260,C065,mixed,mixed_language,Perpustakaan mengenakan denda untuk buku yang sudah dipulangkan. The public library charged me a fine for a book I returned last week.,Unrelated
+261,C066,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. My employer has not paid my overtime allowance for last month. This is the main issue I want to report, rather than the weather itself.",Unrelated
+262,C066,ms,straightforward,Majikan belum membayar elaun kerja lebih masa bulan lalu.,Unrelated
+263,C066,zh-CN,straightforward,雇主还没支付上个月的加班津贴。,Unrelated
+264,C066,mixed,mixed_language,Majikan belum membayar elaun kerja lebih masa bulan lalu. My employer has not paid my overtime allowance for last month.,Unrelated
+265,C067,en,long,I wanted to share what happened during my visit yesterday afternoon. The bicycle repair shop installed the wrong replacement tyre. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+266,C067,ms,straightforward,Kedai basikal memasang tayar ganti yang salah.,Unrelated
+267,C067,zh-CN,straightforward,自行车维修店装错了轮胎。,Unrelated
+268,C067,mixed,mixed_language,Kedai basikal memasang tayar ganti yang salah. The bicycle repair shop installed the wrong replacement tyre.,Unrelated
+269,C068,en,typos,Teh supermarket sold me expired yoghurt from its chilled section.,Unrelated
+270,C068,ms,straightforward,Pasar raya menjual yogurt tamat tempoh dari bahagian sejuk.,Unrelated
+271,C068,zh-CN,straightforward,超市冷藏区卖了过期酸奶给我。,Unrelated
+272,C068,mixed,mixed_language,Pasar raya menjual yogurt tamat tempoh dari bahagian sejuk. The supermarket sold me expired yoghurt from its chilled section.,Unrelated
+273,C069,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The water bill for my apartment appears to include another unit's usage. This is the main issue I want to report, rather than the weather itself.",Unrelated
+274,C069,ms,straightforward,Bil air pangsapuri saya nampaknya termasuk penggunaan unit lain.,Unrelated
+275,C069,zh-CN,straightforward,公寓水费似乎包含了其他单位的用量。,Unrelated
+276,C069,mixed,mixed_language,Bil air pangsapuri saya nampaknya termasuk penggunaan unit lain. The water bill for my apartment appears to include another unit's usage.,Unrelated
+277,C070,en,long,I wanted to share what happened during my visit yesterday afternoon. The gym cancelled my membership despite receiving my monthly payment. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+278,C070,ms,straightforward,Gim membatalkan keahlian walaupun bayaran bulanan diterima.,Unrelated
+279,C070,zh-CN,straightforward,健身房收到月费后仍取消我的会员资格。,Unrelated
+280,C070,mixed,mixed_language,Gim membatalkan keahlian walaupun bayaran bulanan diterima. The gym cancelled my membership despite receiving my monthly payment.,Unrelated
+281,C071,en,typos,Teh food delivery app sent my iced drink to teh wrong address.,Unrelated
+282,C071,ms,straightforward,Aplikasi penghantaran menghantar minuman ais saya ke alamat salah.,Unrelated
+283,C071,zh-CN,straightforward,外卖应用把冰饮送到了错误地址。,Unrelated
+284,C071,mixed,mixed_language,Aplikasi penghantaran menghantar minuman ais saya ke alamat salah. The food delivery app sent my iced drink to the wrong address.,Unrelated
+285,C072,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. My laptop fan becomes noisy whenever I open a large spreadsheet. This is the main issue I want to report, rather than the weather itself.",Unrelated
+286,C072,ms,straightforward,Kipas komputer riba bising apabila membuka hamparan besar.,Unrelated
+287,C072,zh-CN,straightforward,笔记本电脑打开大型表格时风扇很吵。,Unrelated
+288,C072,mixed,mixed_language,Kipas komputer riba bising apabila membuka hamparan besar. My laptop fan becomes noisy whenever I open a large spreadsheet.,Unrelated
+289,C073,en,long,I wanted to share what happened during my visit yesterday afternoon. The community hall booking system refuses to accept my wedding reservation. I noticed the problem after arriving and checked again before leaving. I hope the relevant information or conditions can be reviewed so that other people do not encounter the same problem.,Unrelated
+290,C073,ms,straightforward,Sistem tempahan dewan menolak tempahan majlis perkahwinan saya.,Unrelated
+291,C073,zh-CN,straightforward,社区礼堂预订系统拒绝我的婚礼预约。,Unrelated
+292,C073,mixed,mixed_language,Sistem tempahan dewan menolak tempahan majlis perkahwinan saya. The community hall booking system refuses to accept my wedding reservation.,Unrelated
+293,C074,en,typos,Teh bus route timetable shows teh wrong fare for my travel zone.,Unrelated
+294,C074,ms,straightforward,Jadual laluan bas menunjukkan tambang salah untuk zon saya.,Unrelated
+295,C074,zh-CN,straightforward,巴士时刻表显示的车费与我的区域不符。,Unrelated
+296,C074,mixed,mixed_language,Jadual laluan bas menunjukkan tambang salah untuk zon saya. The bus route timetable shows the wrong fare for my travel zone.,Unrelated
+297,C075,en,contextual,"I had planned to stop somewhere comfortable on my way home because the weather was warm. The shoe shop refused to exchange a pair that was the wrong size. This is the main issue I want to report, rather than the weather itself.",Unrelated
+298,C075,ms,straightforward,Kedai kasut enggan menukar kasut yang salah saiz.,Unrelated
+299,C075,zh-CN,straightforward,鞋店拒绝更换尺寸不合适的鞋。,Unrelated
+300,C075,mixed,mixed_language,Kedai kasut enggan menukar kasut yang salah saiz. The shoe shop refused to exchange a pair that was the wrong size.,Unrelated

@@ -1,0 +1,25 @@
+Model: report_category_model_v5.joblib
+Score method: max
+Threshold: 0.13671591664280838
+Distinct scenarios: 75
+samples: 300
+raw_accuracy: 85.00% (255/300)
+suggestion_precision: 94.67% (160/169)
+supported_coverage: 82.00% (164/200)
+correct_coverage: 80.00% (160/200)
+unrelated_rejection: 95.00% (95/100)
+supported_no_suggestion: 36
+incorrect_suggestions: 9
+
+Raw classification report:
+                        precision    recall  f1-score   support
+
+Unsafe heat conditions       0.97      0.85      0.90       100
+  Cooling centre issue       0.93      0.75      0.83       100
+             Unrelated       0.73      0.95      0.82       100
+
+              accuracy                           0.85       300
+             macro avg       0.87      0.85      0.85       300
+          weighted avg       0.87      0.85      0.85       300
+
+Outcomes: {'Correct suggestion': 160, 'No suggestion': 36, 'Incorrect suggestion': 9, 'Correct rejection': 95}

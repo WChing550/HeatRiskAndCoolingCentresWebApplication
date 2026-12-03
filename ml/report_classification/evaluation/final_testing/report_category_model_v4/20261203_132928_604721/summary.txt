@@ -1,0 +1,14 @@
+Model: report_category_model_v4.joblib
+Score method: max
+Threshold: 0.11783409082234944
+Scenarios: 15
+{'group': 'overall', 'value': 'all', 'raw_accuracy': 0.95, 'suggestion_precision': 0.93359375, 'correct_coverage': 0.9958333333333333, 'supported_coverage': 0.9958333333333333, 'unrelated_rejection': 0.8583333333333333, 'suggestions': 256}
+                        precision    recall  f1-score   support
+
+  Cooling centre issue       0.88      1.00      0.93       120
+             Unrelated       0.99      0.86      0.92       120
+Unsafe heat conditions       1.00      0.99      1.00       120
+
+              accuracy                           0.95       360
+             macro avg       0.96      0.95      0.95       360
+          weighted avg       0.96      0.95      0.95       360

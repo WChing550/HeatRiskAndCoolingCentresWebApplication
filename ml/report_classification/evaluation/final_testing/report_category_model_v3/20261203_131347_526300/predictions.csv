@@ -1,0 +1,73 @@
+﻿description,category,language,scenario_id,predicted_category,decision_score,auto_suggest,suggested_category
+The public viewing deck has reflective glass that concentrates sunlight onto the standing area.,Unsafe heat conditions,en,v3-final-0-17,Unsafe heat conditions,0.09924630153652964,True,Unsafe heat conditions
+I noticed this during my visit yesterday. The public viewing deck has reflective glass that concentrates sunlight onto the standing area. I am reporting the situation so it can be checked.,Unsafe heat conditions,en,v3-final-0-17,Unsafe heat conditions,0.08608596390337225,True,Unsafe heat conditions
+Dek tinjau awam mempunyai kaca pemantul yang menumpukan cahaya matahari ke ruang berdiri.,Unsafe heat conditions,ms,v3-final-0-17,Unsafe heat conditions,0.1446422111037045,True,Unsafe heat conditions
+Saya perasan perkara ini semasa berada di sana semalam. Dek tinjau awam mempunyai kaca pemantul yang menumpukan cahaya matahari ke ruang berdiri. Saya harap perkara ini dapat disemak.,Unsafe heat conditions,ms,v3-final-0-17,Unsafe heat conditions,0.10371709064961793,True,Unsafe heat conditions
+公共观景台反光玻璃将阳光集中到站立区域。,Unsafe heat conditions,zh,v3-final-0-17,Unrelated,-0.07957406374562648,False,
+昨天经过那里时，我注意到以下情况。公共观景台反光玻璃将阳光集中到站立区域。希望相关人员能够查看。,Unsafe heat conditions,zh,v3-final-0-17,Unsafe heat conditions,-0.25512949538666035,False,
+"Viewing deck glass reflect sun onto people, panas betul.",Unsafe heat conditions,mixed,v3-final-0-17,Unsafe heat conditions,0.24508458696207286,True,Unsafe heat conditions
+"Just now I noticed this. Viewing deck glass reflect sun onto people, panas betul. Tolong check if possible.",Unsafe heat conditions,mixed,v3-final-0-17,Unsafe heat conditions,0.13783327169296927,True,Unsafe heat conditions
+The open-air community chess tables are unusable because the stone surfaces become excessively hot.,Unsafe heat conditions,en,v3-final-0-18,Unrelated,-0.2072446602954056,False,
+I noticed this during my visit yesterday. The open-air community chess tables are unusable because the stone surfaces become excessively hot. I am reporting the situation so it can be checked.,Unsafe heat conditions,en,v3-final-0-18,Unsafe heat conditions,-0.1665751548840962,False,
+Meja catur komuniti terbuka tidak dapat digunakan kerana permukaan batu terlalu panas.,Unsafe heat conditions,ms,v3-final-0-18,Unsafe heat conditions,-0.0336912002185103,False,
+Saya perasan perkara ini semasa berada di sana semalam. Meja catur komuniti terbuka tidak dapat digunakan kerana permukaan batu terlalu panas. Saya harap perkara ini dapat disemak.,Unsafe heat conditions,ms,v3-final-0-18,Unsafe heat conditions,0.012202983387841648,False,
+露天社区棋桌的石面温度过高，居民无法使用。,Unsafe heat conditions,zh,v3-final-0-18,Cooling centre issue,-0.12934160714028808,False,
+昨天经过那里时，我注意到以下情况。露天社区棋桌的石面温度过高，居民无法使用。希望相关人员能够查看。,Unsafe heat conditions,zh,v3-final-0-18,Cooling centre issue,-0.20450544687336136,False,
+"Chess table batu panas sangat, cannot use afternoon.",Unsafe heat conditions,mixed,v3-final-0-18,Unsafe heat conditions,0.013949474400722583,False,
+"Just now I noticed this. Chess table batu panas sangat, cannot use afternoon. Tolong check if possible.",Unsafe heat conditions,mixed,v3-final-0-18,Unsafe heat conditions,-0.005163689588161435,False,
+The public pedestrian tunnel has failed ventilation and hot air accumulates throughout the passage.,Unsafe heat conditions,en,v3-final-0-19,Unsafe heat conditions,-0.1802752508267922,False,
+I noticed this during my visit yesterday. The public pedestrian tunnel has failed ventilation and hot air accumulates throughout the passage. I am reporting the situation so it can be checked.,Unsafe heat conditions,en,v3-final-0-19,Unsafe heat conditions,-0.15610861993324027,False,
+Terowong pejalan kaki mengalami kerosakan pengudaraan dan udara panas terkumpul.,Unsafe heat conditions,ms,v3-final-0-19,Unrelated,0.05000919286634162,False,
+Saya perasan perkara ini semasa berada di sana semalam. Terowong pejalan kaki mengalami kerosakan pengudaraan dan udara panas terkumpul. Saya harap perkara ini dapat disemak.,Unsafe heat conditions,ms,v3-final-0-19,Unrelated,-0.16687433740520013,False,
+公共行人隧道通风故障，整条通道积聚热气。,Unsafe heat conditions,zh,v3-final-0-19,Unsafe heat conditions,-0.23186059557630725,False,
+昨天经过那里时，我注意到以下情况。公共行人隧道通风故障，整条通道积聚热气。希望相关人员能够查看。,Unsafe heat conditions,zh,v3-final-0-19,Unsafe heat conditions,-0.20344143874302528,False,
+"Tunnel pedestrian ventilation rosak, hot air stuck inside.",Unsafe heat conditions,mixed,v3-final-0-19,Cooling centre issue,-0.05587797279532336,False,
+"Just now I noticed this. Tunnel pedestrian ventilation rosak, hot air stuck inside. Tolong check if possible.",Unsafe heat conditions,mixed,v3-final-0-19,Cooling centre issue,-0.07456059657795899,False,
+The designated refuge has a blocked emergency exit and visitors are concerned about staying inside.,Cooling centre issue,en,v3-final-1-17,Cooling centre issue,0.9361701106437506,True,Cooling centre issue
+I noticed this during my visit yesterday. The designated refuge has a blocked emergency exit and visitors are concerned about staying inside. I am reporting the situation so it can be checked.,Cooling centre issue,en,v3-final-1-17,Cooling centre issue,0.5695259593302611,True,Cooling centre issue
+Laluan kecemasan tempat perlindungan yang ditetapkan terhalang dan pengunjung bimbang untuk berada di dalam.,Cooling centre issue,ms,v3-final-1-17,Cooling centre issue,0.9034114436930909,True,Cooling centre issue
+Saya perasan perkara ini semasa berada di sana semalam. Laluan kecemasan tempat perlindungan yang ditetapkan terhalang dan pengunjung bimbang untuk berada di dalam. Saya harap perkara ini dapat disemak.,Cooling centre issue,ms,v3-final-1-17,Cooling centre issue,0.5919864249088398,True,Cooling centre issue
+指定避暑点的紧急出口被堵住，访客担心室内安全。,Cooling centre issue,zh,v3-final-1-17,Cooling centre issue,0.6067366911133423,True,Cooling centre issue
+昨天经过那里时，我注意到以下情况。指定避暑点的紧急出口被堵住，访客担心室内安全。希望相关人员能够查看。,Cooling centre issue,zh,v3-final-1-17,Cooling centre issue,0.3439718834442691,True,Cooling centre issue
+"Refuge emergency exit blocked, not safe to stay.",Cooling centre issue,mixed,v3-final-1-17,Cooling centre issue,0.37844070521153217,True,Cooling centre issue
+"Just now I noticed this. Refuge emergency exit blocked, not safe to stay. Tolong check if possible.",Cooling centre issue,mixed,v3-final-1-17,Cooling centre issue,0.34348416027229556,True,Cooling centre issue
+The listed rest area has no usable seating because the chairs have been reserved for a separate event.,Cooling centre issue,en,v3-final-1-18,Cooling centre issue,0.3521746321371704,True,Cooling centre issue
+I noticed this during my visit yesterday. The listed rest area has no usable seating because the chairs have been reserved for a separate event. I am reporting the situation so it can be checked.,Cooling centre issue,en,v3-final-1-18,Cooling centre issue,0.17998583317710704,True,Cooling centre issue
+Ruang rehat tersenarai tiada tempat duduk kerana kerusi ditempah untuk acara lain.,Cooling centre issue,ms,v3-final-1-18,Unsafe heat conditions,0.1344298545793245,True,Unsafe heat conditions
+Saya perasan perkara ini semasa berada di sana semalam. Ruang rehat tersenarai tiada tempat duduk kerana kerusi ditempah untuk acara lain. Saya harap perkara ini dapat disemak.,Cooling centre issue,ms,v3-final-1-18,Unsafe heat conditions,0.11850718816536959,True,Unsafe heat conditions
+名单中的休息区没有可用座椅，椅子被预留给另一场活动。,Cooling centre issue,zh,v3-final-1-18,Unsafe heat conditions,-0.0837063754527328,False,
+昨天经过那里时，我注意到以下情况。名单中的休息区没有可用座椅，椅子被预留给另一场活动。希望相关人员能够查看。,Cooling centre issue,zh,v3-final-1-18,Cooling centre issue,-0.07834269554991913,False,
+"Listed rest area chairs reserved for event, visitors cannot sit.",Cooling centre issue,mixed,v3-final-1-18,Cooling centre issue,0.6911496637346712,True,Cooling centre issue
+"Just now I noticed this. Listed rest area chairs reserved for event, visitors cannot sit. Tolong check if possible.",Cooling centre issue,mixed,v3-final-1-18,Cooling centre issue,0.5056817320431952,True,Cooling centre issue
+The recommended heat refuge is only accessible through a construction zone that has been fenced off.,Cooling centre issue,en,v3-final-1-19,Cooling centre issue,0.44480827064218564,True,Cooling centre issue
+I noticed this during my visit yesterday. The recommended heat refuge is only accessible through a construction zone that has been fenced off. I am reporting the situation so it can be checked.,Cooling centre issue,en,v3-final-1-19,Cooling centre issue,0.29175745139408993,True,Cooling centre issue
+Tempat perlindungan haba yang dicadangkan hanya boleh dicapai melalui tapak bina yang dipagar.,Cooling centre issue,ms,v3-final-1-19,Cooling centre issue,0.6278646775009273,True,Cooling centre issue
+Saya perasan perkara ini semasa berada di sana semalam. Tempat perlindungan haba yang dicadangkan hanya boleh dicapai melalui tapak bina yang dipagar. Saya harap perkara ini dapat disemak.,Cooling centre issue,ms,v3-final-1-19,Cooling centre issue,0.5234023149360003,True,Cooling centre issue
+推荐避暑点唯一通道经过已围封的施工区域。,Cooling centre issue,zh,v3-final-1-19,Cooling centre issue,0.08364311182739426,True,Cooling centre issue
+昨天经过那里时，我注意到以下情况。推荐避暑点唯一通道经过已围封的施工区域。希望相关人员能够查看。,Cooling centre issue,zh,v3-final-1-19,Cooling centre issue,0.031862572773754705,False,
+"Heat refuge access through fenced construction, cannot reach.",Cooling centre issue,mixed,v3-final-1-19,Cooling centre issue,0.2893085789186032,True,Cooling centre issue
+"Just now I noticed this. Heat refuge access through fenced construction, cannot reach. Tolong check if possible.",Cooling centre issue,mixed,v3-final-1-19,Cooling centre issue,0.1618272243785308,True,Cooling centre issue
+I want to change the email address associated with my HeatSafe account.,Unrelated,en,v3-final-2-17,Unrelated,0.4811044474121306,False,
+I noticed this during my visit yesterday. I want to change the email address associated with my HeatSafe account. I am reporting the situation so it can be checked.,Unrelated,en,v3-final-2-17,Unrelated,0.22707979044250198,False,
+Saya mahu menukar alamat e-mel akaun HeatSafe saya.,Unrelated,ms,v3-final-2-17,Unrelated,1.0116650340717404,False,
+Saya perasan perkara ini semasa berada di sana semalam. Saya mahu menukar alamat e-mel akaun HeatSafe saya. Saya harap perkara ini dapat disemak.,Unrelated,ms,v3-final-2-17,Unrelated,0.43583606809545444,False,
+我想修改 HeatSafe 账户绑定的电子邮件地址。,Unrelated,zh,v3-final-2-17,Unrelated,0.20829651884914366,False,
+昨天经过那里时，我注意到以下情况。我想修改 HeatSafe 账户绑定的电子邮件地址。希望相关人员能够查看。,Unrelated,zh,v3-final-2-17,Unrelated,0.06224518745196411,False,
+Nak change email HeatSafe account.,Unrelated,mixed,v3-final-2-17,Unrelated,0.5860159771579276,False,
+Just now I noticed this. Nak change email HeatSafe account. Tolong check if possible.,Unrelated,mixed,v3-final-2-17,Unrelated,0.3015259087768459,False,
+The cooling room was comfortable but I accidentally left my umbrella there and want it back.,Unrelated,en,v3-final-2-18,Unrelated,0.7998395189059977,False,
+I noticed this during my visit yesterday. The cooling room was comfortable but I accidentally left my umbrella there and want it back. I am reporting the situation so it can be checked.,Unrelated,en,v3-final-2-18,Unrelated,0.4031331993143745,False,
+Bilik penyejukan selesa tetapi saya tertinggal payung dan mahu mengambilnya semula.,Unrelated,ms,v3-final-2-18,Unrelated,0.7425682181859676,False,
+Saya perasan perkara ini semasa berada di sana semalam. Bilik penyejukan selesa tetapi saya tertinggal payung dan mahu mengambilnya semula. Saya harap perkara ini dapat disemak.,Unrelated,ms,v3-final-2-18,Unrelated,0.28884311960217696,False,
+避暑室很舒适，但我把雨伞忘在那里，想取回来。,Unrelated,zh,v3-final-2-18,Unrelated,0.5053999715743221,False,
+昨天经过那里时，我注意到以下情况。避暑室很舒适，但我把雨伞忘在那里，想取回来。希望相关人员能够查看。,Unrelated,zh,v3-final-2-18,Unrelated,-0.03380675971368885,False,
+"Cooling room comfortable, umbrella tertinggal there.",Unrelated,mixed,v3-final-2-18,Unrelated,0.15019795347332376,False,
+"Just now I noticed this. Cooling room comfortable, umbrella tertinggal there. Tolong check if possible.",Unrelated,mixed,v3-final-2-18,Unrelated,0.0011397600882185333,False,
+I am researching the history of public cooling facilities for a presentation.,Unrelated,en,v3-final-2-19,Cooling centre issue,0.2504021151604452,True,Cooling centre issue
+I noticed this during my visit yesterday. I am researching the history of public cooling facilities for a presentation. I am reporting the situation so it can be checked.,Unrelated,en,v3-final-2-19,Cooling centre issue,0.01061492921999152,False,
+Saya mengkaji sejarah kemudahan penyejukan awam untuk pembentangan.,Unrelated,ms,v3-final-2-19,Unrelated,0.21817801814473073,False,
+Saya perasan perkara ini semasa berada di sana semalam. Saya mengkaji sejarah kemudahan penyejukan awam untuk pembentangan. Saya harap perkara ini dapat disemak.,Unrelated,ms,v3-final-2-19,Unrelated,-0.042125563820742534,False,
+我正在研究公共避暑设施的历史，准备演示报告。,Unrelated,zh,v3-final-2-19,Cooling centre issue,0.11733997461789736,True,Cooling centre issue
+昨天经过那里时，我注意到以下情况。我正在研究公共避暑设施的历史，准备演示报告。希望相关人员能够查看。,Unrelated,zh,v3-final-2-19,Cooling centre issue,-0.18471402962575023,False,
+Research history cooling facilities for presentation.,Unrelated,mixed,v3-final-2-19,Cooling centre issue,0.6648873996545814,True,Cooling centre issue
+Just now I noticed this. Research history cooling facilities for presentation. Tolong check if possible.,Unrelated,mixed,v3-final-2-19,Cooling centre issue,0.521137416280248,True,Cooling centre issue

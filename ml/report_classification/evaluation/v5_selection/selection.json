@@ -1,0 +1,17 @@
+{
+  "algorithm": "lr",
+  "features": "combined",
+  "method": "max",
+  "threshold": 0.13671591664280838,
+  "score_type": "decision_function",
+  "validation": {
+    "method": "max",
+    "threshold": 0.13671591664280838,
+    "raw_accuracy": 0.9464285714285714,
+    "suggestion_precision": 0.9501915708812261,
+    "correct_coverage": 0.96875,
+    "supported_coverage": 0.96875,
+    "unrelated_rejection": 0.9044117647058824,
+    "suggestions": 261
+  }
+}

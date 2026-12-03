@@ -1,5 +1,6 @@
 
 import csv
+import os
 from pathlib import Path
 from datetime import datetime
 
@@ -10,7 +11,7 @@ import joblib
 BASE_DIR = Path(__file__).resolve().parent
 
 MODEL_PATH = (
-    BASE_DIR / "models" / "report_category_model.joblib"
+    BASE_DIR / "models" / "report_category_model_v5.joblib"
 )
 
 INPUT_CSV = (
@@ -24,6 +25,7 @@ OUTPUT_DIR = (
 
 # 2. Define decision-score threshold and categories
 DECISION_THRESHOLD = 0.20
+SCORE_METHOD = "max"
 
 VALID_CATEGORIES = {
     "Unsafe heat conditions",
@@ -34,7 +36,14 @@ ALL_CATEGORIES = VALID_CATEGORIES | {"Unrelated"}
 
 
 # 3. Load trained model
-model = joblib.load(MODEL_PATH)
+MODEL_PATH = Path(os.environ.get("HEATSAFE_REPORT_MODEL", str(MODEL_PATH)))
+artifact = joblib.load(MODEL_PATH)
+if isinstance(artifact, dict):
+    model = artifact["model"]
+    SCORE_METHOD = artifact.get("method", "max")
+    DECISION_THRESHOLD = float(artifact["threshold"])
+else:
+    model = artifact
 
 
 # 4. Predict report category
@@ -48,10 +57,11 @@ def predict_category(description):
     # Predict category
     category = str(model.predict([description])[0])
 
-    # Calculate the highest SVM decision score
-    scores = model.decision_function([description])[0]
+    # Calculate the model's decision score or probability score
+    scores = (model.decision_function([description])[0] if hasattr(model, "decision_function") else model.predict_proba([description])[0])
 
-    decision_score = float(max(scores))
+    ordered = sorted(scores)
+    decision_score = float(ordered[-1] - ordered[-2] if SCORE_METHOD == "margin" else ordered[-1])
 
     # Only suggest supported report categories
     auto_suggest = (
@@ -303,7 +313,8 @@ def batch_prediction():
     print("BATCH PREDICTION SUMMARY")
     print("=" * 60)
 
-    print(f"Decision threshold: {DECISION_THRESHOLD:.2f}")
+    print(f"Model: {MODEL_PATH.name}")
+    print(f"Decision threshold: {DECISION_THRESHOLD:.6f}")
     print(f"Total descriptions: {total}")
     print(f"Valid reports: {valid_total}")
     print(f"Unsupported reports: {unrelated_total}")
@@ -385,7 +396,8 @@ def main():
         print("HEATSAFE KL REPORT CATEGORY CLASSIFIER")
         print("=" * 45)
 
-        print(f"Decision threshold: {DECISION_THRESHOLD:.2f}")
+        print(f"Model: {MODEL_PATH.name}")
+        print(f"Decision threshold: {DECISION_THRESHOLD:.6f}")
 
         print("\n1. Predict a single description")
         print("2. Batch predict from CSV")
