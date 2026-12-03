@@ -1,3 +1,5 @@
+import Pagination from '../../components/Pagination.jsx';
+import CentreCover from '../../components/CentreCover.jsx';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Camera, User, ContactRound, Heart, MessageCircle, ShieldCheck, MapPin, ScrollText } from 'lucide-react';
 import { api } from '../../lib/api.js';
@@ -223,6 +225,9 @@ function CommunityIdentityTab({ctx}) {
 /* ---------------- Saved places ---------------- */
 function SavedTab({ ctx, saved }) {
   const { asset, status, Empty, toggleFavourite } = ctx;
+  const [savedPage, setSavedPage] = useState(1);
+  const currentPage = Math.min(savedPage, Math.max(1, Math.ceil(saved.length / 6)));
+  useEffect(() => { if (savedPage !== currentPage) setSavedPage(currentPage); }, [savedPage, currentPage]);
 
   function openCentre(centre) {
     window.location.hash = '/centres/' + centre.id;
@@ -231,7 +236,7 @@ function SavedTab({ ctx, saved }) {
   return (
     <section className="panel" role="tabpanel">
       <header className="panelhead">
-        <div><h3>Saved places</h3><p>Cooling centres you saved for quick access</p></div>
+        <div><h3 className="saved-heading">Saved places <span className="saved-count">{saved.length}</span></h3><p>Cooling centres you saved for quick access</p></div>
       </header>
 
       {saved.length === 0 ? (
@@ -243,12 +248,12 @@ function SavedTab({ ctx, saved }) {
         </>
       ) : (
         <ul className="saved-list">
-          {saved.map(centre => {
+          {saved.slice((currentPage-1)*6,currentPage*6).map(centre => {
             const cover = centrePhotos(centre)[0];
             return (
               <li key={centre.id} className="saved-row">
                 <div className="saved-thumb">
-                  {cover ? <img src={asset(cover)} alt="" loading="lazy" /> : <MapPin size={22} />}
+                  <CentreCover key={cover || centre.id} src={cover ? asset(cover) : null}/>
                 </div>
                 <div className="saved-info">
                   <b>{centre.name}</b>
@@ -271,6 +276,7 @@ function SavedTab({ ctx, saved }) {
           })}
         </ul>
       )}
+      <Pagination page={currentPage} total={saved.length} size={6} onChange={setSavedPage} label="saved places"/>
     </section>
   );
 }

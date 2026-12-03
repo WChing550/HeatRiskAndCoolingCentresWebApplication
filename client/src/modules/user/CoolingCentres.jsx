@@ -1,3 +1,5 @@
+import Pagination from '../../components/Pagination.jsx';
+import CentreCover from '../../components/CentreCover.jsx';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Search, LocateFixed, ArrowLeft, Heart, MapPin, Clock3, Phone, CheckCircle2 } from 'lucide-react';
 import CentreLocationMap from '../../components/CentreLocationMap.jsx';
@@ -72,7 +74,7 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
       title={`${centre.name}\n${CENTRE_ACCESS[centreAccessPolicy(centre)].label}\n${centre.address}`}
     >
       <div className="centre-tile-photo">
-        {cover ? <img src={asset(cover)} alt="" loading="lazy" /> : <Building2 size={40} />}
+        <CentreCover key={cover || centre.id} src={cover ? asset(cover) : null}/>
         {distance != null && (
           <span className="centre-distance">
             {distance.toFixed(1)} km
@@ -113,6 +115,7 @@ export default function UserCoolingCentres({
   favIds = [], onToggleFavourite, signedIn = false, onSignIn,
 }) {
   const [search, setSearch] = useState('');
+  const [listPage, setListPage] = useState(1);
   const [accessFilter, setAccessFilter] = useState('all');
   const [sortNearest, setSortNearest] = useState(true);
   const [favOnly, setFavOnly] = useState(false);
@@ -185,6 +188,9 @@ export default function UserCoolingCentres({
   const filteredCentres = useMemo(() => matchingCentres.filter(centre =>
     accessFilter === 'all' || centreAccessPolicy(centre) === accessFilter), [matchingCentres, accessFilter]);
 
+  const currentPage = Math.min(listPage, Math.max(1, Math.ceil(filteredCentres.length / 8)));
+  useEffect(() => { setListPage(1); }, [search, accessFilter, favOnly, userCoords, sortNearest]);
+  useEffect(() => { if (listPage !== currentPage) setListPage(currentPage); }, [listPage, currentPage]);
   if (page !== 'centres') return null;
 
   if (selectedId) {
@@ -291,7 +297,7 @@ export default function UserCoolingCentres({
         nearbyCount={userCoords && sortNearest ? NEARBY_COUNT : 0}
       />
       <div className="centre-tiles">
-        {filteredCentres.map(centre => (
+        {filteredCentres.slice((currentPage-1)*8,currentPage*8).map(centre => (
           <CentreTile
             key={centre.id}
             centre={centre}
@@ -302,6 +308,7 @@ export default function UserCoolingCentres({
           />
         ))}
       </div>
+      <Pagination page={currentPage} total={filteredCentres.length} size={8} onChange={setListPage} label="locations"/>
       {!filteredCentres.length && (favOnly ? (
         <Empty title="No saved places" text="Tap the heart on a cooling centre to save it, or turn off the Saved filter." />
       ) : (

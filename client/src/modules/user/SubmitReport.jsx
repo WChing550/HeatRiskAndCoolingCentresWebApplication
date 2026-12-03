@@ -799,7 +799,7 @@ export default function SubmitReport({ ctx }) {
               <small style={{ display: 'block', marginTop: 6 }}>Manual review reports will not appear in the Community Feed until approved by an administrator.</small>
             </div>
           )}
-          {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos have uncertain relevance or a category mismatch. You can still publish after checking them.</p>}
+          {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p className="sr-photo-advisory"><CircleAlert size={15} aria-hidden="true"/><span>Some photos are partially relevant. Please review them before publishing.</span></p>}
         </div>
 
         </section>

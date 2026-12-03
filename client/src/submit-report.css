@@ -28,3 +28,5 @@ html[data-theme=dark] .sr-page .sr-field-error{color:#ffb9b9}
 
 .sr-page .sr-check-address{justify-self:start;background:transparent;border:0;color:var(--sr-teal);font-weight:700;padding:5px 0;cursor:pointer}.sr-page .sr-location-ok{display:flex;align-items:center;gap:6px;color:var(--sr-teal)}.sr-location-matches{display:grid;gap:8px}.sr-location-matches button{text-align:left;padding:12px;border:1px solid var(--sr-line);border-radius:8px;background:var(--sr-panel);color:var(--sr-ink);cursor:pointer}.sr-page .hs-area-trigger:disabled{cursor:not-allowed}
 .sr-page .sr-location-grid{align-items:start}.sr-page .sr-location-grid>.locatebtn{align-self:start;margin-top:26px}.sr-page .sr-location-grid>.locatebtn .btn{min-height:46px}@media(max-width:600px){.sr-page .sr-location-grid>.locatebtn{margin-top:0}}
+
+.sr-page .sr-photo-advisory{display:flex;align-items:flex-start;gap:7px;margin:8px 0 0;font-size:12px;line-height:1.5;color:var(--sr-amber)}.sr-photo-advisory svg{flex:none;margin-top:2px}

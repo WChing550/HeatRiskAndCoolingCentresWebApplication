@@ -210,3 +210,6 @@ html[data-theme="dark"] .profile-page { --profile-error: #ffaaa3; }
 .profile-page .profile-field-error, .profile-page .field > .profile-field-error { display:block; color:var(--profile-error); font-size:13px; line-height:1.45; margin-top:4px; font-weight:400; }
 .profile-avatar-error { flex-basis:100%; }
 .profile-form-error { grid-column:1/-1; color:var(--profile-error); font-size:13px; margin:0; }
+
+.resident-profile .saved-heading{display:flex;align-items:center;gap:8px}.resident-profile .saved-count{font-size:12px;font-weight:600;line-height:1.4;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,#4a91c3 15%,var(--surface));color:var(--pr-accent,#286d9c)}
+@media(min-width:1000px){.resident-profile .saved-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
