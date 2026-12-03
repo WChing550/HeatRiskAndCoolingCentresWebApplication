@@ -1,3 +1,5 @@
+import {registerCentreDeletionRoutes} from './centreDeletion.js';
+import {resolveWeatherLocation} from './weatherLocation.js';
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -115,8 +117,19 @@ const userSafe = (u) => ({
   createdAt: u.created_at,
 });
 
-const auth = (req, res, next) =>
-  req.session.user ? next() : res.status(401).json({ error: 'Please sign in first.' });
+const endLogin = async (req,res) => {
+  res.clearCookie?.('heat.sid',{path:'/'});
+  if(typeof req.session?.destroy==='function')await new Promise(resolve=>req.session.destroy(()=>resolve()));
+  else if(req.session)req.session.user=null;
+};
+const auth = ar(async (req,res,next) => {
+  if(!req.session?.user)return res.status(401).json({error:'Please sign in first.'});
+  const row=(await pool.query('SELECT * FROM users WHERE id=$1::bigint',[req.session.user.id])).rows[0];
+  if(!row||row.account_status!=='active'){
+    await endLogin(req,res);return res.status(403).json({error:'This account has been deactivated. Please contact an administrator.',code:'ACCOUNT_DEACTIVATED'});
+  }
+  req.session.user=userSafe(row);next();
+});
 const admin = (req, res, next) =>
   req.session.user?.role === 'admin' ? next() : res.status(403).json({ error: 'Administrator access required.' });
 
@@ -132,7 +145,8 @@ app.get(
     if (!req.session.user) return res.json({ user: null });
     // Refresh from the database so avatar / preference changes always show
     const r = await pool.query('SELECT * FROM users WHERE id=$1', [req.session.user.id]);
-    if (r.rowCount) req.session.user = userSafe(r.rows[0]);
+    if(!r.rowCount||r.rows[0].account_status!=='active'){await endLogin(req,res);return res.json({user:null});}
+    req.session.user = userSafe(r.rows[0]);
     res.json({ user: req.session.user });
   })
 );
@@ -296,8 +310,9 @@ async function weather(lat, lon) {
     77: 'Snow grains', 80: 'Slight rain showers', 81: 'Rain showers', 82: 'Heavy rain showers', 85: 'Snow showers', 86: 'Heavy snow showers',
     95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with heavy hail'
   };
+  const locationName=lat!=null?await resolveWeatherLocation(latitude,longitude):'Kuala Lumpur';
   const reading = {
-    city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude,
+    city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude, location_name:locationName,
     temperature_c: temperature, humidity, feels_like_c: feels, metric: 'feels_like', risk_level: level,
     weather_description: conditions[current.weather_code] || 'Weather conditions unavailable',
     observed_at: observed.toISOString(), fetched_at: new Date().toISOString(),
@@ -412,23 +427,7 @@ app.patch(
   })
 );
 
-app.delete(
-  '/api/admin/centres/:id',
-  auth,
-  admin,
-  ar(async (req, res) => {
-    const result = await pool.query('DELETE FROM cooling_centres WHERE id=$1 RETURNING id,name', [req.params.id]);
-    if (!result.rowCount) return res.status(404).json({ error: 'Centre not found.' });
-    await logActivity(req, {
-      action: 'Deleted cooling centre',
-      module: 'Cooling Centres',
-      recordType: 'cooling_centre',
-      recordId: result.rows[0].id,
-      summary: `Deleted cooling centre "${result.rows[0].name}"`,
-    });
-    res.json({ message: 'Deleted' });
-  })
-);
+registerCentreDeletionRoutes(app,{auth,admin,ar});
 
 /* ==========================================================================
    Community reports

@@ -99,6 +99,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
       COUNT(r.id) FILTER(WHERE r.publication_status='under_review')::int pending_reports,
       COUNT(r.id) FILTER(WHERE r.publication_status='published')::int approved_reports,
       COUNT(r.id) FILTER(WHERE r.publication_status='rejected')::int rejected_reports,
+      COUNT(r.id) FILTER(WHERE r.publication_status IN('rejected','removed'))::int rejected_removed_reports,
       MAX(r.created_at) last_report_at
       FROM users u LEFT JOIN user_reports r ON r.user_id=u.id GROUP BY u.id ORDER BY u.created_at DESC`);
     s.json(r.rows);
@@ -106,7 +107,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
 
   app.get('/api/admin/users/:id/reports', auth, admin, ar(async (q, s) => {
     if (!isId(q.params.id)) return bad(s, 'User not found.', 404);
-    const u = await pool.query("SELECT id,full_name,email,username,role,account_status,created_at,community_username,community_avatar,CASE WHEN role='admin' THEN '/api/assets/admin-avatar' ELSE avatar_url END avatar_url FROM users WHERE id=$1", [q.params.id]);
+    const u = await pool.query("SELECT id,full_name,email,username,role,account_status,created_at,community_username,community_avatar,(SELECT COUNT(*)::int FROM user_reports WHERE user_id=users.id AND publication_status IN('rejected','removed')) rejected_removed_reports,CASE WHEN role='admin' THEN '/api/assets/admin-avatar' ELSE avatar_url END avatar_url FROM users WHERE id=$1", [q.params.id]);
     if (!u.rowCount) return bad(s, 'User not found.', 404);
     const r = await pool.query('SELECT * FROM user_reports WHERE user_id=$1 ORDER BY created_at DESC', [q.params.id]);
     s.json({user: u.rows[0], reports: r.rows});
@@ -185,7 +186,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
   /* ================= 3. HEAT ALERTS ================= */
   // Public: only alerts that are published AND inside their start/end window.
   app.get('/api/alerts/active', ar(async (_q, s) => {
-    const r = await pool.query(`SELECT id,title,description,severity,affected_area,starts_at,ends_at,published_at,origin,forecast_metric,forecast_target_at,forecast_initial_lead_hours,forecast_window_start,forecast_window_end,reminders,reminder_revision FROM heat_alerts
+    const r = await pool.query(`SELECT id,title,description,severity,affected_area,starts_at,ends_at,published_at,origin,forecast_metric,forecast_target_at,forecast_initial_lead_hours,forecast_window_start,forecast_window_end,forecast_peak_c,reminders,reminder_revision FROM heat_alerts
       WHERE status='published' AND starts_at<=NOW() AND ends_at>NOW()
         AND origin='forecast' AND forecast_metric='feels_like'
         AND forecast_target_at<=NOW()+INTERVAL '24 hours'
