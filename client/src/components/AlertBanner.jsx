@@ -5,6 +5,11 @@ export const DEFAULT_REMINDERS=['Bring an umbrella for shade.','Apply sunscreen 
 const icons=new Map(DEFAULT_REMINDERS.map((text,i)=>[text,[Umbrella,Sun,Droplets,Building2,Shirt,Fan][i]]));
 const NOTICE_SEEN_KEY='heatsafe.heat-alerts.notice-seen.v1';
 let openedWithoutStorage=false;
+// A successful explicit login starts a new notice cycle.
+export function resetVisitNotice(){
+  openedWithoutStorage=false;
+  try{sessionStorage.removeItem(NOTICE_SEEN_KEY);}catch{}
+}
 // sessionStorage belongs to this browser tab and survives refresh/navigation.
 // Claim once when an eligible user notice actually opens, not on every route.
 function claimVisitNotice(){

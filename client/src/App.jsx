@@ -19,7 +19,7 @@ import Profile from './modules/user/Profile.jsx';
 import UserManagement from './modules/admin/UserManagement.jsx';
 import CentreVerification from './modules/admin/CentreVerification.jsx';
 import AlertManagement from './modules/admin/AlertManagement.jsx';
-import AlertBanner,{UserAlertCards} from './components/AlertBanner.jsx';
+import AlertBanner,{UserAlertCards,resetVisitNotice} from './components/AlertBanner.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 
 const btn = (label, fn, kind = 'primary', icon = null) => (
@@ -447,6 +447,7 @@ function App() {
         setMode={AM}
         guest={() => AM('public')}
         done={u => {
+          if (u.role !== 'admin') resetVisitNotice();
           U(u);
           M(u.role === 'admin' ? 'admin' : 'user');
           goPage('overview');
