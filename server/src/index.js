@@ -358,16 +358,24 @@ app.get(
   '/api/weather/history',
   ar(async (req, res) => {
     const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+
     const result = await pool.query(
-      `SELECT date_trunc('day',observed_at)::date AS day,
-              ROUND(AVG(feels_like_c)::numeric,1)::float AS avg_feels_like,
-              ROUND(MAX(feels_like_c)::numeric,1)::float AS max_feels_like,
-              COUNT(*)::int AS readings
-         FROM feels_like_readings
-        WHERE observed_at>=NOW()-($1::text||' days')::interval
-        GROUP BY 1 ORDER BY 1`,
+      `SELECT
+          (observed_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date AS day,
+          ROUND(AVG(feels_like_c)::numeric, 1)::float AS avg_feels_like,
+          ROUND(MAX(feels_like_c)::numeric, 1)::float AS max_feels_like,
+          COUNT(*)::int AS readings,
+          COUNT(*) FILTER (WHERE LOWER(risk_level) = 'low')::int AS low,
+          COUNT(*) FILTER (WHERE LOWER(risk_level) = 'moderate')::int AS moderate,
+          COUNT(*) FILTER (WHERE LOWER(risk_level) = 'high')::int AS high
+       FROM feels_like_readings
+       WHERE observed_at >= NOW() - ($1::text || ' days')::interval
+         AND LOWER(city) = 'kuala lumpur'
+       GROUP BY 1
+       ORDER BY 1`,
       [days]
     );
+
     res.json({ rows: result.rows });
   })
 );

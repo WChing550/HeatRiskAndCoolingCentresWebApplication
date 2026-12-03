@@ -14,6 +14,7 @@ import HeatRisk from './modules/user/HeatRisk.jsx';
 import Community from './modules/user/Community.jsx';
 import ReportReview from './modules/admin/ReportReview.jsx';
 import Analytics from './modules/admin/Analytics.jsx';
+import HeatTrends from './modules/user/HeatTrends.jsx';
 import Profile from './modules/user/Profile.jsx';
 import UserManagement from './modules/admin/UserManagement.jsx';
 import CentreVerification from './modules/admin/CentreVerification.jsx';
@@ -508,7 +509,7 @@ function App() {
                                 : page === 'trends'
                                   ? (isAdmin
                                     ? 'Analyse heat readings over time, compare periods and export reports.'
-                                    : 'Understand recent heat patterns and reporting activity.')
+                                    : 'Explore historical heat readings and risk patterns in Kuala Lumpur.')
                                   : page === 'profile'
                                     ? (isAdmin ? 'Manage your account, security and administrator activity.' : 'Manage account details and security.')
                                     : ['community', 'myreports', 'submit'].includes(page)
@@ -547,14 +548,14 @@ function App() {
             </div>
           )}
 
-          {!isAdmin && authReady && (page==='overview'||page==='heat') && <AlertBanner alerts={alerts} fullOnPage/>} 
+          {!isAdmin && authReady && (page==='overview'||page==='heat') && <AlertBanner alerts={alerts} fullOnPage={page==='heat'}/>} 
 
           {page === 'overview' && (
             isAdmin ? <AdminOverview ctx={ctx} /> : <Overview ctx={ctx} />
           )}
 
           {page === 'heat' && <HeatRisk ctx={ctx} />}
-          {!isAdmin && authReady && (page==='overview'||page==='heat') && <UserAlertCards alerts={alerts}/>}
+          {!isAdmin && authReady && page==='heat' && <UserAlertCards alerts={alerts}/>}
 
           {page === 'centres' && isAdmin && <CentreVerification ctx={ctx} />}
 
@@ -579,7 +580,7 @@ function App() {
           {page === 'alerts' && isAdmin && <AlertManagement ctx={ctx} />}
           {page === 'users' && isAdmin && <UserManagement ctx={ctx} />}
           {page === 'support' && isAdmin && <UserSupport ctx={ctx} />}
-          {page === 'trends' && <Analytics ctx={ctx} />}
+          {page === 'trends' && (isAdmin ? <Analytics ctx={ctx} /> : <HeatTrends ctx={ctx} />)}
           {page === 'profile' && user && <Profile ctx={ctx} />}
 
           <footer className="footer">
