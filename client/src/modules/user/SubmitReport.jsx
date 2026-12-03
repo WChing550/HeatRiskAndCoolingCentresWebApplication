@@ -6,7 +6,7 @@ import {
   Mic,
   Square,
   Sparkles,
-  LoaderCircle
+  LoaderCircle, CircleHelp, CircleAlert, CheckCircle
 } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import '../../submit-report.css';
@@ -609,6 +609,31 @@ export default function SubmitReport({ ctx }) {
 
 
 
+  // Presentation only: keep the existing prediction and manual selection logic.
+  const suggestedCategory = prediction?.auto_suggest && CATEGORIES.includes(prediction.suggested_category)
+    ? prediction.suggested_category : '';
+  const categoryNotice = manualCategoryRef.current && form.category ? {
+    tone: 'manual', Icon: CheckCircle, title: 'Category selected manually',
+    message: `Your selected category: ${form.category}.`,
+    hint: suggestedCategory && suggestedCategory !== form.category ? `AI suggested ${suggestedCategory}. Your selection is kept.` : ''
+  } : predicting ? {
+    tone: 'neutral', Icon: LoaderCircle, title: 'Analysing your description…',
+    message: 'Identifying the most suitable report category.'
+  } : predictionError ? {
+    tone: 'error', Icon: CircleAlert, title: 'AI detection unavailable', message: predictionError
+  } : suggestedCategory ? {
+    tone: suggestedCategory === 'Unsafe heat conditions' ? 'heat' : 'cooling',
+    Icon: Sparkles, title: 'AI-assisted category detection',
+    message: `Suggested category: ${suggestedCategory}`,
+    hint: 'You can change the suggested category if necessary.'
+  } : prediction ? {
+    tone: 'neutral', Icon: CircleHelp, title: 'No category suggested',
+    message: "We couldn't confidently identify a suitable category. Please review your description or select a category manually."
+  } : {
+    tone: 'neutral', Icon: Sparkles, title: 'AI-assisted category detection',
+    message: 'Enter a description to automatically suggest a category.'
+  };
+
   if (!user) return null;
 
   return (
@@ -705,46 +730,11 @@ export default function SubmitReport({ ctx }) {
             </select>
           </Field>
 
-          <div className="sr-ai"><strong><Sparkles size={17}/> AI-assisted category detection</strong><div role="status" className="sr-ai-result">
-            {predicting ? (
-              <>
-                <LoaderCircle size={15} />
-                Analysing your description...
-              </>
-            ) : predictionError ? (
-              <span style={{ color: '#b45309' }}>
-                {predictionError}
-              </span>
-            ) : prediction?.auto_suggest &&
-              CATEGORIES.includes(prediction.suggested_category) ? (
-              <>
-                <Sparkles size={16} color="#16a34a" />
-
-                <span style={{ color: '#15803d' }}>
-                  {form.category === prediction.suggested_category
-                    ? `AI suggestion: ${prediction.suggested_category}`
-                    : `AI suggested ${prediction.suggested_category}. Your selection is kept.`}
-
-                </span>
-              </>
-            ) : prediction?.category === 'Unrelated' ? (
-              <span style={{ color: '#b45309' }}>
-                Your description may not match the available report categories.
-                Please review it or select a category manually.
-              </span>
-            ) : prediction ? (
-              <span style={{ color: '#b45309' }}>
-                Unable to confidently determine the category.
-                Please select a category manually.
-              </span>
-            ) : (
-              <span style={{ color: '#6b7280' }}>
-                Enter a description to automatically suggest a category.
-              </span>
-            )}
+          <div className={`sr-ai sr-category-ai sr-ai--${categoryNotice.tone}`} role="status" aria-live="polite">
+            <strong><categoryNotice.Icon size={18} aria-hidden="true"/> {categoryNotice.title}</strong>
+            <div className="sr-ai-result">{categoryNotice.message}</div>
+            {categoryNotice.hint && <small>{categoryNotice.hint}</small>}
           </div>
-
-          <small>You can change the suggested category if necessary.</small></div>
         </div>
         </section>
         <section className="sr-section sr-evidence"><div className="sr-section-head"><span><Camera size={23}/></span><div><h3>03 · Supporting evidence</h3><p>Add photos of the reported issue.</p></div><b className="sr-count">{photos.length} / 5</b></div>
