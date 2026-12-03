@@ -77,6 +77,7 @@ export default function HeatRisk({ ctx }) {
 
   const risk = weather?.risk_level;
   const personal = weatherScope === 'location';
+  const placeName=weather?.location_name || (weather?.city && weather.city!=='My location'?weather.city:'Place name unavailable');
 
   return (
     <>
@@ -196,19 +197,15 @@ export default function HeatRisk({ ctx }) {
 
           <small className="lastread">
             {personal
-              ? `My location · ${weather?.city || 'Detected coordinates'}`
+              ? `My location · ${placeName}`
               : 'Kuala Lumpur'}
             {' · '}
             {weather?.observed_at ? forecastTime(weather.observed_at) + ' MYT' : 'Reading unavailable'}
           </small>
 
 
-          {personal && userCoords && (
-            <small className="weather-coordinates">
-              {Number(userCoords.latitude).toFixed(4)}°,{' '}
-              {Number(userCoords.longitude).toFixed(4)}°
-            </small>
-          )}
+          {personal && weather?.location_name && <a className="weather-location-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Location name © OpenStreetMap contributors</a>}
+
         </div>
 
         {!isAdmin && (
