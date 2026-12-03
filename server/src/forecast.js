@@ -212,7 +212,7 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
           await c.query("INSERT INTO heat_alerts(title,description,severity,ends_at,status,published_at,weather_forecast_batch_id,forecast_target_at,forecast_window_start,forecast_window_end,forecast_lead_hours,forecast_initial_lead_hours,affected_area,starts_at,origin,automation_key,automation_managed,forecast_metric) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::double precision,CASE WHEN $5::varchar='published' THEN $11::double precision ELSE NULL END,'Kuala Lumpur',$12,'forecast',$13,TRUE,'feels_like')", [...fields, clock, p.key]);
           outcomes.push({ date: p.date, action: status === 'published' ? 'published' : 'draft', lead_hours: p.lead_hours });
         }
-        await c.query('UPDATE heat_alerts SET reminders=$1::jsonb,reminder_revision=$2 WHERE automation_key=$3',[JSON.stringify(reminderSettings.reminders),reminderSettings.revision,p.key]);
+        await c.query('UPDATE heat_alerts SET reminders=$1::jsonb,reminder_revision=$2,forecast_peak_c=$3 WHERE automation_key=$4',[JSON.stringify(reminderSettings.reminders),reminderSettings.revision,p.peak.feels_like_c,p.key]);
       }
       const coveredStart = +new Date(points[0].target_at), coveredEnd = +new Date(points.at(-1).target_at) + HOUR;
       for (const a of existing) {

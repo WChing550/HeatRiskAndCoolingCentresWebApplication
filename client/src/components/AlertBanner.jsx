@@ -1,9 +1,8 @@
 import React,{useEffect,useState} from 'react';
-import {AlertTriangle,Info,MapPin,CalendarClock,Umbrella,Sun,Droplets,Building2,ArrowUpRight,BellRing,X,ChevronRight} from 'lucide-react';
-import {heatIndexLabel} from '../lib/api.js';
+import {AlertTriangle,Info,MapPin,CalendarClock,Umbrella,Sun,Droplets,Building2,ArrowUpRight,BellRing,X,ChevronRight,Shirt,Fan,CheckCircle2,ThermometerSun} from 'lucide-react';
 import {ViewportModal} from './Shared.jsx';
-export const DEFAULT_REMINDERS=['Bring an umbrella for shade.','Apply sunscreen before going outdoors.','Carry drinking water and stay hydrated.','Go to the nearest cooling centre.'];
-const icons=[Umbrella,Sun,Droplets,Building2];
+export const DEFAULT_REMINDERS=['Bring an umbrella for shade.','Apply sunscreen before going outdoors.','Carry drinking water and stay hydrated.','Go to the nearest cooling centre.','Wear lightweight, breathable clothing.','Bring a small portable fan when going outdoors.'];
+const icons=new Map(DEFAULT_REMINDERS.map((text,i)=>[text,[Umbrella,Sun,Droplets,Building2,Shirt,Fan][i]]));
 const NOTICE_SEEN_KEY='heatsafe.heat-alerts.notice-seen.v1';
 let openedWithoutStorage=false;
 // sessionStorage belongs to this browser tab and survives refresh/navigation.
@@ -23,14 +22,24 @@ export const alertStart=a=>a.origin==='forecast'?(a.forecast_window_start||a.for
 export const alertEnd=a=>a.origin==='forecast'?(a.forecast_window_end||a.ends_at):a.ends_at;
 export const alertWindow=a=>alertStart(a)?`${time(alertStart(a))}${alertEnd(a)?' – '+time(alertEnd(a)):''} MYT`:'Time window unavailable';
 const chronological=alerts=>[...alerts].sort((a,b)=>(Date.parse(alertStart(a))||0)-(Date.parse(alertStart(b))||0)||String(a.id).localeCompare(String(b.id)));
+export function predictedHeatIndex(alert){
+  const valid=v=>v!=null&&v!==''&&Number.isFinite(Number(v))&&Number(v)>=-100&&Number(v)<=100;
+  if(valid(alert.forecast_peak_c))return Number(alert.forecast_peak_c);
+  // Legacy records: read an explicitly labelled value, never a date or arbitrary number.
+  const text=String(alert.description||'');
+  const match=text.match(/\bPredicted\s+(?:Heat\s+Index|feels[- ]like(?:\s+temperature)?)\s*:\s*(-?\d+(?:\.\d+)?)\s*°?\s*C\b/i)
+    ||text.match(/\bpredicted\s+peak\s+heat\s+index\s+(?:is|:)\s*(-?\d+(?:\.\d+)?)\s*°?\s*C\b/i);
+  return match&&valid(match[1])?Number(match[1]):null;
+}
 export function AlertCard({alert,preview=false,statusLabel='',onFindCentre}){
   const forecast=alert.origin==='forecast',Icon=alert.severity==='High'?AlertTriangle:Info;
-  const items=Array.isArray(alert.reminders)&&alert.reminders.length===4?alert.reminders:DEFAULT_REMINDERS;
+  const items=Array.isArray(alert.reminders)&&alert.reminders.length>0?alert.reminders:DEFAULT_REMINDERS;
+  const peak=predictedHeatIndex(alert);
   return <article className={'alertcard heat-advisory '+alert.severity}>
     <div className="ha-heading"><span className="ha-icon"><Icon size={29}/></span><div><div className="ha-eyebrow">HEATSAFE KL · {forecast?'FORECAST ADVISORY':'HEAT ADVISORY'}</div><h3>{forecast?`${alert.severity} Heat Risk Forecast`:alert.title||'Heat advisory'}</h3></div><div className="ha-badges">{statusLabel&&<span className="pill draft">{statusLabel}</span>}{preview&&<span className="pill draft">Preview</span>}</div></div>
     <div className="ha-subtitle"><span><MapPin size={19}/>{alert.affected_area||'Kuala Lumpur'}</span>{alertStart(alert)&&<span><CalendarClock size={19}/><span>{time(alertStart(alert))}{alertEnd(alert)?<> – <br className="ha-mobile-break"/>{time(alertEnd(alert))}</>:''} MYT</span></span>}</div>
-    <p className="ha-description">{heatIndexLabel(alert.description)||'Review the heat forecast and plan your activities accordingly.'}</p>
-    <section className="ha-reminders" aria-label="Heat safety reminders"><h4>Reminder</h4><ol>{items.map((text,i)=>{const ReminderIcon=icons[i];return <li key={i}><span className="ha-number">{i+1}</span><ReminderIcon size={23}/><span>{text}</span></li>;})}</ol></section>
+    <div className="ha-prediction"><span className="ha-prediction-icon"><ThermometerSun size={29}/></span><span className="ha-prediction-label">Predicted Heat Index</span><strong>{peak==null?'Not available':<>{peak.toFixed(1)}<small>°C</small></>}</strong></div>
+    <section className="ha-reminders" aria-label="Heat safety reminders"><h4>Reminders</h4><ol>{items.map((text,i)=>{const ReminderIcon=icons.get(text)||CheckCircle2;return <li key={i}><span className="ha-number">{i+1}</span><ReminderIcon size={23}/><span>{text}</span></li>;})}</ol></section>
     <div className="ha-bottom"><a href="#/centres" onClick={onFindCentre}>Find a cooling centre <ArrowUpRight size={17}/></a></div>
   </article>;
 }

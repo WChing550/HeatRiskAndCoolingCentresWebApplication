@@ -3,10 +3,12 @@ export const DEFAULT_REMINDERS=Object.freeze([
   'Apply sunscreen before going outdoors.',
   'Carry drinking water and stay hydrated.',
   'Go to the nearest cooling centre.',
+  'Wear lightweight, breathable clothing.',
+  'Bring a small portable fan when going outdoors.',
 ]);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 export function validateReminders(value){
-  if(!Array.isArray(value)||value.length!==4||value.some(t=>typeof t!=='string'))throw fail('Enter all four reminders.');
+  if(!Array.isArray(value)||value.length<1||value.length>20||value.some(t=>typeof t!=='string'))throw fail('Enter between 1 and 20 reminders.');
   const items=value.map(t=>t.trim().replace(/\s+/g,' '));
   if(items.some(t=>t.length<3||t.length>240))throw fail('Each reminder must contain 3–240 characters.');
   return items;
