@@ -154,7 +154,7 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
         />
       </div>
 
-      {uploadError && <small role="alert" style={{ color: assessments[i]?.reason === 'category_mismatch' ? '#c2410c' : '#a16207' }}>{uploadError}</small>}
+      {uploadError && <small role="alert" className="sr-field-error">{uploadError}</small>}
       {previews.length > 0 && (
         <div className="sr-previews">
           {previews.map((src, i) => (
@@ -190,6 +190,8 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
 export default function SubmitReport({ ctx }) {
   const { user, refresh, setPage, E: setError, S: setSuccess, Field } = ctx;
   const [form, setForm] = useState({ ...EMPTY_REPORT });
+  const [touched, setTouched] = useState({});
+  const touch = key => setTouched(previous => ({ ...previous, [key]: true }));
   const [photos, setPhotos] = useState([]);
   const [screening, setScreening] = useState({ category: '', userId: null, results: new Map() });
   const [retry, setRetry] = useState(0);
@@ -609,6 +611,29 @@ export default function SubmitReport({ ctx }) {
 
 
 
+  const valid = {
+    location: !!form.location.trim(),
+    area: REPORT_AREAS.includes(form.area),
+    description: !!form.description.trim(),
+    category: CATEGORIES.includes(form.category),
+    photos: photos.length > 0,
+    screening: screeningComplete
+  };
+  const requirements = [
+    ['location', 'Provide the incident address', locating ? 'Detecting location…' : 'Enter an address or use your location.'],
+    ['area', 'Select incident area', 'Choose the area where the incident occurred.'],
+    ['description', 'Enter report description', 'Describe the issue you observed.'],
+    ['category', 'Select report category', predicting ? 'AI is analysing your description…' : 'Choose a category manually or use the AI suggestion.'],
+    ['photos', 'Upload at least one photo', 'Add 1–5 supporting photos.'],
+    ['screening', 'Complete AI photo screening', !valid.photos ? 'Upload photos first.' : !valid.category ? 'Select a category first.' : assessments.some(r => r?.error) ? 'Retry failed photo screening.' : 'Wait for all photos to be screened.']
+  ];
+  const completed = requirements.filter(([key]) => valid[key]).length;
+  const allComplete = completed === requirements.length;
+  const busy = submitting || predicting || locating;
+  const canReview = hasUnrelated && allComplete && !busy && !quotaLoading && !!reviewQuota && reviewQuota.remaining > 0;
+  const canPublish = allComplete && screeningReady && !busy;
+  const fieldError = (key, message) => touched[key] && !valid[key] ? <small id={`sr-error-${key}`} className="sr-field-error" role="alert">{message}</small> : null;
+
   // Presentation only: keep the existing prediction and manual selection logic.
   const suggestedCategory = prediction?.auto_suggest && CATEGORIES.includes(prediction.suggested_category)
     ? prediction.suggested_category : '';
@@ -647,7 +672,8 @@ export default function SubmitReport({ ctx }) {
       <form className="sr-form" onSubmit={submitReport}>
         <section className="sr-section sr-location"><div className="sr-section-head"><span><MapPin size={23}/></span><div><h3>01 · Incident location</h3><p>Where did the issue occur?</p></div></div><div className="sr-location-grid">
         <Field label="Location / address *">
-          <input required value={form.location} disabled={locating || submitting} onChange={e => { setForm(previous => ({ ...previous, location: e.target.value, latitude: '', longitude: '', area: '' })); setAreaMessage('Select the area for this incident address.'); }} placeholder="Street, landmark or neighbourhood" />
+          <input required aria-invalid={!!touched.location && !valid.location} aria-describedby={touched.location && !valid.location ? "sr-error-location" : undefined} onBlur={() => touch("location")} value={form.location} disabled={locating || submitting} onChange={e => { setForm(previous => ({ ...previous, location: e.target.value, latitude: '', longitude: '', area: '' })); setAreaMessage('Select the area for this incident address.'); }} placeholder="Street, landmark or neighbourhood" />
+          {fieldError("location", "Please provide the incident address.")}
         </Field>
         <div className="locatebtn">
           <button type="button" className="btn secondary"  onClick={locateForReport} disabled={locating || submitting}>
@@ -655,9 +681,10 @@ export default function SubmitReport({ ctx }) {
           </button>
         </div>
         <div className="span2">
-          <div className="field">
+          <div className="field" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) touch("area"); }}>
             <span>Area *</span>
-            <SearchableSelect label="Incident area (required)" value={form.area} options={REPORT_AREAS} emptyLabel="Select incident area" allowEmpty={false} disabled={locating || submitting} onChange={value => { setField('area', value); setAreaMessage(''); }}/>
+            <SearchableSelect label="Incident area (required)" value={form.area} options={REPORT_AREAS} emptyLabel="Select incident area" allowEmpty={false} disabled={locating || submitting} onChange={value => { setField('area', value); setAreaMessage(''); touch('area'); }}/>
+            {fieldError('area', 'Please select the incident area.')}
           </div>
           <small role="status">{areaMessage || 'Choose the area where the incident occurred, not necessarily where you live.'}</small>
         </div>
@@ -689,6 +716,9 @@ export default function SubmitReport({ ctx }) {
           <div className="report-description-input">
             <textarea
               id="report-description"
+              onBlur={() => touch("description")}
+              aria-invalid={!!touched.description && !valid.description}
+              aria-describedby={touched.description && !valid.description ? "sr-error-description" : undefined}
               required
               rows={5}
               disabled={submitting}
@@ -708,6 +738,7 @@ export default function SubmitReport({ ctx }) {
               {isListening ? <Square size={16} /> : <Mic size={19} />}
             </button>
           </div>
+          {fieldError("description", "Please enter a report description.")}
           {isListening && <small className="report-listening" role="status">Listening... Speak now.</small>}
           {speechError && <small className="report-speech-error" role="alert">{speechError}</small>}
           <small className="report-description-hint">Type or tap the microphone to describe the issue.</small>
@@ -718,6 +749,9 @@ export default function SubmitReport({ ctx }) {
               required
               disabled={submitting}
               value={form.category}
+              onBlur={() => touch("category")}
+              aria-invalid={!!touched.category && !valid.category}
+              aria-describedby={touched.category && !valid.category ? "sr-error-category" : undefined}
               onChange={e => selectCategory(e.target.value)}
             >
               <option value="">Select a category</option>
@@ -728,6 +762,7 @@ export default function SubmitReport({ ctx }) {
                 </option>
               ))}
             </select>
+            {fieldError("category", "Please select a report category.")}
           </Field>
 
           <div className={`sr-ai sr-category-ai sr-ai--${categoryNotice.tone}`} role="status" aria-live="polite">
@@ -739,7 +774,8 @@ export default function SubmitReport({ ctx }) {
         </section>
         <section className="sr-section sr-evidence"><div className="sr-section-head"><span><Camera size={23}/></span><div><h3>03 · Supporting evidence</h3><p>Add photos of the reported issue.</p></div><b className="sr-count">{photos.length} / 5</b></div>
         <div className="span2">
-          <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={setPhotos} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
+          <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={files => { setPhotos(files); touch("photos"); }} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
+          {fieldError("photos", "Please upload at least one supporting photo.")}
           <div className="sr-ai"><strong><ShieldCheck size={18}/> AI photo screening</strong><small>AI checks photo relevance, not whether the incident is genuine.</small></div>
           {hasUnrelated && (
             <div role="alert" className="sr-warning">
@@ -767,6 +803,15 @@ export default function SubmitReport({ ctx }) {
         </div>
 
         </section>
+        <section className="sr-requirements" aria-labelledby="sr-requirements-title">
+          <div className="sr-requirements-head"><h3 id="sr-requirements-title">Submission requirements</h3><span>{completed} / {requirements.length} completed</span></div>
+          <progress value={completed} max={requirements.length} aria-label="Submission requirements completed" />
+          <ul>{requirements.map(([key, label, hint]) => <li key={key} className={valid[key] ? 'is-complete' : ''}>
+            {valid[key] ? <CheckCircle size={18} aria-hidden="true"/> : <CircleHelp size={18} aria-hidden="true"/>}
+            <div><strong>{label}</strong>{!valid[key] && <small>{hint}</small>}</div>
+          </li>)}</ul>
+          <p role="status" aria-live="polite">{submitting ? 'Submitting your report…' : !allComplete ? 'Complete the remaining requirements to continue.' : locating ? 'Waiting for location detection…' : predicting ? 'Waiting for category detection…' : hasUnrelated ? quotaLoading ? 'Checking manual review allowance…' : quotaError ? 'Retry the review allowance check or replace unrelated photos.' : !reviewQuota || reviewQuota.remaining <= 0 ? 'Manual review is unavailable. Remove or replace unrelated photos to publish.' : 'Ready to request manual review. Unrelated photos prevent automatic publication.' : 'All requirements completed. Your report is ready to publish.'}</p>
+        </section>
         <div className="sr-actions">
           <button
             type="button"
@@ -782,16 +827,7 @@ export default function SubmitReport({ ctx }) {
               type="submit"
               value="manual_review"
               className="btn primary"
-              disabled={
-                !screeningComplete ||
-                submitting ||
-                predicting ||
-                locating ||
-                quotaLoading ||
-                !reviewQuota ||
-                reviewQuota.remaining <= 0 ||
-                !REPORT_AREAS.includes(form.area)
-              }
+              disabled={!canReview}
             >
               {submitting && submissionMode === 'manual_review'
                 ? 'Requesting review…'
@@ -802,13 +838,7 @@ export default function SubmitReport({ ctx }) {
               type="submit"
               value="publish"
               className="btn primary"
-              disabled={
-                !screeningReady ||
-                submitting ||
-                predicting ||
-                locating ||
-                !REPORT_AREAS.includes(form.area)
-              }
+              disabled={!canPublish}
             >
               {submitting
                 ? 'Publishing…'

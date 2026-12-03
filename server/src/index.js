@@ -96,6 +96,8 @@ const upload = multer({
 const ar = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const str = (x) => (typeof x === 'string' ? x.trim() : '');
+const FULL_NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M} /]{2,60}$/u;
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const toNum = (x) => (x === '' || x == null ? null : Number(x));
 const file = (req) => (req.file ? '/uploads/' + req.file.filename : null);
 const facilitiesList = (value) => str(value).split(',').map((x) => x.trim()).filter(Boolean);
@@ -156,12 +158,14 @@ app.post(
   limiter,
   ar(async (req, res) => {
     const { fullName, email, username, password } = req.body;
+    if (!FULL_NAME_REGEX.test(str(fullName))) return res.status(400).json({error:'Full name must contain 2–60 characters: letters, spaces and slash (/) only.'});
+    if (!USERNAME_REGEX.test(str(username))) return res.status(400).json({error:'Username must contain 3–20 letters, numbers or underscores.'});
     const invalid =
-      !str(fullName) ||
+      !FULL_NAME_REGEX.test(str(fullName)) ||
       !str(email) ||
-      !str(username) ||
+      !USERNAME_REGEX.test(str(username)) ||
       !EMAIL_REGEX.test(str(email)) ||
-      !PASSWORD_REGEX.test(String(password || ''));
+      typeof password !== 'string' || !PASSWORD_REGEX.test(password);
     if (invalid) {
       return res.status(400).json({
         error:
@@ -245,6 +249,8 @@ app.patch(
   '/api/account/profile',
   auth,
   ar(async (req, res) => {
+    if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({error:'Full name must contain 2–60 characters: letters, spaces and slash (/) only.'});
+    if (!USERNAME_REGEX.test(str(req.body.username))) return res.status(400).json({error:'Username must contain 3–20 letters, numbers or underscores.'});
     try {
       const result = await pool.query(
         'UPDATE users SET full_name=$1,username=$2,updated_at=NOW() WHERE id=$3 RETURNING *',
@@ -263,13 +269,14 @@ app.patch(
   '/api/account/password',
   auth,
   ar(async (req, res) => {
-    if (String(req.body.newPassword || '').length < 8) {
-      return res.status(400).json({ error: 'New password must have at least 8 characters.' });
+    if (typeof req.body.newPassword !== 'string' || !PASSWORD_REGEX.test(req.body.newPassword)) {
+      return res.status(400).json({ error: 'New password must have at least 8 characters, including uppercase, lowercase and a number.' });
     }
     const result = await pool.query('SELECT password_hash FROM users WHERE id=$1', [req.session.user.id]);
     if (!(await bcrypt.compare(String(req.body.currentPassword || ''), result.rows[0].password_hash))) {
       return res.status(400).json({ error: 'Current password is incorrect.' });
     }
+    if (await bcrypt.compare(req.body.newPassword, result.rows[0].password_hash)) return res.status(400).json({error:'New password must differ from current password.'});
     await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [
       await bcrypt.hash(req.body.newPassword, 12),
       req.session.user.id,

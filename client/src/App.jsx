@@ -100,6 +100,12 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [page, authMode]);
 
+  useEffect(() => {
+    if (!success || page !== 'profile') return;
+    const timer = setTimeout(() => S(''), 3000);
+    return () => clearTimeout(timer);
+  }, [success, page]);
+
   function goPage(target) {
     if(isAdmin && ['verification','centreform'].includes(target))target='centres';
     if (target === 'centres' && /^#\/centres\/\d+$/.test(location.hash)) {
@@ -544,9 +550,9 @@ function App() {
           )}
 
           {success && (
-            <div className="success">
+            <div className={page === 'profile' ? 'profile-toast' : 'success'} role="status">
               {success}
-              <button onClick={() => S('')}>×</button>
+              <button aria-label="Dismiss notification" onClick={() => S('')}>×</button>
             </div>
           )}
 

@@ -35,7 +35,7 @@ function validateProfile({ fullName, username }) {
 
   if (!name) errors.fullName = 'Full name is required.';
   else if (name.length < 2 || name.length > 60) errors.fullName = 'Full name must be 2 to 60 characters.';
-  else if (!/^[\p{L}\s'.-]+$/u.test(name)) errors.fullName = 'Use letters, spaces, apostrophes, dots or hyphens only.';
+  else if (!/^(?=.*\p{L})[\p{L}\p{M} /]{2,60}$/u.test(name)) errors.fullName = 'Use letters, spaces and slash (/) only.';
 
   if (!uname) errors.username = 'Username is required.';
   else if (uname.length < 3 || uname.length > 20) errors.username = 'Username must be 3 to 20 characters.';
@@ -68,7 +68,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
 
   const setField = (key, value) => {
     setProfile(previous => ({ ...previous, [key]: value }));
-    setErrors(previous => ({ ...previous, [key]: '' }));
+    setErrors(previous => ({ ...previous, [key]: validateProfile({ ...profile, [key]: value })[key] || '' }));
   };
 
   function pickAvatar(event) {
@@ -160,18 +160,18 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
 
       <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
         <Field label="Full name">
-          <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} aria-invalid={!!errors.fullName} />
+          <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} disabled={saving} aria-invalid={!!errors.fullName} />
           {errors.fullName && <span style={errorStyle}>{errors.fullName}</span>}
         </Field>
         <Field label="Username">
-          <input value={profile.username} onChange={e => setField('username', e.target.value)} aria-invalid={!!errors.username} />
+          <input value={profile.username} onChange={e => setField('username', e.target.value)} disabled={saving} aria-invalid={!!errors.username} />
           {errors.username && <span style={errorStyle}>{errors.username}</span>}
         </Field>
         <Field label="Email">
           <input value={user.email} disabled readOnly />
           <small className="profile-hint">Your email is your sign-in address and can't be changed here.</small>
         </Field>
-        <button className="btn primary" disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save profile'}</button>
+        <button className="btn primary" disabled={!dirty || saving || Object.keys(validateProfile(profile)).length > 0}>{saving ? 'Saving…' : 'Save profile'}</button>
       </form>
     </section>
   );

@@ -21,7 +21,7 @@ const COPY = {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_REGEX = /^[a-zA-Z0-9_-]{3,20}$/;
+const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 // Password input with a show/hide (eye) button. Each field keeps its own visibility state.
@@ -170,12 +170,14 @@ function Auth({ home, mode, setMode, done, guest }) {
     if (isRegister) {
       if (!form.fullName.trim()) {
         errors.fullName = 'Please enter your full name.';
+      } else if (!/^(?=.*\p{L})[\p{L}\p{M} /]{2,60}$/u.test(form.fullName.trim())) {
+        errors.fullName = 'Use 2–60 characters: letters, spaces and slash (/) only.';
       }
 
       if (!form.username.trim()) {
         errors.username = 'Please enter a username.';
       } else if (!USERNAME_REGEX.test(form.username.trim())) {
-        errors.username = 'Username must be 3–20 characters and contain only letters, numbers, underscores, or hyphens.';
+        errors.username = 'Username must be 3–20 characters and contain only letters, numbers or underscores.';
       }
 
       if (!form.email.trim()) {

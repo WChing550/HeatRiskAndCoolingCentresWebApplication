@@ -1,7 +1,7 @@
 import {REPORT_LABELS,reportState,reportTone} from '../lib/reportStatus.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Upload, MapPin, FileText, Eye, DoorOpen, Coffee, HelpCircle, Wallet } from 'lucide-react';
+import { Upload, MapPin, FileText, Eye, EyeOff, DoorOpen, Coffee, HelpCircle, Wallet } from 'lucide-react';
 import { api, asset, dt, status } from '../lib/api.js';
 
 export const CENTRE_ACCESS = {
@@ -213,114 +213,50 @@ export function ReportCard({ r }) {
 }
 
 export function PasswordPanel() {
-  const [f, F] = useState({
-    currentPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  });
+  const empty = { currentPassword: '', newPassword: '', confirmPassword: '' };
+  const [f, F] = useState(empty);
+  const [visible, V] = useState({});
   const [msg, M] = useState('');
   const [msgType, MT] = useState('');
   const [busy, B] = useState(false);
-
-  function updateField(name, value) {
-    F(previous => ({ ...previous, [name]: value }));
-    M('');
-    MT('');
-  }
-
+  const errors = {};
+  if (f.newPassword && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(f.newPassword)) errors.newPassword = 'Use at least 8 characters, including uppercase, lowercase and a number.';
+  else if (f.newPassword && f.newPassword === f.currentPassword) errors.newPassword = 'New password must differ from current password.';
+  if (f.confirmPassword && f.confirmPassword !== f.newPassword) errors.confirmPassword = 'Passwords do not match.';
+  const valid = Object.values(f).every(Boolean) && !Object.keys(errors).length;
+  useEffect(() => {
+    if (msgType !== 'success') return;
+    const timer = setTimeout(() => M(''), 3000);
+    return () => clearTimeout(timer);
+  }, [msg, msgType]);
   async function submit(e) {
     e.preventDefault();
-    M('');
-    MT('');
-
-    if (f.newPassword !== f.confirmPassword) {
-      M('New password and confirm password do not match.');
-      MT('error');
-      return;
-    }
-
-    if (f.newPassword.length < 8) {
-      M('New password must contain at least 8 characters.');
-      MT('error');
-      return;
-    }
-
-    B(true);
+    if (!valid || busy) return;
+    B(true); M(''); MT('');
     try {
-      const result = await api('/account/password', {
-        method: 'PATCH',
-        body: JSON.stringify({
-          currentPassword: f.currentPassword,
-          newPassword: f.newPassword,
-        }),
-      });
-
-      M(result.message || 'Password updated successfully.');
-      MT('success');
-      F({ currentPassword: '', newPassword: '', confirmPassword: '' });
-    } catch (e) {
-      M(e.message || 'Unable to update password. Please check your current password and try again.');
-      MT('error');
-    } finally {
-      B(false);
-    }
+      const result = await api('/account/password', { method: 'PATCH', body: JSON.stringify({currentPassword:f.currentPassword,newPassword:f.newPassword}) });
+      F(empty); V({}); M(result.message || 'Password updated successfully.'); MT('success');
+    } catch (e) { M(e.message || 'Unable to update password.'); MT('error'); }
+    finally { B(false); }
   }
-
-  return (
-    <Panel title="Account security" sub="Update your password">
-      <form className="stack" onSubmit={submit}>
-        <Field label="Current password">
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={f.currentPassword}
-            onChange={e => updateField('currentPassword', e.target.value)}
-          />
-        </Field>
-
-        <Field label="New password (8+ characters)">
-          <input
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            required
-            value={f.newPassword}
-            onChange={e => updateField('newPassword', e.target.value)}
-          />
-        </Field>
-
-        <Field label="Confirm new password">
-          <input
-            type="password"
-            autoComplete="new-password"
-            minLength={8}
-            required
-            value={f.confirmPassword}
-            onChange={e => updateField('confirmPassword', e.target.value)}
-            aria-invalid={Boolean(f.confirmPassword) && f.newPassword !== f.confirmPassword}
-          />
-        </Field>
-
-        {msg && (
-          <small
-            role={msgType === 'error' ? 'alert' : 'status'}
-            style={{
-              display: 'block',
-              color: msgType === 'error' ? '#b42318' : '#16803c',
-              marginTop: '2px',
-            }}
-          >
-            {msg}
-          </small>
-        )}
-
-        <button className="btn secondary" type="submit" disabled={busy}>
-          {busy ? 'Updating password…' : 'Update password'}
-        </button>
-      </form>
-    </Panel>
-  );
+  return <Panel title="Account security" sub="Update your password">
+    <form className="stack profile-password-form" onSubmit={submit} noValidate>
+      {[[ 'currentPassword','Current password'],['newPassword','New password (8+ characters)'],['confirmPassword','Confirm new password']].map(([key,label]) => {
+        const error = errors[key] || (key === 'currentPassword' && msgType === 'error' && /current password/i.test(msg) ? msg : '');
+        return <div className="field" key={key}>
+          <label htmlFor={'security-'+key}>{label}</label>
+          <div className="profile-password-wrap">
+            <input id={'security-'+key} type={visible[key]?'text':'password'} autoComplete={key==='currentPassword'?'current-password':'new-password'} required disabled={busy} value={f[key]} aria-invalid={!!error} onChange={e=>{F(prev=>({...prev,[key]:e.target.value}));M('');MT('');}} />
+            <button type="button" className="profile-password-eye" aria-label={(visible[key]?'Hide ':'Show ')+label.toLowerCase()} aria-pressed={!!visible[key]} onClick={()=>V(prev=>({...prev,[key]:!prev[key]}))}>{visible[key]?<EyeOff size={18}/>:<Eye size={18}/>}</button>
+          </div>
+          {error && <small className="profile-field-error" role="alert">{error}</small>}
+        </div>;
+      })}
+      {msg && msgType==='error' && !/current password/i.test(msg) && <small className="profile-field-error" role="alert">{msg}</small>}
+      {msg && msgType==='success' && <div className="profile-toast" role="status">{msg}<button type="button" aria-label="Dismiss notification" onClick={()=>M('')}>×</button></div>}
+      <button className="btn primary" type="submit" disabled={!valid || busy}>{busy?'Updating password…':'Update password'}</button>
+    </form>
+  </Panel>;
 }
 
 /* Accessible viewport dialog shared by website pages */

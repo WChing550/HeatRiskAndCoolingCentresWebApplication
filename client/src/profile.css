@@ -191,3 +191,11 @@ html[data-theme="dark"] .resident-profile[data-profile-tab="help"],html[data-the
 html[data-theme="dark"] .resident-profile[data-profile-tab="security"],html[data-theme="dark"] .resident-profile [data-tab="security"] {--pr-accent:#a3dfb8;--pr-tint:#2d473b;}
 html[data-theme="dark"] .resident-profile .saved-actions .btn:last-child {color:#f3a4b8;}
 @media(max-width:650px){.profile-page.resident-profile .panel{padding:16px}.resident-profile .profile-account-form{grid-template-columns:1fr}.resident-profile .ci-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.resident-profile .profile-tabs{flex-wrap:nowrap}.resident-profile .profile-hero-main h2{font-size:20px}}
+
+/* Profile notifications and password controls */
+.profile-toast {position:fixed;top:20px;right:20px;z-index:10000;display:flex;align-items:center;gap:18px;padding:14px 18px;background:#e5f3ee;color:#216d49;border:1px solid #a7cfb7;border-radius:12px;box-shadow:0 8px 28px #0002;max-width:calc(100vw - 40px);}
+.profile-toast button,.profile-password-eye {background:transparent;border:0;color:inherit;cursor:pointer;padding:8px;display:grid;place-items:center;box-shadow:none;}
+.profile-password-wrap {position:relative;width:100%;}
+.profile-password-wrap input {width:100%;padding-right:48px!important;}
+.profile-password-eye {position:absolute;right:5px;top:50%;transform:translateY(-50%);color:var(--muted);}
+.profile-field-error {color:#b42318;font-size:13px;}
