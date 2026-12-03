@@ -109,3 +109,28 @@
 
 .review-register td[data-label="Cooling centre"] b,.review-register td[data-label="Cooling centre"] small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
 .review-register td[data-label="Cooling centre"] small{margin-top:7px;color:var(--muted);font-size:11px;}
+
+.bulk-centre-delete-dialog .formactions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 24px;
+}
+.bulk-centre-delete-dialog .formactions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 0;
+  padding: 12px 20px;
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .bulk-centre-delete-dialog .formactions { gap: 12px; }
+  .bulk-centre-delete-dialog .formactions .btn { padding: 12px; font-size: 13px; }
+}

@@ -113,18 +113,11 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
     s.json({user: u.rows[0], reports: r.rows});
   }));
 
-  app.patch('/api/admin/users/:id/status', auth, admin, ar(async (q, s) => {
-    const id = q.params.id, st = q.body.status;
-    if (!isId(id)) return bad(s, 'User not found.', 404);
-    if (!['active', 'deactivated'].includes(st)) return bad(s, 'Status must be active or deactivated.');
-    if (String(q.session.user.id) === String(id)) return bad(s, 'You cannot change the status of your own account.');
-    const r = await pool.query('UPDATE users SET account_status=$1,updated_at=NOW() WHERE id=$2 RETURNING id,full_name,email,username,role,account_status', [st, id]);
-    if (!r.rowCount) return bad(s, 'User not found.', 404);
-    // Deactivation takes effect immediately: end every live session this user has.
-    if (st === 'deactivated') await pool.query("DELETE FROM user_sessions WHERE sess->'user'->>'id'=$1", [String(id)]).catch(e => console.error('Session cleanup failed:', e.message));
-    await logActivity(q, {action: st === 'active' ? 'Activated user account' : 'Deactivated user account', module: 'User Management', recordType: 'user', recordId: id, summary: `${st === 'active' ? 'Activated' : 'Deactivated'} account of ${r.rows[0].full_name} (${r.rows[0].email})`});
-    s.json(r.rows[0]);
-  }));
+  app.patch('/api/admin/users/:id/status', auth, admin, (_q, s) => {
+    s.status(410).json({
+      error: 'Account status is managed automatically. Manual activation and deactivation are unavailable.',
+    });
+  });
 
   /* ================= 2. CENTRE VERIFICATION ================= */
   app.get('/api/admin/verification', auth, admin, ar(async (_q, s) => {
