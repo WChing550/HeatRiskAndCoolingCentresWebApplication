@@ -496,7 +496,7 @@ function App() {
                   : page === 'centres'
                     ? (isAdmin ? 'Manage centre details, photos and AI verification.' : 'Explore verified cooling locations in Kuala Lumpur.')
                     : page === 'reports'
-                      ? 'Review community submissions and record decisions with evidence.'
+                      ? 'Review community submissions and record moderation decisions.'
                       : page === 'verification'
                           ? 'View automatically collected venue details, pictures and source-link results.'
                           : page === 'alerts'
@@ -547,7 +547,7 @@ function App() {
             </div>
           )}
 
-          {!isAdmin && authReady && <AlertBanner alerts={alerts} fullOnPage={page==='overview'||page==='heat'}/>} 
+          {!isAdmin && authReady && (page==='overview'||page==='heat') && <AlertBanner alerts={alerts} fullOnPage/>} 
 
           {page === 'overview' && (
             isAdmin ? <AdminOverview ctx={ctx} /> : <Overview ctx={ctx} />

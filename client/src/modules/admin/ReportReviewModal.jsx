@@ -28,15 +28,14 @@ export default function ReportReviewModal({
   setSuccess,
   asset,
   dt,
-  Field,
-  Photo
+  Field
 }) {
   const [rv, setRv] = useState({
     status: 'approved',
     note: ''
   });
 
-  const [reviewPhoto, setReviewPhoto] = useState(null);
+  const [reviewError,setReviewError]=useState('');
   const [saving,setSaving]=useState(false);
 
   const [language, setLanguage] = useState('auto');
@@ -50,7 +49,7 @@ export default function ReportReviewModal({
 
   useEffect(() => {
     setRv({status:'approved',note:''});
-    setReviewPhoto(null);
+    setReviewError('');
     setLanguage('auto');
     setTargetLanguage('en');
     setTranslation(null);
@@ -100,38 +99,32 @@ export default function ReportReviewModal({
   async function reviewReport(event) {
     event.preventDefault();
 
-    if (!selected) return;
+    if (!selected||saving) return;
 
     const action=event.nativeEvent.submitter?.value||'approve';
     if(action==='remove'&&!window.confirm('Remove this report permanently from Community? It will remain in the author’s My Reports as Removed.'))return;
-    if(action==='reject'&&!rv.note.trim()){setError('Enter a reason before rejecting this report.');return;}
-    setSaving(true);
-    const formData = new FormData();
+    if(action==='reject'&&!rv.note.trim()){setReviewError('Enter a reason before rejecting this report.');return;}
+    setReviewError('');setError('');setSaving(true);
+    const body={action,note:rv.note};
 
-    formData.append('action', action);
-    formData.append('note', rv.note);
-
-    if (reviewPhoto) {
-      formData.append('reviewImage', reviewPhoto);
-    }
 
     try {
-      await api(
+      const saved=await api(
         `/admin/reports/${selected.id}/review`,
         {
           method: 'POST',
-          body: formData,
+          body: JSON.stringify(body),
         }
       );
 
-      setSuccess({approve:'Report approved and published.',reject:'Report rejected.',republish:'Report republished. Earlier flags were resolved.',remove:'Report removed from Community.'}[action]);
+      setSuccess({approve:'Report approved and published.',reject:'Report rejected.',republish:'Report republished. Earlier flags were resolved.',remove:'Report removed from Community.'}[action]+(saved.account_deactivated?` The account was automatically deactivated after ${saved.rejected_removed_reports} rejected or removed reports.`:''));
       setSelected(null);
-      setReviewPhoto(null);
+      setReviewError('');
       setRv({ status: 'approved', note: '' });
 
       await refresh();
     } catch (error) {
-      setError(error.message);
+      setReviewError(error.message);setError(error.message);
     } finally {setSaving(false);}
   }
 
@@ -139,7 +132,7 @@ export default function ReportReviewModal({
 
   return (
     <ViewportModal
-      onClose={() => setSelected(null)}
+      onClose={() => {if(!saving)setSelected(null);}}
       labelledBy="report-review-dialog-title"
     >
       <div className="modalhead">
@@ -315,21 +308,11 @@ export default function ReportReviewModal({
       )}
 
       {/* Administrator evidence */}
-      {selected.review_image_url && (
-        <div className="evidence">
-          <b>Administrator review photo</b>
-          <img
-            src={asset(selected.review_image_url)}
-            alt="Administrator review evidence"
-          />
-        </div>
-      )}
-
       <div className="report-current-state"><span className={'pill '+reportTone(reportState(selected))}>{REPORT_LABELS[reportState(selected)]}</span><span>AI photo check: <b>{{relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'}[selected.ai_relevance]||'Not assessed'}</b></span></div>
       {isAdmin&&['under_review','temporarily_hidden'].includes(reportState(selected))&&<form className="stack report-decision" onSubmit={reviewReport}>
         {reportState(selected)==='under_review'?<p>This user requested administrator review after an AI photo check. Approval publishes the report and records the administrator decision.</p>:<><p>This report was temporarily hidden after {selected.flag_count||5} active flags. Review the evidence before republishing or removing it.</p>{selected.flags?.length>0&&<ul className="report-flags">{selected.flags.map((f,i)=><li key={i}><b>{String(f.reason).replaceAll('_',' ')}</b>{f.details&&<p>{f.details}</p>}</li>)}</ul>}</>}
         <Field label={reportState(selected)==='under_review'?'Review note (required when rejecting)':'Moderation note (optional)'}><textarea rows={3} value={rv.note} onChange={e=>setRv(p=>({...p,note:e.target.value}))} maxLength={2000}/></Field>
-        {reportState(selected)==='under_review'&&<Photo label="Review evidence photo (optional)" file={reviewPhoto} onChange={setReviewPhoto}/>}
+        {reviewError&&<p className="notice" role="alert">{reviewError}</p>}
         <div className="actions">{reportState(selected)==='under_review'?<><button type="submit" value="approve" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Approve</button><button type="submit" value="reject" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Reject</button></>:<><button type="submit" value="republish" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Republish</button><button type="submit" value="remove" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Remove</button></>}</div>
       </form>}
 
