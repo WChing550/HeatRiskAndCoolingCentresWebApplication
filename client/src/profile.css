@@ -199,3 +199,14 @@ html[data-theme="dark"] .resident-profile .saved-actions .btn:last-child {color:
 .profile-password-wrap input {width:100%;padding-right:48px!important;}
 .profile-password-eye {position:absolute;right:5px;top:50%;transform:translateY(-50%);color:var(--muted);}
 .profile-field-error {color:#b42318;font-size:13px;}
+
+/* Field-specific validation, including dark mode and shared security form. */
+.profile-page { --profile-error: #b42318; }
+html[data-theme="dark"] .profile-page { --profile-error: #ffaaa3; }
+.profile-page .field input[aria-invalid="true"],
+.profile-page.resident-profile .field input[aria-invalid="true"] { border-color: var(--profile-error); }
+.profile-page .field input[aria-invalid="true"]:focus,
+.profile-page.resident-profile .field input[aria-invalid="true"]:focus { outline: 2px solid var(--profile-error); outline-offset: 1px; }
+.profile-page .profile-field-error, .profile-page .field > .profile-field-error { display:block; color:var(--profile-error); font-size:13px; line-height:1.45; margin-top:4px; font-weight:400; }
+.profile-avatar-error { flex-basis:100%; }
+.profile-form-error { grid-column:1/-1; color:var(--profile-error); font-size:13px; margin:0; }

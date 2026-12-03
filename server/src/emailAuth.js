@@ -18,11 +18,11 @@ const validTracking = t => typeof t === 'string' && /^[a-f0-9]{64}$/.test(t);
 
 /* ---------- tokens: only a SHA-256 hash is stored, the raw token only goes in the email ---------- */
 
-async function issueToken(userId, purpose, minutes, tracking) {
+async function issueToken(db, userId, purpose, minutes, tracking) {
   // one active token per user per purpose
-  await pool.query('DELETE FROM email_tokens WHERE user_id=$1 AND purpose=$2', [userId, purpose]);
+  await db.query('DELETE FROM email_tokens WHERE user_id=$1 AND purpose=$2', [userId, purpose]);
   const token = crypto.randomBytes(32).toString('hex');
-  await pool.query(
+  await db.query(
     "INSERT INTO email_tokens(user_id,purpose,token_hash,expires_at,tracking_hash) VALUES($1,$2,$3,NOW()+make_interval(mins => $4::int),$5)",
     [userId, purpose, sha256(token), minutes, validTracking(tracking) ? sha256(tracking) : null]
   );
@@ -56,7 +56,12 @@ function template({ heading, intro, button, link, note }) {
 /* ---------- senders (exported: register route in index.js calls sendVerification) ---------- */
 
 export async function sendVerification(user, tracking) {
-  const token = await issueToken(user.id, 'verify', VERIFY_MINUTES, tracking);
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const active = await db.query("SELECT id FROM users WHERE id=$1 AND account_status='active' FOR UPDATE", [user.id]);
+    if (!active.rowCount) { await db.query('ROLLBACK'); return; }
+    const token = await issueToken(db, user.id, 'verify', VERIFY_MINUTES, tracking);
   const link = `${clientUrl()}/?verify=${token}`;
   await sendMail({
     to: user.email,
@@ -70,10 +75,17 @@ export async function sendVerification(user, tracking) {
       note: 'This link is valid for 24 hours and can only be used once. If you did not create this account, you can ignore this email.',
     }),
   });
+    await db.query('COMMIT');
+  } catch (e) { await db.query('ROLLBACK'); throw e; } finally { db.release(); }
 }
 
 async function sendReset(user, tracking) {
-  const token = await issueToken(user.id, 'reset', RESET_MINUTES, tracking);
+  const db = await pool.connect();
+  try {
+    await db.query('BEGIN');
+    const active = await db.query("SELECT id FROM users WHERE id=$1 AND account_status='active' FOR UPDATE", [user.id]);
+    if (!active.rowCount) { await db.query('ROLLBACK'); return; }
+    const token = await issueToken(db, user.id, 'reset', RESET_MINUTES, tracking);
   const link = `${clientUrl()}/?token=${token}`;
   await sendMail({
     to: user.email,
@@ -87,6 +99,8 @@ async function sendReset(user, tracking) {
       note: `This link is valid for ${RESET_MINUTES} minutes and can be used once. If you did not request this, you can ignore this email - your password will not change.`,
     }),
   });
+    await db.query('COMMIT');
+  } catch (e) { await db.query('ROLLBACK'); throw e; } finally { db.release(); }
 }
 
 /* ---------- routes ---------- */
@@ -98,7 +112,7 @@ export function registerEmailAuth(app, { ar, str }) {
     limit: 5,
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Too many requests. Please try again in a few minutes.' },
+    message: { code: 'EMAIL_RATE_LIMIT', error: 'Too many requests. Please try again in a few minutes.' },
   });
   const tokenLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -140,6 +154,7 @@ export function registerEmailAuth(app, { ar, str }) {
         "SELECT * FROM users WHERE (LOWER(email)=$1 OR LOWER(username)=$1) AND email_verified=FALSE AND account_status='active' LIMIT 1",
         [login]
       );
+      console.info('[mail] verification resend request accepted for processing');
       if (r.rowCount) sendVerification(r.rows[0], q.body.tracking).catch((e) => console.error('[mail] resend verification failed:', e.message));
     }
     s.json({ message: 'If that account needs verification, a new link has been sent. Please check your inbox.' });
@@ -151,6 +166,7 @@ export function registerEmailAuth(app, { ar, str }) {
     if (!EMAIL_REGEX.test(email)) return s.status(400).json({ error: 'Please enter a valid email address.' });
     const r = await pool.query("SELECT * FROM users WHERE LOWER(email)=$1 AND account_status='active' LIMIT 1", [email]);
     // not awaited on purpose: response time is the same for registered and unregistered emails
+    console.info('[mail] reset request accepted for processing');
     if (r.rowCount) sendReset(r.rows[0], q.body.tracking).catch((e) => console.error('[mail] reset email failed:', e.message));
     s.json({ message: 'If that email is registered, a reset link has been sent.' });
   }));

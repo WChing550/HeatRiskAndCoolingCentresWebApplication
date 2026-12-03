@@ -219,11 +219,12 @@ export function PasswordPanel() {
   const [msg, M] = useState('');
   const [msgType, MT] = useState('');
   const [busy, B] = useState(false);
+  const [serverErrors, setServerErrors] = useState({});
   const errors = {};
   if (f.newPassword && !/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(f.newPassword)) errors.newPassword = 'Use at least 8 characters, including uppercase, lowercase and a number.';
   else if (f.newPassword && f.newPassword === f.currentPassword) errors.newPassword = 'New password must differ from current password.';
   if (f.confirmPassword && f.confirmPassword !== f.newPassword) errors.confirmPassword = 'Passwords do not match.';
-  const valid = Object.values(f).every(Boolean) && !Object.keys(errors).length;
+  const valid = Object.values(f).every(Boolean) && !Object.keys(errors).length && !Object.values(serverErrors).some(Boolean);
   useEffect(() => {
     if (msgType !== 'success') return;
     const timer = setTimeout(() => M(''), 3000);
@@ -236,23 +237,28 @@ export function PasswordPanel() {
     try {
       const result = await api('/account/password', { method: 'PATCH', body: JSON.stringify({currentPassword:f.currentPassword,newPassword:f.newPassword}) });
       F(empty); V({}); M(result.message || 'Password updated successfully.'); MT('success');
-    } catch (e) { M(e.message || 'Unable to update password.'); MT('error'); }
+    } catch (e) {
+      const message = e.message || 'Unable to update password.';
+      if (/^current password/i.test(message)) setServerErrors({ currentPassword: message });
+      else if (/^new password/i.test(message)) setServerErrors({ newPassword: message });
+      else { M(message); MT('error'); }
+    }
     finally { B(false); }
   }
   return <Panel title="Account security" sub="Update your password">
     <form className="stack profile-password-form" onSubmit={submit} noValidate>
       {[[ 'currentPassword','Current password'],['newPassword','New password (8+ characters)'],['confirmPassword','Confirm new password']].map(([key,label]) => {
-        const error = errors[key] || (key === 'currentPassword' && msgType === 'error' && /current password/i.test(msg) ? msg : '');
+        const error = errors[key] || serverErrors[key] || '';
         return <div className="field" key={key}>
           <label htmlFor={'security-'+key}>{label}</label>
           <div className="profile-password-wrap">
-            <input id={'security-'+key} type={visible[key]?'text':'password'} autoComplete={key==='currentPassword'?'current-password':'new-password'} required disabled={busy} value={f[key]} aria-invalid={!!error} onChange={e=>{F(prev=>({...prev,[key]:e.target.value}));M('');MT('');}} />
+            <input id={'security-'+key} type={visible[key]?'text':'password'} autoComplete={key==='currentPassword'?'current-password':'new-password'} required disabled={busy} value={f[key]} aria-invalid={!!error} aria-describedby={error?'security-error-'+key:undefined} onChange={e=>{F(prev=>({...prev,[key]:e.target.value}));setServerErrors(prev=>({...prev,[key]:''}));M('');MT('');}} />
             <button type="button" className="profile-password-eye" aria-label={(visible[key]?'Hide ':'Show ')+label.toLowerCase()} aria-pressed={!!visible[key]} onClick={()=>V(prev=>({...prev,[key]:!prev[key]}))}>{visible[key]?<EyeOff size={18}/>:<Eye size={18}/>}</button>
           </div>
-          {error && <small className="profile-field-error" role="alert">{error}</small>}
+          {error && <small id={'security-error-'+key} className="profile-field-error" role="alert">{error}</small>}
         </div>;
       })}
-      {msg && msgType==='error' && !/current password/i.test(msg) && <small className="profile-field-error" role="alert">{msg}</small>}
+      {msg && msgType==='error' && <small className="profile-field-error" role="alert">{msg}</small>}
       {msg && msgType==='success' && <div className="profile-toast" role="status">{msg}<button type="button" aria-label="Dismiss notification" onClick={()=>M('')}>×</button></div>}
       <button className="btn primary" type="submit" disabled={!valid || busy}>{busy?'Updating password…':'Update password'}</button>
     </form>

@@ -16,3 +16,5 @@
 @media(prefers-reduced-motion:reduce){ .verification-wait svg { animation:none; } }
 
 .email-verification .verification-icon.mail { background:#e5f3ee; color:#216d69; }
+
+.email-verification .btn:disabled { cursor:not-allowed; opacity:.65; }

@@ -52,10 +52,17 @@ function validateAvatar(file) {
 
 /* ---------------- Account ---------------- */
 function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
-  const { user, S: setSuccess, E: setError, Field } = ctx;
+  const { user, Field } = ctx;
   const [profile, setProfile] = useState({ fullName: user.fullName || '', username: user.username || '' });
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState('');
+  const [toast, setToast] = useState('');
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
   const [avatarError, setAvatarError] = useState('');
   const [uploading, setUploading] = useState(false);
 
@@ -64,9 +71,10 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
   }, [user.fullName, user.username]);
 
   const dirty = profile.fullName.trim() !== user.fullName || profile.username.trim() !== user.username;
-  const errorStyle = { color: '#dc2626', fontSize: 13, marginTop: 4, display: 'block' };
+
 
   const setField = (key, value) => {
+    setFormError('');
     setProfile(previous => ({ ...previous, [key]: value }));
     setErrors(previous => ({ ...previous, [key]: validateProfile({ ...profile, [key]: value })[key] || '' }));
   };
@@ -82,6 +90,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
 
   async function uploadAvatar() {
     if (!avatarFile) return;
+    setAvatarError('');
     setUploading(true);
     try {
       const formData = new FormData();
@@ -89,22 +98,23 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
       const result = await api('/account/avatar', { method: 'POST', body: formData });
       ctx.U(result.user);
       setAvatarPreviewFile(null);
-      setSuccess('Profile photo updated.');
+      setToast('Profile photo updated.');
     } catch (error) {
-      setError(error.message);
+      setAvatarError(error.message || 'Unable to update profile photo.');
     } finally {
       setUploading(false);
     }
   }
 
   async function removeAvatar() {
+    setAvatarError('');
     setUploading(true);
     try {
       const result = await api('/account/avatar', { method: 'DELETE' });
       ctx.U(result.user);
-      setSuccess('Profile photo removed.');
+      setToast('Profile photo removed.');
     } catch (error) {
-      setError(error.message);
+      setAvatarError(error.message || 'Unable to update profile photo.');
     } finally {
       setUploading(false);
     }
@@ -112,6 +122,8 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
 
   async function saveProfile(event) {
     event.preventDefault();
+    if (saving || !dirty || errors.username || errors.fullName) return;
+    setFormError('');
     const found = validateProfile(profile);
     setErrors(found);
     if (Object.keys(found).length) return;
@@ -121,9 +133,15 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
       const payload = { fullName: profile.fullName.trim(), username: profile.username.trim() };
       const result = await api('/account/profile', { method: 'PATCH', body: JSON.stringify(payload) });
       ctx.U(result.user);
-      setSuccess('Profile updated.');
+      setErrors({});
+      setToast('Profile updated.');
     } catch (error) {
-      setError(error.message);
+      const message = error.message || 'Unable to save profile. Please try again.';
+      if (/username.*(?:already|taken|exists|in use)/i.test(message)) {
+        setErrors(previous => ({ ...previous, username: 'This username is already taken. Please choose another username.' }));
+      } else {
+        setFormError(message);
+      }
     } finally {
       setSaving(false);
     }
@@ -155,24 +173,26 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
             <small className="profile-hint">JPG, PNG or WebP, up to {MAX_AVATAR_MB} MB</small>
           )}
         </div>
-        {avatarError && <span style={errorStyle}>{avatarError}</span>}
+        {avatarError && <small className="profile-field-error profile-avatar-error" role="alert">{avatarError}</small>}
       </div></>}
 
       <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
         <Field label="Full name">
-          <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} disabled={saving} aria-invalid={!!errors.fullName} />
-          {errors.fullName && <span style={errorStyle}>{errors.fullName}</span>}
+          <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} disabled={saving} aria-invalid={!!errors.fullName} aria-describedby={errors.fullName ? "profile-fullName-error" : undefined} />
+          {errors.fullName && <small id="profile-fullName-error" className="profile-field-error" role="alert">{errors.fullName}</small>}
         </Field>
         <Field label="Username">
-          <input value={profile.username} onChange={e => setField('username', e.target.value)} disabled={saving} aria-invalid={!!errors.username} />
-          {errors.username && <span style={errorStyle}>{errors.username}</span>}
+          <input value={profile.username} onChange={e => setField('username', e.target.value)} disabled={saving} aria-invalid={!!errors.username} aria-describedby={errors.username ? "profile-username-error" : undefined} />
+          {errors.username && <small id="profile-username-error" className="profile-field-error" role="alert">{errors.username}</small>}
         </Field>
         <Field label="Email">
           <input value={user.email} disabled readOnly />
           <small className="profile-hint">Your email is your sign-in address and can't be changed here.</small>
         </Field>
-        <button className="btn primary" disabled={!dirty || saving || Object.keys(validateProfile(profile)).length > 0}>{saving ? 'Saving…' : 'Save profile'}</button>
+        {formError && <p className="profile-form-error" role="alert">{formError}</p>}
+        <button className="btn primary" disabled={!dirty || saving || !!errors.username || !!errors.fullName || Object.keys(validateProfile(profile)).length > 0}>{saving ? 'Saving…' : 'Save profile'}</button>
       </form>
+      {toast && <div className="profile-toast" role="status">{toast}<button type="button" aria-label="Dismiss notification" onClick={() => setToast('')}>×</button></div>}
     </section>
   );
 }

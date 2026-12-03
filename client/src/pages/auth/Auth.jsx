@@ -58,6 +58,23 @@ function Auth({ home, mode, setMode, done, guest }) {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
+  const [resendUntil, setResendUntil] = useState(0);
+  const [now, setNow] = useState(Date.now());
+  const remaining = Math.max(0, Math.ceil((resendUntil - now) / 1000));
+  function startCooldown(seconds = 60) {
+    const time = Date.now(); setNow(time); setResendUntil(time + seconds * 1000);
+  }
+  useEffect(() => {
+    if (!resendUntil) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [resendUntil]);
+  function resendError(err) {
+    if (err.code === 'EMAIL_RATE_LIMIT' || /too many requests/i.test(err.message || '')) {
+      startCooldown(900);
+      setError('Too many email requests. Please wait before trying again.');
+    } else setError(err.message);
+  }
   // When set, a "Resend verification email" button is shown (value = email or username to resend to)
   const [resendLogin, setResendLogin] = useState('');
   const [resetToken, setResetToken] = useState(
@@ -238,7 +255,7 @@ function Auth({ home, mode, setMode, done, guest }) {
         };
 
         const data = await api('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
-        setMode('check-email');
+        startCooldown(); setMode('check-email');
         setResendTarget(payload.email);
         setForm((prev) => ({ ...prev, login: payload.email, password: '', confirmPassword: '' }));
         // The server tells us whether the verification email went out
@@ -247,7 +264,7 @@ function Auth({ home, mode, setMode, done, guest }) {
         const email = form.email.trim().toLowerCase();
         const tracking = makeTracking();
         await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, tracking }) });
-        setTracking(tracking); setResetEmail(email); setMode('check-reset-email');
+        startCooldown(); setTracking(tracking); setResetEmail(email); setMode('check-reset-email');
       } else if (isReset) {
         const data = await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: resetToken, password: form.password }) });
         const url = new URL(window.location.href); url.searchParams.delete('token');
@@ -272,32 +289,34 @@ function Auth({ home, mode, setMode, done, guest }) {
   }
 
   async function handleResend() {
+    if (busy || remaining) return;
     setBusy(true);
     setError('');
     setSuccess('');
     try {
-      const nextTracking = makeTracking();
+      const nextTracking = tracking || makeTracking();
       const data = await api('/auth/resend-verification', {
         method: 'POST',
         body: JSON.stringify({ login: resendLogin || resendTarget.trim(), tracking: nextTracking }),
       });
+      startCooldown();
       setTracking(nextTracking);
       setSuccess(data.message);
-      setResendLogin('');
     } catch (err) {
-      setError(err.message);
+      resendError(err);
     } finally {
       setBusy(false);
     }
   }
 
   async function resendReset() {
+    if (busy || remaining) return;
     setBusy(true); setError(''); setSuccess('');
     try {
-      const nextTracking = makeTracking();
+      const nextTracking = tracking || makeTracking();
       await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: resetEmail, tracking: nextTracking }) });
-      setTracking(nextTracking); setSuccess('If that email is registered, a new reset link has been sent.');
-    } catch (e) { setError(e.message); } finally { setBusy(false); }
+      startCooldown(); setTracking(nextTracking); setSuccess('If that email is registered, a new reset link has been sent.');
+    } catch (e) { resendError(e); } finally { setBusy(false); }
   }
 
   return (
@@ -351,7 +370,7 @@ function Auth({ home, mode, setMode, done, guest }) {
             {isResetWaiting && <><div className="verification-address">{resetEmail}</div><div className="verification-wait"><LoaderCircle size={18}/> Waiting for password reset…</div><p className="verification-description">Check your inbox and spam folder. The link is valid for 30 minutes.</p></>}
             {error && <div className="notice" role="alert">{error}</div>}
             {success && <div className="notice success" role="status">{success}</div>}
-            {isResetWaiting && <button type="button" className="btn secondary wide" disabled={busy} onClick={resendReset}>{busy ? 'Please wait…' : 'Resend reset link'}</button>}
+            {isResetWaiting && <button type="button" className="btn secondary wide" disabled={busy || remaining > 0} onClick={resendReset}>{busy ? 'Please wait…' : remaining ? `Resend reset link (${remaining}s)` : 'Resend reset link'}</button>}
             <button type="button" className="btn primary wide" disabled={busy} onClick={() => { if (isResetWaiting) setForm(prev => ({ ...prev, login: resetEmail })); changeMode('login'); }}>{isResetDone ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>
           </div>
         ) : (isPending || isVerification) ? (
@@ -368,7 +387,7 @@ function Auth({ home, mode, setMode, done, guest }) {
             {isPending && <div className="verification-wait"><LoaderCircle size={18}/> Waiting for email verification…</div>}
             {isPending && <p className="verification-description">Check your inbox and spam folder. The link is valid for 24 hours.</p>}
             {isVerification && verificationState === 'failed' && <Field label="Email or username"><input value={resendTarget} onChange={e => setResendTarget(e.target.value)} autoComplete="username" /></Field>}
-            {(isPending || verificationState === 'failed') && <button type="button" className="btn secondary wide" disabled={busy || !resendTarget.trim()} onClick={handleResend}>{busy ? 'Please wait…' : 'Resend verification email'}</button>}
+            {(isPending || verificationState === 'failed') && <button type="button" className="btn secondary wide" disabled={busy || remaining > 0 || !resendTarget.trim()} onClick={handleResend}>{busy ? 'Please wait…' : remaining ? `Resend verification email (${remaining}s)` : 'Resend verification email'}</button>}
             {(isPending || (verificationState !== 'loading')) && <button type="button" className="btn primary wide" onClick={() => { verificationRequest = undefined; changeMode('login'); }}>{verificationState === 'verified' && !isPending ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>}
           </div>
         ) : (<>
@@ -381,8 +400,8 @@ function Auth({ home, mode, setMode, done, guest }) {
 
         {resendLogin && (
           <p className="switch" style={{ margin: '0 0 12px' }}>
-            <button type="button" onClick={handleResend} disabled={busy}>
-              Resend verification email
+            <button type="button" onClick={handleResend} disabled={busy || remaining > 0}>
+              {remaining ? `Resend verification email (${remaining}s)` : 'Resend verification email'}
             </button>
           </p>
         )}
