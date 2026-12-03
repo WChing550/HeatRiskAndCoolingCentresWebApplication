@@ -1,0 +1,16 @@
+/* Scoped verification screens; existing authentication layout is preserved. */
+.email-verification { display:flex; flex-direction:column; gap:14px; }
+.email-verification .verification-icon { width:76px; height:76px; display:grid; place-items:center; border-radius:22px; background:#eaf4fc; color:#286d99; }
+.email-verification .verification-icon.verified { background:#e5f3ee; color:#216d69; }
+.email-verification .verification-icon.failed { background:#fdecec; color:#a33131; }
+.email-verification .verification-icon.loading svg { animation:verification-spin 1.2s linear infinite; }
+@keyframes verification-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce){ .email-verification .verification-icon.loading svg { animation:none; } }
+.email-verification h2 { margin:0; }
+.email-verification .verification-description { font-size:14px; line-height:1.7; color:var(--muted); margin:0; }
+.email-verification .verification-address { padding:12px 15px; border:1px solid var(--line); border-radius:10px; font-weight:600; overflow-wrap:anywhere; }
+.email-verification .btn.wide { margin:0; }
+
+.email-verification .verification-wait { display:flex; align-items:center; gap:10px; padding:12px; border-radius:10px; background:#eaf4fc; color:#286d99; font-size:14px; }
+.verification-wait svg { flex-shrink:0; animation:verification-spin 1.2s linear infinite; }
+@media(prefers-reduced-motion:reduce){ .verification-wait svg { animation:none; } }

@@ -29,6 +29,7 @@ const btn = (label, fn, kind = 'primary', icon = null) => (
   </button>
 );
 
+const VERIFY_TOKEN_IN_URL = new URLSearchParams(window.location.search).has('verify');
 const RESET_TOKEN_IN_URL = new URLSearchParams(window.location.search).has('token');
 
 function App() {
@@ -36,7 +37,7 @@ function App() {
   const [user, U] = useState(null),
     [userCoords, SET_USER_COORDS] = useState(null),
     [authMode, AM] = useState(
-      RESET_TOKEN_IN_URL
+      VERIFY_TOKEN_IN_URL ? 'verify' : RESET_TOKEN_IN_URL
         ? 'reset'
         : location.hash.startsWith('#/centres')
           ? 'public'
@@ -439,7 +440,7 @@ function App() {
     );
   }
 
-  if (!user && authMode !== 'public') {
+  if (authMode === 'verify' || (!user && authMode !== 'public')) {
     return (
       <Auth
         home={() => AM('landing')}

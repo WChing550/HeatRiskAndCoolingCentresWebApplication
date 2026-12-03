@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Sun, ArrowUpRight, Eye, EyeOff } from 'lucide-react';
+import { Sun, ArrowUpRight, Eye, EyeOff, Mail, CheckCircle2, AlertCircle, LoaderCircle } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import ClimateArt from '../../components/ClimateArt.jsx';
 import { Field } from '../../components/Shared.jsx';
 import ThemeToggle from '../../components/ThemeToggle.jsx';
+import './verification.css';
+
+// Share the in-flight request across StrictMode effect replays.
+let verificationRequest;
+const VERIFY_CHANNEL = 'heatsafe-email-verification-v1';
+function openVerificationChannel() {
+  try { return new BroadcastChannel(VERIFY_CHANNEL); } catch { return null; }
+}
 
 const COPY = {
   login: { title: 'Welcome back', sub: 'Sign in to access heat insights and your reports.', button: 'Sign in' },
@@ -60,6 +68,11 @@ function Auth({ home, mode, setMode, done, guest }) {
     () => new URLSearchParams(window.location.search).get('token') || ''
   );
 
+  const [verificationState, setVerificationState] = useState('loading');
+  const [resendTarget, setResendTarget] = useState('');
+  const [originalTabReady, setOriginalTabReady] = useState(false);
+  const isVerification = mode === 'verify';
+  const isPending = mode === 'check-email';
   const isRegister = mode === 'register';
   const isLogin = mode === 'login';
   const isForgot = mode === 'forgot';
@@ -70,24 +83,68 @@ function Auth({ home, mode, setMode, done, guest }) {
     if (resetToken) setMode('reset');
   }, [resetToken]);
 
-  // Opened from the link in the verification email: /?verify=TOKEN
+  // Verify only when the email-link route is opened.
   useEffect(() => {
-    const token = new URLSearchParams(window.location.search).get('verify');
-    if (!token) return;
-    // remove the token from the address bar straight away (also prevents a double call in React StrictMode)
-    window.history.replaceState({}, '', window.location.pathname);
-    setBusy(true);
-    api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) })
-      .then((data) => {
-        setMode('login');
-        setSuccess(data.message || 'Email verified. You can now sign in.');
-      })
-      .catch((err) => {
-        setMode('login');
-        setError(err.message);
-      })
-      .finally(() => setBusy(false));
-  }, []);
+    if (!isVerification) return;
+    const url = new URL(window.location.href);
+    const token = url.searchParams.get('verify');
+    if (token) {
+      url.searchParams.delete('verify');
+      window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      verificationRequest = api('/auth/verify-email', { method: 'POST', body: JSON.stringify({ token }) });
+    }
+    let active = true;
+    if (!verificationRequest) {
+      setVerificationState('failed');
+      setError('Please open the verification link from your email.');
+      return;
+    }
+    let channel;
+    let retry;
+    let timeout;
+    verificationRequest.then(data => {
+      if (!active) return;
+      setVerificationState('verified');
+      const email = String(data.email || '').trim().toLowerCase();
+      if (!email) return;
+      setForm(prev => ({ ...prev, login: email }));
+      channel = openVerificationChannel();
+      if (!channel) return;
+      const requestId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+      channel.onmessage = ({ data: message }) => {
+        if (message?.type === 'ack' && message.requestId === requestId) {
+          setOriginalTabReady(true);
+          clearInterval(retry);
+          clearTimeout(timeout);
+        }
+      };
+      const notify = () => channel.postMessage({ type: 'verified', email, requestId });
+      notify();
+      retry = setInterval(notify, 700);
+      timeout = setTimeout(() => clearInterval(retry), 10000);
+    }).catch(err => {
+      if (active) { setVerificationState('failed'); setError(err.message); }
+    });
+    return () => { active = false; clearInterval(retry); clearTimeout(timeout); channel?.close(); };
+  }, [isVerification]);
+
+  // Only the waiting tab for this exact account responds.
+  useEffect(() => {
+    if (!isPending || !resendTarget) return;
+    const channel = openVerificationChannel();
+    if (!channel) return;
+    channel.onmessage = ({ data: message }) => {
+      if (message?.type !== 'verified' || message.email !== resendTarget.toLowerCase()) return;
+      channel.postMessage({ type: 'ack', requestId: message.requestId });
+      setForm(prev => ({ ...prev, login: resendTarget, password: '', confirmPassword: '' }));
+      setError('');
+      setFieldErrors({});
+      setResendLogin('');
+      setSuccess('Email verified successfully. You can now sign in.');
+      setMode('login');
+    };
+    return () => channel.close();
+  }, [isPending, resendTarget, setMode]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -188,11 +245,11 @@ function Auth({ home, mode, setMode, done, guest }) {
         };
 
         const data = await api('/auth/register', { method: 'POST', body: JSON.stringify(payload) });
-        setMode('login');
+        setMode('check-email');
+        setResendTarget(payload.email);
         setForm((prev) => ({ ...prev, login: payload.email, password: '', confirmPassword: '' }));
         // The server tells us whether the verification email went out
-        setSuccess(data.message || 'Account created. Please check your email to verify your account.');
-        if (data.emailSent === false) setResendLogin(payload.email);
+        if (data.emailSent === false) setError('Account created, but the email could not be sent. Please request a new link below.');
       } else if (isForgot) {
         const data = await api('/auth/forgot-password', {
           method: 'POST',
@@ -232,7 +289,7 @@ function Auth({ home, mode, setMode, done, guest }) {
     try {
       const data = await api('/auth/resend-verification', {
         method: 'POST',
-        body: JSON.stringify({ login: resendLogin }),
+        body: JSON.stringify({ login: resendLogin || resendTarget.trim() }),
       });
       setSuccess(data.message);
       setResendLogin('');
@@ -285,6 +342,24 @@ function Auth({ home, mode, setMode, done, guest }) {
           </span>
         </div>
 
+        {(isPending || isVerification) ? (
+          <div className="email-verification" aria-live="polite">
+            <div className={'verification-icon ' + (isPending ? 'mail' : verificationState)}>
+              {isPending ? <Mail size={34}/> : verificationState === 'verified' ? <CheckCircle2 size={34}/> : verificationState === 'failed' ? <AlertCircle size={34}/> : <LoaderCircle size={34}/>}
+            </div>
+            <div className="eyebrow">ACCOUNT VERIFICATION</div>
+            <h2>{isPending ? 'Check your email' : verificationState === 'verified' ? 'Email verified successfully!' : verificationState === 'failed' ? 'Verification unsuccessful' : 'Verifying your email…'}</h2>
+            <p className="verification-description">{isPending ? 'Verify your email address to activate your account.' : verificationState === 'verified' ? (originalTabReady ? 'Your original HeatSafe KL tab is ready. Close this tab and return there to sign in.' : 'Your account is activated. Return to your original HeatSafe KL tab, or continue here if it is no longer open.') : verificationState === 'failed' ? 'You can request a new verification link below or sign in if you have already verified your email.' : 'Please wait while we confirm your email address.'}</p>
+            {isPending && <div className="verification-address">{form.email}</div>}
+            {error && <div className="notice" role="alert">{error}</div>}
+            {success && <div className="notice success" role="status">{success}</div>}
+            {isPending && <div className="verification-wait"><LoaderCircle size={18}/> Waiting for email verification…</div>}
+            {isPending && <p className="verification-description">Check your inbox and spam folder. The link is valid for 24 hours.</p>}
+            {isVerification && verificationState === 'failed' && <Field label="Email or username"><input value={resendTarget} onChange={e => setResendTarget(e.target.value)} autoComplete="username" /></Field>}
+            {(isPending || verificationState === 'failed') && <button type="button" className="btn secondary wide" disabled={busy || !resendTarget.trim()} onClick={handleResend}>{busy ? 'Please wait…' : 'Resend verification email'}</button>}
+            {(isPending || (verificationState !== 'loading' && !originalTabReady)) && <button type="button" className="btn primary wide" onClick={() => { verificationRequest = undefined; changeMode('login'); }}>{verificationState === 'verified' && !isPending ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>}
+          </div>
+        ) : (<>
         <div className="eyebrow">SECURE COMMUNITY ACCESS</div>
         <h2>{copy.title}</h2>
         <p className="muted">{copy.sub}</p>
@@ -410,6 +485,7 @@ function Auth({ home, mode, setMode, done, guest }) {
           </>
         )}
 
+        </>)}
         <p className="fine">
           Heat Index is informational and is not a substitute for official emergency advice.
         </p>

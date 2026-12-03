@@ -110,8 +110,9 @@ export function registerEmailAuth(app, { ar, str }) {
   app.post('/api/auth/verify-email', tokenLimiter, ar(async (q, s) => {
     const userId = await consumeToken(str(q.body.token), 'verify');
     if (!userId) return s.status(400).json({ error: 'This verification link is invalid or has expired. Please request a new one.' });
-    await pool.query('UPDATE users SET email_verified=TRUE,updated_at=NOW() WHERE id=$1', [userId]);
-    s.json({ message: 'Email verified. You can now sign in.' });
+    const result = await pool.query('UPDATE users SET email_verified=TRUE,updated_at=NOW() WHERE id=$1 RETURNING email', [userId]);
+    if (!result.rowCount) return s.status(400).json({ error: 'Account no longer exists.' });
+    s.json({ message: 'Email verified. You can now sign in.', email: result.rows[0].email });
   }));
 
   // "Resend verification email" (accepts email or username; same answer whether or not it exists)
