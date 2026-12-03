@@ -18,7 +18,10 @@ const EMPTY_REPORT = {
   location: '',
   area: '',
   latitude: '',
-  longitude: ''
+  longitude: '',
+  locationProof: '',
+  locationFallbackProof: '',
+  location_unverified: false
 };
 
 const CATEGORIES = [
@@ -54,18 +57,6 @@ const REPORT_AREAS = [
   "Other areas"
 ];
 
-function detectArea(address, displayName = '') {
-  const normalize = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const aliases = [['klcc', 'Kuala Lumpur City Centre'], ['ttdi', 'Taman Tun Dr Ismail'], ['taman tun dr ismail', 'Taman Tun Dr Ismail']];
-  const candidates = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x), x]), ...aliases].sort((a, b) => b[0].length - a[0].length);
-  for (const value of [address.neighbourhood, address.suburb, address.quarter, address.city_district, address.town, address.village, displayName]) {
-    const text = ` ${normalize(value)} `;
-    const match = candidates.find(([name]) => text.includes(` ${name} `));
-    if (match) return match[1];
-  }
-  return '';
-}
-
 const MAX_PHOTOS = 5;
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -78,20 +69,6 @@ function screeningMessage(result) {
   if (result.reason === 'category_mismatch') return `Category mismatch: AI suggests ${result.category}.`;
   if (result.reason === 'uncertain_unrelated') return 'Partially relevant — AI is uncertain. Please check it.';
   return 'Partially relevant — please check the photo.';
-}
-
-async function reverseGeocode(lat, lon) {
-  try {
-    const res = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&accept-language=en&lat=${lat}&lon=${lon}`,
-      { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(10000) }
-    );
-    if (!res.ok) throw new Error('Geocoding failed');
-    const data = await res.json();
-    return { location: data.display_name || '', area: detectArea(data.address || {}, data.display_name) };
-  } catch {
-    return { location: '', area: '' };
-  }
 }
 
 function MapPreview({ latitude, longitude }) {
@@ -224,6 +201,14 @@ export default function SubmitReport({ ctx }) {
     screeningComplete && !hasUnrelated;
   const [locating, setLocating] = useState(false);
   const [areaMessage, setAreaMessage] = useState('');
+  const [locationError, setLocationError] = useState('');
+  const [locationMatches, setLocationMatches] = useState([]);
+  const [areaLocked, setAreaLocked] = useState(false);
+  const [allowManual, setAllowManual] = useState(false);
+  const [manualEnabled, setManualEnabled] = useState(false);
+  const needsReview = hasUnrelated;
+  const locationRequest = useRef(0);
+  useEffect(() => () => { locationRequest.current++; }, []);
   const setField = (key, value) => setForm(previous => ({ ...previous, [key]: value }));
 
   const [speechLanguage, setSpeechLanguage] = useState('en-MY');
@@ -238,7 +223,7 @@ export default function SubmitReport({ ctx }) {
 
   // Load the remaining manual review allowance.
   useEffect(() => {
-    if (!user?.id || !hasUnrelated) {
+    if (!user?.id || !needsReview) {
       setReviewQuota(null);
       setQuotaLoading(false);
       setQuotaError('');
@@ -278,7 +263,7 @@ export default function SubmitReport({ ctx }) {
     return () => {
       cancelled = true;
     };
-  }, [user?.id, hasUnrelated, retry]);
+  }, [user?.id, needsReview, retry]);
 
   // Screen each photo sequentially; reuse successful results for unchanged photos.
   useEffect(() => {
@@ -456,35 +441,42 @@ export default function SubmitReport({ ctx }) {
 
   const hasCoords = form.latitude !== '' && form.longitude !== '';
 
-  function locateForReport() {
-    // Temporary test location for development outside Kuala Lumpur.
-    // Remove this block before committing the production-ready version.
-    if (import.meta.env.DEV) {
-      setForm(previous => ({ ...previous, latitude: '3.2150', longitude: '101.7280', location: 'Jalan Genting Klang, Setapak, Kuala Lumpur', area: 'Setapak' }));
-      setAreaMessage('Development mode: Test location selected.');
-      return;
-    }
-
-    if (!navigator.geolocation) { setAreaMessage('Location detection is unavailable. Enter the address and area manually.'); return; }
-    setLocating(true);
-    setAreaMessage('');
-    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
-      const lat = coords.latitude, lon = coords.longitude;
-      try {
-        if (lat < 3 || lat > 3.3 || lon < 101.55 || lon > 101.8) {
-          setAreaMessage('Location is outside the supported Kuala Lumpur region. Enter the incident address manually.');
-          return;
-        }
-        const detected = await reverseGeocode(lat, lon);
-        setForm(previous => ({ ...previous, latitude: detected.location ? String(lat) : '', longitude: detected.location ? String(lon) : '', location: detected.location || '', area: detected.area }));
-        setAreaMessage(detected.area ? 'Area detected. Please confirm it is correct.' : 'Area could not be detected. Please select it manually.');
-      } finally { setLocating(false); }
-    }, () => {
-      setLocating(false);
-      setAreaMessage('Unable to access your location. Enter the address and area manually.');
-    }, { timeout: 15000, maximumAge: 0 });
+  function editLocation(value) {
+    locationRequest.current++;
+    setAllowManual(false); setManualEnabled(false); setLocating(false); setLocationMatches([]); setAreaLocked(false); setLocationError(''); setAreaMessage('');
+    setForm(previous => ({...previous,location:value,latitude:'',longitude:'',area:'',locationProof:'',locationFallbackProof:'',location_unverified:false}));
   }
-
+  function chooseLocation(match) {
+    setForm(previous => ({...previous,...match,locationFallbackProof:'',location_unverified:false}));
+    setAllowManual(false); setManualEnabled(false);
+    setAreaLocked(!!match.area); setLocationMatches([]); setLocationError('');
+    setAreaMessage(match.area ? 'Area automatically identified and locked.' : 'Location found. Area could not be identified; please select it manually.');
+  }
+  async function checkLocation(payload, id) {
+    try {
+      const result = await api('/reports/validate-location',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+      if (id !== locationRequest.current) return;
+      if (!result.matches.length) { setAllowManual(!!result.allowManual); setField('locationFallbackProof',result.locationFallbackProof || ''); setLocationError(result.allowManual ? '' : (result.message || 'No matching location found. Try a more specific address.')); setAreaMessage(''); setManualEnabled(false); }
+      else if (result.matches.length === 1) chooseLocation(result.matches[0]);
+      else { setLocationMatches(result.matches); setAreaMessage('Select the matching incident location below.'); }
+    } catch(error) { if(id === locationRequest.current) { setLocationError(error.message || 'Location validation failed. Please retry.'); } }
+    finally { if(id === locationRequest.current) setLocating(false); }
+  }
+  function validateAddress() {
+    const query = form.location.trim();
+    if (!query || locating || submitting || form.locationProof) return;
+    editLocation(query); setLocating(true);
+    checkLocation({query},locationRequest.current);
+  }
+  function locateForReport() {
+    editLocation(form.location); setLocating(true);
+    const id = locationRequest.current;
+    if (import.meta.env.DEV) { checkLocation({latitude:3.2150,longitude:101.7280},id); return; }
+    if (!navigator.geolocation) {setLocating(false);setLocationError('Location detection unavailable. Enter an address manually.');return;}
+    navigator.geolocation.getCurrentPosition(({coords})=>{
+      if(id === locationRequest.current) checkLocation({latitude:coords.latitude,longitude:coords.longitude},id);
+    },()=>{if(id === locationRequest.current){setLocating(false);setLocationError('Unable to access your location. Enter an address manually.');}}, {timeout:15000,maximumAge:0});
+  }
 
   async function submitReport(event) {
     event.preventDefault();
@@ -496,7 +488,7 @@ export default function SubmitReport({ ctx }) {
       return;
     }
 
-    if (!form.location.trim() || !form.description.trim()) {
+    if ((!form.locationProof && !form.location_unverified) || !form.location.trim() || !form.description.trim()) {
       setError('Please complete the location and description.');
       return;
     }
@@ -517,7 +509,7 @@ export default function SubmitReport({ ctx }) {
     }
 
     if (manualReview) {
-      if (!hasUnrelated) {
+      if (!needsReview) {
         setError('Your report can be published normally.');
         return;
       }
@@ -535,7 +527,7 @@ export default function SubmitReport({ ctx }) {
 
       if (!confirmed) return;
 
-    } else if (!screeningReady) {
+    } else if (!screeningReady || needsReview) {
       setError(
         'Remove or replace unrelated photos, or request manual review.'
       );
@@ -586,9 +578,11 @@ export default function SubmitReport({ ctx }) {
 
       // Reset form and screening state
       setForm({ ...EMPTY_REPORT });
+      setAllowManual(false); setManualEnabled(false); setAreaLocked(false); setAreaMessage(''); setLocationError('');
       setPhotos([]);
       setReviewQuota(null);
       setAreaMessage('');
+      setAreaLocked(false); setLocationMatches([]); setLocationError('');
       cacheRef.current.clear();
 
       setPage('myreports');
@@ -612,7 +606,7 @@ export default function SubmitReport({ ctx }) {
 
 
   const valid = {
-    location: !!form.location.trim(),
+    location: (!!form.locationProof || form.location_unverified) && !!form.location.trim(),
     area: REPORT_AREAS.includes(form.area),
     description: !!form.description.trim(),
     category: CATEGORIES.includes(form.category),
@@ -620,7 +614,7 @@ export default function SubmitReport({ ctx }) {
     screening: screeningComplete
   };
   const requirements = [
-    ['location', 'Provide the incident address', locating ? 'Detecting location…' : 'Enter an address or use your location.'],
+    ['location', 'Confirm incident location', locating ? 'Checking location…' : allowManual && form.locationFallbackProof ? (manualEnabled ? 'Select the area and confirm the unverified address.' : 'Choose Enter location manually or check another address.') : 'Enter an address and check it, or use your location.'],
     ['area', 'Select incident area', 'Choose the area where the incident occurred.'],
     ['description', 'Enter report description', 'Describe the issue you observed.'],
     ['category', 'Select report category', predicting ? 'AI is analysing your description…' : 'Choose a category manually or use the AI suggestion.'],
@@ -630,8 +624,8 @@ export default function SubmitReport({ ctx }) {
   const completed = requirements.filter(([key]) => valid[key]).length;
   const allComplete = completed === requirements.length;
   const busy = submitting || predicting || locating;
-  const canReview = hasUnrelated && allComplete && !busy && !quotaLoading && !!reviewQuota && reviewQuota.remaining > 0;
-  const canPublish = allComplete && screeningReady && !busy;
+  const canReview = needsReview && allComplete && !busy && !quotaLoading && !!reviewQuota && reviewQuota.remaining > 0;
+  const canPublish = allComplete && screeningReady && !needsReview && !busy;
   const fieldError = (key, message) => touched[key] && !valid[key] ? <small id={`sr-error-${key}`} className="sr-field-error" role="alert">{message}</small> : null;
 
   // Presentation only: keep the existing prediction and manual selection logic.
@@ -672,21 +666,27 @@ export default function SubmitReport({ ctx }) {
       <form className="sr-form" onSubmit={submitReport}>
         <section className="sr-section sr-location"><div className="sr-section-head"><span><MapPin size={23}/></span><div><h3>01 · Incident location</h3><p>Where did the issue occur?</p></div></div><div className="sr-location-grid">
         <Field label="Location / address *">
-          <input required aria-invalid={!!touched.location && !valid.location} aria-describedby={touched.location && !valid.location ? "sr-error-location" : undefined} onBlur={() => touch("location")} value={form.location} disabled={locating || submitting} onChange={e => { setForm(previous => ({ ...previous, location: e.target.value, latitude: '', longitude: '', area: '' })); setAreaMessage('Select the area for this incident address.'); }} placeholder="Street, landmark or neighbourhood" />
-          {fieldError("location", "Please provide the incident address.")}
+          <input required maxLength={250} aria-invalid={!!locationError} onBlur={() => touch('location')} value={form.location} disabled={locating || submitting} onChange={e => editLocation(e.target.value)} placeholder="Street, landmark or neighbourhood" />
+          {locationError && <small role="alert" className="sr-field-error">{locationError}</small>}
+          {!form.locationProof && !manualEnabled && <button type="button" className="sr-check-address" disabled={locating || submitting || !form.location.trim()} onClick={validateAddress}>{locating ? 'Checking location…' : 'Check address'}</button>}
+          {allowManual && form.locationFallbackProof && <small role="status">Unable to automatically verify this address. You may enter the location manually.</small>}
+          {allowManual && form.locationFallbackProof && <button type="button" className="sr-check-address" disabled={submitting || locating} onClick={()=>{setManualEnabled(!manualEnabled);setForm(previous=>({...previous,area:'',location_unverified:false}));setAreaMessage(manualEnabled?'':'Select the incident area manually.');}}>{manualEnabled?'Cancel manual entry':'Enter location manually'}</button>}
+          {form.locationProof && <small className="sr-location-ok" role="status"><CheckCircle size={14}/> Location matched within Kuala Lumpur.</small>}
         </Field>
         <div className="locatebtn">
           <button type="button" className="btn secondary"  onClick={locateForReport} disabled={locating || submitting}>
             <LocateFixed size={15} /> {locating ? 'Locating…' : 'Use my location'}
           </button>
         </div>
+        {locationMatches.length > 0 && <div className="span2 sr-location-matches"><strong>Select the correct location</strong>{locationMatches.map(match => <button type="button" key={match.locationProof} onClick={()=>chooseLocation(match)}>{match.location}</button>)}</div>}
         <div className="span2">
           <div className="field" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) touch("area"); }}>
             <span>Area *</span>
-            <SearchableSelect label="Incident area (required)" value={form.area} options={REPORT_AREAS} emptyLabel="Select incident area" allowEmpty={false} disabled={locating || submitting} onChange={value => { setField('area', value); setAreaMessage(''); touch('area'); }}/>
-            {fieldError('area', 'Please select the incident area.')}
+            <SearchableSelect label="Incident area (required)" value={form.area} options={REPORT_AREAS} emptyLabel="Select incident area" allowEmpty={false} disabled={locating || submitting || (!form.locationProof && !(manualEnabled && form.locationFallbackProof)) || areaLocked} onChange={value => { setForm(previous => ({...previous,area:value,location_unverified:false})); touch('area'); }}/>
+            {(form.locationProof || (manualEnabled && form.locationFallbackProof)) && !areaMessage && fieldError('area', 'Please select the incident area.')}
           </div>
           <small role="status">{areaMessage || 'Choose the area where the incident occurred, not necessarily where you live.'}</small>
+          {manualEnabled && allowManual && form.locationFallbackProof && <label style={{display:'flex',alignItems:'flex-start',gap:8,marginTop:12}}><input type="checkbox" style={{width:'auto',flexShrink:0}} checked={form.location_unverified} disabled={submitting || !REPORT_AREAS.includes(form.area)} onChange={e=>setField('location_unverified',e.target.checked)}/><span>I confirm that the incident address and selected area are correct.</span></label>}
         </div>
         {hasCoords && (
           <div className="span2">
@@ -777,7 +777,7 @@ export default function SubmitReport({ ctx }) {
           <PhotoDropzone label="Supporting photos * (1–5)" files={photos} onChange={files => { setPhotos(files); touch("photos"); }} assessments={assessments} category={form.category} onRetry={() => setRetry(n => n + 1)} disabled={submitting} />
           {fieldError("photos", "Please upload at least one supporting photo.")}
           <div className="sr-ai"><strong><ShieldCheck size={18}/> AI photo screening</strong><small>AI checks photo relevance, not whether the incident is genuine.</small></div>
-          {hasUnrelated && (
+          {needsReview && (
             <div role="alert" className="sr-warning">
               <strong style={{ color: '#b91c1c' }}>Unrelated photo detected</strong>
               <p style={{ fontSize: 13, margin: '8px 0' }}>
@@ -810,7 +810,7 @@ export default function SubmitReport({ ctx }) {
             {valid[key] ? <CheckCircle size={18} aria-hidden="true"/> : <CircleHelp size={18} aria-hidden="true"/>}
             <div><strong>{label}</strong>{!valid[key] && <small>{hint}</small>}</div>
           </li>)}</ul>
-          <p role="status" aria-live="polite">{submitting ? 'Submitting your report…' : !allComplete ? 'Complete the remaining requirements to continue.' : locating ? 'Waiting for location detection…' : predicting ? 'Waiting for category detection…' : hasUnrelated ? quotaLoading ? 'Checking manual review allowance…' : quotaError ? 'Retry the review allowance check or replace unrelated photos.' : !reviewQuota || reviewQuota.remaining <= 0 ? 'Manual review is unavailable. Remove or replace unrelated photos to publish.' : 'Ready to request manual review. Unrelated photos prevent automatic publication.' : 'All requirements completed. Your report is ready to publish.'}</p>
+          <p role="status" aria-live="polite">{submitting ? 'Submitting your report…' : !allComplete ? 'Complete the remaining requirements to continue.' : locating ? 'Waiting for location detection…' : predicting ? 'Waiting for category detection…' : needsReview ? quotaLoading ? 'Checking manual review allowance…' : quotaError ? 'Retry the review allowance check or replace unrelated photos.' : !reviewQuota || reviewQuota.remaining <= 0 ? 'Manual review is unavailable. Replace unrelated photos, or try again tomorrow.' : 'Ready to request manual review.' : 'All requirements completed. Your report is ready to publish.'}</p>
         </section>
         <div className="sr-actions">
           <button
@@ -822,7 +822,7 @@ export default function SubmitReport({ ctx }) {
             Cancel
           </button>
 
-          {hasUnrelated ? (
+          {needsReview ? (
             <button
               type="submit"
               value="manual_review"

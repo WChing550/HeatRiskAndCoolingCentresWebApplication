@@ -475,6 +475,110 @@ const REPORT_AREAS = [
   'Other areas'
 ];
 
+// Report location lookup: explicit requests only, serialized for the public geocoder.
+const locationProofKey = crypto.randomBytes(32);
+let locationQueue = Promise.resolve();
+let lastLocationLookup = 0;
+const locationCache = new Map();
+async function reportGeocode(params) {
+  const key = new URLSearchParams(params).toString();
+  const cached = locationCache.get(key);
+  if (cached && Date.now() - cached.time < 3600000) return cached.data;
+  const job = locationQueue.then(async () => {
+    const hit = locationCache.get(key);
+    if (hit && Date.now() - hit.time < 3600000) return hit.data;
+    await new Promise(resolve => setTimeout(resolve, Math.max(0, 1100 - (Date.now() - lastLocationLookup))));
+    lastLocationLookup = Date.now();
+    const response = await fetch(`https://nominatim.openstreetmap.org/${params.lat ? 'reverse' : 'search'}?${key}`, {
+      headers: { Accept: 'application/json', 'User-Agent': 'HeatSafeKL/1.0 (report location validation)' }, signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw new Error('Location service unavailable');
+    const data = await response.json();
+    if (locationCache.size >= 500) locationCache.delete(locationCache.keys().next().value);
+    locationCache.set(key, {data, time: Date.now()});
+    return data;
+  });
+  locationQueue = job.catch(() => {});
+  return job;
+}
+function reportLocationResult(row, userId) {
+  const a = row.address || {};
+  const lat = Number(row.lat), lon = Number(row.lon);
+  const normalize = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!inKL(lat, lon) || a.country_code !== 'my' || ![a.state, a.city, a.state_district].some(x => ['kuala lumpur','federal territory of kuala lumpur','wilayah persekutuan kuala lumpur'].includes(normalize(x))) || !row.display_name) return null;
+  if (['city','state','country','administrative'].includes(row.addresstype) && !a.suburb && !a.neighbourhood) return null;
+  const aliases = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x),x]), ['klcc','Kuala Lumpur City Centre'], ['ttdi','Taman Tun Dr Ismail'], ['maluri','Cheras'], ['taman maluri','Cheras']];
+  const matches = new Set();
+  for (const value of [a.neighbourhood,a.suburb,a.quarter,a.city_district,a.town,a.village]) {
+    for (const [name,area] of aliases) if (normalize(value) === name) matches.add(area);
+  }
+  // Only use complete address components, not arbitrary substring matches.
+  if (!matches.size) for (const part of row.display_name.split(',')) {
+    for (const [name,area] of aliases) if (normalize(part) === name) matches.add(area);
+  }
+  const area = matches.size === 1 ? [...matches][0] : '';
+  const result = {location:row.display_name,latitude:String(lat),longitude:String(lon),area};
+  const payload = Buffer.from(JSON.stringify({...result,userId:String(userId),expires:Date.now()+3600000})).toString('base64url');
+  return {...result,locationProof:payload+'.'+crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex')};
+}
+function verifyReportLocation(b,userId) {
+  try {
+    const [payload,signature] = str(b.locationProof).split('.');
+    const expected = crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
+    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected))) return false;
+    const v = JSON.parse(Buffer.from(payload,'base64url').toString());
+    return v.userId === String(userId) && v.expires > Date.now() && v.location === str(b.location) && v.latitude === str(b.latitude) && v.longitude === str(b.longitude) && (!v.area || v.area === str(b.area));
+  } catch { return false; }
+}
+// An unverified address is a user assertion, not a verified geographical match.
+function detailedReportAddress(value) {
+  const text = str(value);
+  return text.length >= 1 && text.length <= 250 && /[\p{L}\p{N}]/u.test(text);
+}
+function fallbackLocationProof(location, userId) {
+  const payload = Buffer.from(JSON.stringify({kind:'unverified',location,userId:String(userId),expires:Date.now()+3600000})).toString('base64url');
+  return payload+'.'+crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
+}
+function verifyFallbackLocation(b,userId) {
+  try {
+    const [payload,signature] = str(b.locationFallbackProof).split('.');
+    const expected = crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
+    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected))) return false;
+    const v = JSON.parse(Buffer.from(payload,'base64url').toString());
+    return v.kind === 'unverified' && v.userId === String(userId) && v.expires > Date.now() && v.location === str(b.location) && detailedReportAddress(v.location);
+  } catch { return false; }
+}
+const reportLocationLimiter = rateLimit({windowMs:60000,limit:8,standardHeaders:true,legacyHeaders:false,message:{error:'Too many location checks. Please wait a minute.'}});
+app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async(req,res)=>{
+  const {latitude,longitude,query} = req.body || {};
+  const reverse = latitude != null || longitude != null;
+  if (reverse && (latitude == null || longitude == null || !inKL(latitude,longitude))) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
+  if (!reverse && (!detailedReportAddress(query))) return res.status(400).json({error:'Enter an address or place name (up to 250 characters).'});
+  try {
+    const data = await reportGeocode({format:'jsonv2',addressdetails:'1','accept-language':'en',...(reverse ? {lat:String(latitude),lon:String(longitude)} : {q:str(query),countrycodes:'my',viewbox:'101.55,3.3,101.8,3',bounded:'0',limit:'5'})});
+    const matches = (Array.isArray(data)?data:[data]).filter(Boolean).map(row=>reportLocationResult(row,req.session.user.id)).filter(Boolean);
+    if (!matches.length) {
+      const rows = (Array.isArray(data) ? data : [data]).filter(row => row?.lat && row?.lon);
+      const outside = row => !inKL(row.lat,row.lon) || (row.address?.state && !/kuala lumpur/i.test(row.address.state));
+      const allOutside = rows.length > 0 && rows.every(outside);
+      // A search result outside KL does not prove that an ambiguous query refers to it.
+      const normalize = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const queryText = ' ' + normalize(query) + ' ';
+      const explicitlyOutside = allOutside && rows.every(row => {
+        const a = row.address || {};
+        return [a.state,a.city,a.town,a.municipality,a.state_district,a.county,a.village].some(value => {
+          const name = normalize(value);
+          return name.length >= 3 && !/kuala lumpur|malaysia/.test(name) && queryText.includes(' '+name+' ');
+        });
+      });
+      if ((reverse && allOutside) || (!reverse && explicitlyOutside)) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
+      const allowManual = !reverse && detailedReportAddress(query);
+      return res.json({matches:[],allowManual,locationFallbackProof:allowManual ? fallbackLocationProof(str(query),req.session.user.id) : '',message:allowManual ? 'Unable to automatically verify this address. You may enter the location manually.' : 'Location could not be detected. Please retry or enter an address.'});
+    }
+    res.set('Cache-Control','no-store').json({matches});
+  } catch { res.status(503).json({error:'Location validation is temporarily unavailable. Please retry.'}); }
+}));
+
 // Automatic report category classification
 app.post(
   '/api/reports/predict-category',
@@ -537,7 +641,7 @@ const reportUpload = multer({
   limits: {
     fileSize: 5 * 1024 * 1024,
     files: 5,
-    fields: 10,
+    fields: 12,
     fieldSize: 64 * 1024
   },
 
@@ -757,6 +861,7 @@ app.post(
     const location = str(b.location);
     const area = str(b.area);
     const manualReview = b.manual_review === 'true';
+    const unverifiedLocation = b.location_unverified === 'true';
 
     const validCategories = [
       'Unsafe heat conditions',
@@ -782,7 +887,8 @@ app.post(
       });
     }
 
-    // 2. Validate coordinates
+    // 2. Validate coordinates and server-issued location proof
+    if (unverifiedLocation ? (!verifyFallbackLocation(b, req.session.user.id) || str(b.latitude) || str(b.longitude) || str(b.locationProof)) : !verifyReportLocation(b, req.session.user.id)) return res.status(400).json({error:'Please validate the incident location again before submitting.'});
     const lat = toNum(b.latitude);
     const lon = toNum(b.longitude);
 
@@ -1045,6 +1151,7 @@ app.get('/api/reports/community', auth, ar(async (req, res) => {
   const result = await pool.query(`
     SELECT r.id, r.title, r.category, r.description, r.location_text,
            r.area, r.ai_relevance, r.published_at,
+           (r.latitude IS NOT NULL AND r.longitude IS NOT NULL) AS location_has_coordinates,
            u.community_username, u.community_avatar,
            (r.user_id = $1) AS is_own_report,
            EXISTS(SELECT 1 FROM report_flags f WHERE f.report_id=r.id AND f.user_id=$1 AND f.active) AS flagged_by_me,
