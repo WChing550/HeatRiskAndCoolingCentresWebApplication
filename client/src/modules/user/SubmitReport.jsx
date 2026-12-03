@@ -73,10 +73,10 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 function screeningMessage(result) {
   if (!result) return 'Waiting for screening…';
   if (result.error) return result.error;
-  if (result.relevance === 'relevant') return 'Relevant photo';
+  if (result.relevance === 'relevant') return 'Relevant — matches selected category.';
   if (result.relevance === 'unrelated') return 'Unrelated — replace or request review.';
   if (result.reason === 'category_mismatch') return `Category mismatch: AI suggests ${result.category}.`;
-  if (result.reason === 'uncertain_unrelated') return 'Photo may be unrelated. Please check it.';
+  if (result.reason === 'uncertain_unrelated') return 'Partially relevant — AI is uncertain. Please check it.';
   return 'Partially relevant — please check the photo.';
 }
 
@@ -154,7 +154,7 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
         />
       </div>
 
-      {uploadError && <small role="alert" style={{ color: '#b45309' }}>{uploadError}</small>}
+      {uploadError && <small role="alert" style={{ color: assessments[i]?.reason === 'category_mismatch' ? '#c2410c' : '#a16207' }}>{uploadError}</small>}
       {previews.length > 0 && (
         <div className="sr-previews">
           {previews.map((src, i) => (
@@ -175,7 +175,7 @@ function PhotoDropzone({ label, files, onChange, assessments, category, onRetry,
                   <X size={13} />
                 </button>
               </div>
-              <div role="status" style={{ fontSize: 12, marginTop: 6, color: assessments[i]?.relevance === 'relevant' ? '#15803d' : assessments[i]?.relevance === 'unrelated' || assessments[i]?.error ? '#b91c1c' : '#b45309' }}>
+              <div role="status" style={{ fontSize: 12, marginTop: 6, color: assessments[i]?.relevance === 'relevant' ? '#15803d' : assessments[i]?.relevance === 'unrelated' || assessments[i]?.error ? '#b91c1c' : assessments[i]?.reason === 'category_mismatch' ? '#c2410c' : '#a16207' }}>
                 {!category ? 'Select a category first.' : screeningMessage(assessments[i])}
               </div>
               {assessments[i]?.error && <button type="button" className="btn secondary" disabled={disabled} onClick={onRetry}>Retry screening</button>}
@@ -763,7 +763,7 @@ export default function SubmitReport({ ctx }) {
               <small style={{ display: 'block', marginTop: 6 }}>Manual review reports will not appear in the Community Feed until approved by an administrator.</small>
             </div>
           )}
-          {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos may not match the selected category. You can still submit after checking them.</p>}
+          {!assessments.some(r => r?.relevance === 'unrelated' || r?.error || !r) && assessments.some(r => r?.relevance === 'partially_relevant') && <p style={{ color: '#b45309' }}>Some photos have uncertain relevance or a category mismatch. You can still publish after checking them.</p>}
         </div>
 
         </section>

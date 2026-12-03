@@ -6,10 +6,10 @@ import { api, asset, dt } from '../../lib/api.js';
 
 const AREAS = ['Bangsar','Brickfields','Bukit Bintang','Bukit Jalil','Cheras','Chow Kit','Damansara','Desa ParkCity','Jinjang','Kepong','Kuala Lumpur City Centre','Kuchai Lama','Mont Kiara','Pudu','Segambut','Sentul','Seputeh','Setapak','Setiawangsa','Sri Hartamas','Sri Petaling','Taman Tun Dr Ismail','Titiwangsa','Wangsa Maju','Other areas'];
 const CATEGORIES = ['Unsafe heat conditions', 'Cooling centre issue'];
-const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', unrelated: 'Not relevant' };
+const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', category_mismatch: 'Category mismatch', unrelated: 'Unrelated' };
 const PAGE_SIZE = 9;
 
-function ReportPhoto({ images }) {
+function ReportPhoto({ images, assessments, showAssessment = false }) {
   const [index, setIndex] = useState(0);
   const [failed, setFailed] = useState(false);
   const photos = Array.isArray(images) ? images.filter(Boolean) : [];
@@ -18,10 +18,14 @@ function ReportPhoto({ images }) {
     setFailed(false);
     setIndex((current + delta + photos.length) % photos.length);
   }
-  return <div className="cf-photo">
+  const assessment = Array.isArray(assessments) ? assessments.find(item => item.image_url === photos[current]) : null;
+  const relevance = assessment?.relevance === "partially_relevant" && assessment?.reason === "category_mismatch" ? "category_mismatch" : assessment?.relevance || "unknown";
+  const photo = <div className="cf-photo">
     {photos.length && !failed ? <img src={asset(photos[current])} alt={`Report evidence ${current + 1}`} loading="lazy" onError={() => setFailed(true)} /> : <div className="cf-no-photo"><ImageOff size={24}/>Photo unavailable</div>}
     {photos.length > 1 && <><button type="button" className="cf-prev" aria-label="Previous photo" onClick={() => move(-1)}><ChevronLeft size={20}/></button><button type="button" className="cf-next" aria-label="Next photo" onClick={() => move(1)}><ChevronRight size={20}/></button><span className="cf-photo-count">{current + 1} / {photos.length}</span></>}
   </div>;
+  if (!showAssessment) return photo;
+  return <div className="cf-detail-gallery">{photo}{photos.length > 0 && <div className={`cf-photo-assessment cf-photo-assessment-${Object.hasOwn(RELEVANCE, relevance) ? relevance : "unknown"}`} aria-live="polite"><ShieldCheck size={15}/><span>Photo {current + 1} · <strong>{RELEVANCE[relevance] || "Not assessed"}</strong></span></div>}</div>;
 }
 
 const FLAG_REASONS = [['false_information','False or misleading information',ShieldAlert],['incorrect_location','Incorrect incident location',MapPinOff],['outdated_information','Outdated information',Clock],['misleading_photo','Misleading or unrelated photo',ImageOff],['spam_inappropriate','Spam or inappropriate content',AlertCircle]];
@@ -77,7 +81,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
         {renderActions()}
         {detailOpen && !flagOpen && <ViewportModal wide labelledBy={`cf-detail-${report.id}`} onClose={()=>setDetailOpen(false)}><div className={`rd-dialog cf-report-dialog ${isHeat ? "rd-theme-heat" : "rd-theme-cooling"}`}>
           <header className="rd-header"><div><small>COMMUNITY REPORT</small><h2 id={`cf-detail-${report.id}`}>Report details</h2></div><button type="button" className="rd-close" aria-label="Close report details" onClick={()=>setDetailOpen(false)}><X size={22}/></button></header>
-          <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence</h3><ReportPhoto images={report.images}/></section><section className="rd-info">
+          <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence</h3><ReportPhoto images={report.images} assessments={report.image_assessments} showAssessment/></section><section className="rd-info">
           <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
           <div className="cf-labels"><span className="cf-category">{report.area || 'Kuala Lumpur'}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div><h3 className={`rd-category ${isHeat?'rd-heat':'rd-cooling'}`}><CategoryIcon size={18}/>{report.category}</h3>
           <div className="rd-section"><h3>Description</h3><p>{report.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p></div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{report.confirmation_count ?? 0} community confirmations</p></div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}

@@ -180,3 +180,19 @@ html[data-theme="dark"] .rd-dialog.rd-theme-cooling { --rd-category-tint:#263e50
 .rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) :is(.cf-photo,.mr-stage) { background:var(--rd-category-tint); }
 .rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .rd-category { background:var(--rd-category-tint); color:var(--rd-category-ink)!important; }
 .rd-dialog:is(.rd-theme-heat,.rd-theme-cooling) .mr-thumbs button[aria-pressed=true] { border-color:var(--rd-category-ink); outline-color:var(--rd-category-ink); }
+
+/* Compact public detail photo assessment; not shown on feed cards. */
+.rd-dialog .cf-photo-assessment{display:flex;align-items:center;gap:7px;padding:7px 10px;margin:8px 0;border-radius:7px;font-size:12px;line-height:1.4;background:#edf0f2;color:#52616b;}
+.rd-dialog .cf-photo-assessment svg{flex:none;}
+.rd-dialog .cf-photo-assessment-relevant{background:#e5f3ee;color:#287653;}
+.rd-dialog .cf-photo-assessment-partially_relevant{background:#fff1df;color:#98630e;}
+.rd-dialog .cf-photo-assessment-unrelated{background:#fbe5e5;color:#a33e45;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment{background:#34434a;color:#d2dce1;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment-relevant{background:#25463a;color:#a7e3bf;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment-partially_relevant{background:#493b28;color:#f6d391;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment-unrelated{background:#4c3036;color:#ffb6bc;}
+
+.rd-dialog .cf-photo-assessment-partially_relevant{background:#fef9c3;color:#854d0e;}
+.rd-dialog .cf-photo-assessment-category_mismatch{background:#ffedd5;color:#9a3412;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment-partially_relevant{background:#453d20;color:#fde68a;}
+html[data-theme="dark"] .rd-dialog .cf-photo-assessment-category_mismatch{background:#4b3022;color:#fdba74;}
