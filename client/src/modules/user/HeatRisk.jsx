@@ -204,7 +204,6 @@ export default function HeatRisk({ ctx }) {
           </small>
 
 
-          {personal && weather?.location_name && <a className="weather-location-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">Location name © OpenStreetMap contributors</a>}
 
         </div>
 
