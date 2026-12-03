@@ -8,16 +8,12 @@ import './verification.css';
 
 // Share the in-flight request across StrictMode effect replays.
 let verificationRequest;
-const VERIFY_CHANNEL = 'heatsafe-email-verification-v1';
-function openVerificationChannel() {
-  try { return new BroadcastChannel(VERIFY_CHANNEL); } catch { return null; }
-}
-
+const makeTracking = () => Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
 const COPY = {
   login: { title: 'Welcome back', sub: 'Sign in to access heat insights and your reports.', button: 'Sign in' },
   register: { title: 'Create your account', sub: 'Join the community and help keep KL safer.', button: 'Create account' },
   forgot: { title: 'Forgot your password?', sub: "Enter your email and we'll send you a link to reset it.", button: 'Send reset link' },
-  reset: { title: 'Set a new password', sub: 'Choose a new password for your account.', button: 'Update password' },
+  reset: { title: 'Set a new password', sub: 'Choose a new password for your account.', button: 'Reset password' },
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -70,7 +66,10 @@ function Auth({ home, mode, setMode, done, guest }) {
 
   const [verificationState, setVerificationState] = useState('loading');
   const [resendTarget, setResendTarget] = useState('');
-  const [originalTabReady, setOriginalTabReady] = useState(false);
+  const [tracking, setTracking] = useState('');
+  const [resetEmail, setResetEmail] = useState('');
+  const isResetWaiting = mode === 'check-reset-email';
+  const isResetDone = mode === 'reset-success';
   const isVerification = mode === 'verify';
   const isPending = mode === 'check-email';
   const isRegister = mode === 'register';
@@ -99,52 +98,40 @@ function Auth({ home, mode, setMode, done, guest }) {
       setError('Please open the verification link from your email.');
       return;
     }
-    let channel;
-    let retry;
-    let timeout;
     verificationRequest.then(data => {
       if (!active) return;
       setVerificationState('verified');
-      const email = String(data.email || '').trim().toLowerCase();
-      if (!email) return;
-      setForm(prev => ({ ...prev, login: email }));
-      channel = openVerificationChannel();
-      if (!channel) return;
-      const requestId = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
-      channel.onmessage = ({ data: message }) => {
-        if (message?.type === 'ack' && message.requestId === requestId) {
-          setOriginalTabReady(true);
-          clearInterval(retry);
-          clearTimeout(timeout);
-        }
-      };
-      const notify = () => channel.postMessage({ type: 'verified', email, requestId });
-      notify();
-      retry = setInterval(notify, 700);
-      timeout = setTimeout(() => clearInterval(retry), 10000);
+      setForm(prev => ({ ...prev, login: data.email || '' }));
     }).catch(err => {
       if (active) { setVerificationState('failed'); setError(err.message); }
     });
-    return () => { active = false; clearInterval(retry); clearTimeout(timeout); channel?.close(); };
+    return () => { active = false; };
   }, [isVerification]);
 
-  // Only the waiting tab for this exact account responds.
+  // The server confirms completion even when Gmail opens another browser profile.
   useEffect(() => {
-    if (!isPending || !resendTarget) return;
-    const channel = openVerificationChannel();
-    if (!channel) return;
-    channel.onmessage = ({ data: message }) => {
-      if (message?.type !== 'verified' || message.email !== resendTarget.toLowerCase()) return;
-      channel.postMessage({ type: 'ack', requestId: message.requestId });
-      setForm(prev => ({ ...prev, login: resendTarget, password: '', confirmPassword: '' }));
-      setError('');
-      setFieldErrors({});
-      setResendLogin('');
-      setSuccess('Email verified successfully. You can now sign in.');
-      setMode('login');
+    if ((!isPending && !isResetWaiting) || !tracking) return;
+    let active = true, running = false;
+    const started = Date.now();
+    const limit = (isPending ? 24 * 60 : 30) * 60000;
+    const check = async () => {
+      if (!active || running || Date.now() - started >= limit) return;
+      running = true;
+      try {
+        const data = await api('/auth/email-flow-status', { method: 'POST', body: JSON.stringify({ tracking, purpose: isPending ? 'verify' : 'reset' }) });
+        if (!active || !data.completed) return;
+        setForm(prev => ({ ...prev, login: isPending ? resendTarget : resetEmail, password: '', confirmPassword: '' }));
+        setError(''); setFieldErrors({}); setResendLogin('');
+        setSuccess(isPending ? 'Email verified successfully. You can now sign in.' : 'Password reset successfully. Please sign in with your new password.');
+        setMode('login');
+      } catch { /* temporary network failure: retry on next poll */ }
+      finally { running = false; }
     };
-    return () => channel.close();
-  }, [isPending, resendTarget, setMode]);
+    check();
+    const timer = setInterval(check, 4000);
+    window.addEventListener('focus', check);
+    return () => { active = false; clearInterval(timer); window.removeEventListener('focus', check); };
+  }, [isPending, isResetWaiting, tracking, resendTarget, resetEmail, setMode]);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -156,6 +143,7 @@ function Auth({ home, mode, setMode, done, guest }) {
   }
 
   function changeMode(next) {
+    if (next !== 'reset' && resetToken) { setResetToken(''); const url = new URL(window.location.href); url.searchParams.delete('token'); window.history.replaceState({}, '', url.pathname + url.search + url.hash); }
     setMode(next);
     setError('');
     setSuccess('');
@@ -239,7 +227,10 @@ function Auth({ home, mode, setMode, done, guest }) {
 
     try {
       if (isRegister) {
+        const tracking = makeTracking();
+        setTracking(tracking);
         const payload = {
+          tracking,
           fullName: form.fullName.trim(),
           email: form.email.trim().toLowerCase(),
           username: form.username.trim(),
@@ -253,21 +244,17 @@ function Auth({ home, mode, setMode, done, guest }) {
         // The server tells us whether the verification email went out
         if (data.emailSent === false) setError('Account created, but the email could not be sent. Please request a new link below.');
       } else if (isForgot) {
-        const data = await api('/auth/forgot-password', {
-          method: 'POST',
-          body: JSON.stringify({ email: form.email.trim().toLowerCase() }),
-        });
-        setSuccess(data.message || 'If that email is registered, a reset link has been sent. Please check your inbox.');
+        const email = form.email.trim().toLowerCase();
+        const tracking = makeTracking();
+        await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email, tracking }) });
+        setTracking(tracking); setResetEmail(email); setMode('check-reset-email');
       } else if (isReset) {
-        await api('/auth/reset-password', {
-          method: 'POST',
-          body: JSON.stringify({ token: resetToken, password: form.password }),
-        });
-        window.history.replaceState({}, '', window.location.pathname);
+        const data = await api('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token: resetToken, password: form.password }) });
+        const url = new URL(window.location.href); url.searchParams.delete('token');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
         setResetToken('');
-        setForm((prev) => ({ ...prev, password: '', confirmPassword: '' }));
-        setMode('login');
-        setSuccess('Password updated. Please sign in with your new password.');
+        setForm(prev => ({ ...prev, login: data.email || '', password: '', confirmPassword: '' }));
+        setMode('reset-success');
       } else {
         const data = await api('/auth/login', {
           method: 'POST',
@@ -289,10 +276,12 @@ function Auth({ home, mode, setMode, done, guest }) {
     setError('');
     setSuccess('');
     try {
+      const nextTracking = makeTracking();
       const data = await api('/auth/resend-verification', {
         method: 'POST',
-        body: JSON.stringify({ login: resendLogin || resendTarget.trim() }),
+        body: JSON.stringify({ login: resendLogin || resendTarget.trim(), tracking: nextTracking }),
       });
+      setTracking(nextTracking);
       setSuccess(data.message);
       setResendLogin('');
     } catch (err) {
@@ -300,6 +289,15 @@ function Auth({ home, mode, setMode, done, guest }) {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function resendReset() {
+    setBusy(true); setError(''); setSuccess('');
+    try {
+      const nextTracking = makeTracking();
+      await api('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email: resetEmail, tracking: nextTracking }) });
+      setTracking(nextTracking); setSuccess('If that email is registered, a new reset link has been sent.');
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
   }
 
   return (
@@ -344,14 +342,26 @@ function Auth({ home, mode, setMode, done, guest }) {
           </span>
         </div>
 
-        {(isPending || isVerification) ? (
+        {(isResetWaiting || isResetDone) ? (
+          <div className="email-verification" aria-live="polite">
+            <div className={'verification-icon ' + (isResetDone ? 'verified' : 'mail')}>{isResetDone ? <CheckCircle2 size={34}/> : <Mail size={34}/>}</div>
+            <div className="eyebrow">ACCOUNT RECOVERY</div>
+            <h2>{isResetDone ? 'Password reset successful' : 'Check your email'}</h2>
+            <p className="verification-description">{isResetDone ? 'Your password has been reset. Return to your original HeatSafe KL tab to sign in, or continue here.' : 'If this email is registered, a password reset link has been sent.'}</p>
+            {isResetWaiting && <><div className="verification-address">{resetEmail}</div><div className="verification-wait"><LoaderCircle size={18}/> Waiting for password reset…</div><p className="verification-description">Check your inbox and spam folder. The link is valid for 30 minutes.</p></>}
+            {error && <div className="notice" role="alert">{error}</div>}
+            {success && <div className="notice success" role="status">{success}</div>}
+            {isResetWaiting && <button type="button" className="btn secondary wide" disabled={busy} onClick={resendReset}>{busy ? 'Please wait…' : 'Resend reset link'}</button>}
+            <button type="button" className="btn primary wide" disabled={busy} onClick={() => { if (isResetWaiting) setForm(prev => ({ ...prev, login: resetEmail })); changeMode('login'); }}>{isResetDone ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>
+          </div>
+        ) : (isPending || isVerification) ? (
           <div className="email-verification" aria-live="polite">
             <div className={'verification-icon ' + (isPending ? 'mail' : verificationState)}>
               {isPending ? <Mail size={34}/> : verificationState === 'verified' ? <CheckCircle2 size={34}/> : verificationState === 'failed' ? <AlertCircle size={34}/> : <LoaderCircle size={34}/>}
             </div>
             <div className="eyebrow">ACCOUNT VERIFICATION</div>
             <h2>{isPending ? 'Check your email' : verificationState === 'verified' ? 'Email verified successfully!' : verificationState === 'failed' ? 'Verification unsuccessful' : 'Verifying your email…'}</h2>
-            <p className="verification-description">{isPending ? 'Verify your email address to activate your account.' : verificationState === 'verified' ? (originalTabReady ? 'Your original HeatSafe KL tab is ready. Close this tab and return there to sign in.' : 'Your account is activated. Return to your original HeatSafe KL tab, or continue here if it is no longer open.') : verificationState === 'failed' ? 'You can request a new verification link below or sign in if you have already verified your email.' : 'Please wait while we confirm your email address.'}</p>
+            <p className="verification-description">{isPending ? 'Verify your email address to activate your account.' : verificationState === 'verified' ? 'Your account is activated. Return to your original HeatSafe KL tab to sign in, or continue here.' : verificationState === 'failed' ? 'You can request a new verification link below or sign in if you have already verified your email.' : 'Please wait while we confirm your email address.'}</p>
             {isPending && <div className="verification-address">{form.email}</div>}
             {error && <div className="notice" role="alert">{error}</div>}
             {success && <div className="notice success" role="status">{success}</div>}
@@ -359,7 +369,7 @@ function Auth({ home, mode, setMode, done, guest }) {
             {isPending && <p className="verification-description">Check your inbox and spam folder. The link is valid for 24 hours.</p>}
             {isVerification && verificationState === 'failed' && <Field label="Email or username"><input value={resendTarget} onChange={e => setResendTarget(e.target.value)} autoComplete="username" /></Field>}
             {(isPending || verificationState === 'failed') && <button type="button" className="btn secondary wide" disabled={busy || !resendTarget.trim()} onClick={handleResend}>{busy ? 'Please wait…' : 'Resend verification email'}</button>}
-            {(isPending || (verificationState !== 'loading' && !originalTabReady)) && <button type="button" className="btn primary wide" onClick={() => { verificationRequest = undefined; changeMode('login'); }}>{verificationState === 'verified' && !isPending ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>}
+            {(isPending || (verificationState !== 'loading')) && <button type="button" className="btn primary wide" onClick={() => { verificationRequest = undefined; changeMode('login'); }}>{verificationState === 'verified' && !isPending ? 'Continue to sign in' : 'Back to sign in'} <ArrowUpRight size={16}/></button>}
           </div>
         ) : (<>
         <div className="eyebrow">SECURE COMMUNITY ACCESS</div>

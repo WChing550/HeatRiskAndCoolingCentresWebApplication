@@ -181,7 +181,7 @@ app.post(
       const user = result.rows[0];
 
       // Send the verification email; a mail failure must not undo the registration
-      const emailSent = await sendVerification(user).then(
+      const emailSent = await sendVerification(user, req.body.tracking).then(
         () => true,
         (e) => {
           console.error('[mail] verification email failed:', e.message);

@@ -433,6 +433,11 @@ function App() {
     setCentres: C,
   };
 
+  const changeAuthMode = useCallback(next => {
+    if (next === 'reset-success' || (next === 'login' && ['reset', 'reset-success', 'check-reset-email'].includes(authMode))) U(null);
+    AM(next);
+  }, [authMode]);
+
   if (!user && authMode === 'landing') {
     return (
       <Landing
@@ -446,12 +451,12 @@ function App() {
     );
   }
 
-  if (authMode === 'verify' || (!user && authMode !== 'public')) {
+  if (['verify', 'reset', 'reset-success', 'check-reset-email'].includes(authMode) || (!user && authMode !== 'public')) {
     return (
       <Auth
         home={() => AM('landing')}
         mode={authMode}
-        setMode={AM}
+        setMode={changeAuthMode}
         guest={() => AM('public')}
         done={u => {
           if (u.role !== 'admin') resetVisitNotice();

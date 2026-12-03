@@ -14,3 +14,5 @@
 .email-verification .verification-wait { display:flex; align-items:center; gap:10px; padding:12px; border-radius:10px; background:#eaf4fc; color:#286d99; font-size:14px; }
 .verification-wait svg { flex-shrink:0; animation:verification-spin 1.2s linear infinite; }
 @media(prefers-reduced-motion:reduce){ .verification-wait svg { animation:none; } }
+
+.email-verification .verification-icon.mail { background:#e5f3ee; color:#216d69; }
