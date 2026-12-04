@@ -1,254 +1,127 @@
-import React, { useEffect, useState } from 'react';
-import { Bar, Line } from 'react-chartjs-2';
-import { ClipboardList, Clock3, XCircle, Download, Printer, ThermometerSun, Gauge, TrendingUp, Activity, CheckCircle2 } from 'lucide-react';
-import { api, dt } from '../../lib/api.js';
+import React,{useEffect,useState} from 'react';
+import {api} from '../../lib/api.js';
+import {Line,Bar} from 'react-chartjs-2';
+import {Activity,ClipboardList,Building2,Users,Download,Printer,RefreshCw,ArrowUpRight,BarChart3,MessageSquare} from 'lucide-react';
 import './analytics-print.css';
 
-const RISK_COLORS = { Low: '#35a57a', Moderate: '#e5a13a', High: '#dc5a4f' };
-const num = (v, unit = '') => (v == null ? '—' : v + unit);
-const shortDay = value => new Date(value + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
-const hourLabel = h => `${String(h).padStart(2, '0')}:00`;
-const chartOpts = (legend = false) => ({ responsive: true, maintainAspectRatio: false, plugins: { legend: { display: legend, position: 'bottom' } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#edf1f4' } } } });
+// Shared view helpers used by Analytics and AdminOverview.
+export const formatTime=value=>value?new Date(value).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',hour12:true})+' MYT':'Not available';
+export const valueText=(value,suffix='')=>value==null?'—':Number(value).toLocaleString('en-MY')+suffix;
+export const percent=(part,total)=>total?Math.round(part/total*100):0;
 
-function AnalyticsChart({ component: Chart, data, wide = false }) {
-  const options = chartOpts(wide);
-  const printOptions = {
-    ...options,
-    responsive: false,
-    animation: false,
-    devicePixelRatio: 2,
-    scales: {
-      x: { ...options.scales.x, ticks: { maxRotation: 0, maxTicksLimit: wide ? 9 : 7 } },
-      y: options.scales.y,
-    },
-  };
-
-  return (
-    <>
-      <div className={wide ? 'chart tall no-print' : 'chart no-print'}>
-        <Chart data={data} options={options} />
-      </div>
-      <div className="analytics-print-chart print-only" aria-hidden="true">
-        <Chart data={data} options={printOptions} width={wide ? 660 : 310} height={wide ? 190 : 170} />
-      </div>
-    </>
-  );
+export function useInsights(days=30){
+  const [data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[revision,setRevision]=useState(0);
+  useEffect(()=>{
+    let active=true;const controller=new AbortController();
+    setLoading(true);setError('');
+    api('/admin/insights?days='+days,{signal:controller.signal}).then(result=>{if(active)setData(result);})
+      .catch(e=>{if(active&&e.name!=='AbortError')setError(e.message);}).finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;controller.abort();};
+  },[days,revision]);
+  return {data,error,loading,reload:()=>setRevision(v=>v+1)};
 }
 
-function Change({ cur, prev, unit = '', goodWhenDown = true }) {
-  if (cur == null || prev == null) return <span className="delta flat">—</span>;
-  const diff = Math.round((cur - prev) * 10) / 10;
-  if (diff === 0) return <span className="delta flat">No change</span>;
-  const worse = goodWhenDown ? diff > 0 : diff < 0;
-  return <span className={'delta ' + (worse ? 'up' : 'down')}>{diff > 0 ? '▲ +' : '▼ '}{diff}{unit}</span>;
+export function InsightMetric({icon:Icon,label,value,note,tone='teal',onClick}){
+  const Tag=onClick?'button':'article';
+  return <Tag className={'insight-metric tone-'+tone} {...(onClick?{type:'button',onClick}: {})}>
+    <div><span className="insight-icon"><Icon size={21}/></span>{onClick&&<ArrowUpRight size={17}/>}</div>
+    <span className="insight-metric-label">{label}</span><strong>{valueText(value)}</strong><small>{note}</small>
+  </Tag>;
 }
 
-function csvCell(value) {
-  let s = value == null ? '' : String(value);
-  if (typeof value === 'string' && /^(?:\s*[=+\-@]|[\t\r\n])/.test(s)) s = "'" + s; // neutralise spreadsheet formulas
-  return `"${s.replace(/"/g, '""')}"`;
+export function InsightPanel({title,subtitle,children,className=''}){
+  return <section className={'insight-panel '+className}><header><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</header>{children}</section>;
 }
 
-function exportCsv(data) {
-  const { current: c, previous: p, reports } = data;
-  const rows = [
-    ['HeatSafe KL — heat-risk analytics'],
-    ['Period', `Last ${data.days} days`],
-    ['Generated (UTC)', new Date(data.generatedAt).toISOString()],
-    ['Time zone for days and hours', data.timezone],
-    [],
-    ['SUMMARY', 'Selected period', 'Previous period'],
-    ['Readings', c.readings, p.readings],
-    ['Average heat index (°C)', c.avg_feels_like, p.avg_feels_like],
-    ['Maximum heat index (°C)', c.max_feels_like, p.max_feels_like],
-    ['Average temperature (°C)', c.avg_temp, p.avg_temp],
-    ['Low-risk readings', c.low, p.low],
-    ['Moderate-risk readings', c.moderate, p.moderate],
-    ['High-risk readings', c.high, p.high],
-    [],
-    ['RISK FREQUENCY'],
-    ['Risk level', 'Readings', 'Share (%)'],
-    ...Object.keys(RISK_COLORS).map(level => {
-      const count = c[level.toLowerCase()];
-      return [level, count, c.readings ? Math.round(100 * count / c.readings) : null];
-    }),
-    [],
-    ['DAILY READINGS'],
-    ['Date', 'Average temperature (°C)', 'Average heat index (°C)', 'Maximum heat index (°C)', 'Readings', 'Low', 'Moderate', 'High'],
-    ...data.daily.map(d => [d.day, d.avg_temp, d.avg_feels_like, d.max_feels_like, d.readings, d.low, d.moderate, d.high]),
-    [],
-    ['PEAK READINGS'],
-    ['Date & time (UTC)', 'Heat Index (°C)', 'Temperature (°C)', 'Humidity (%)', 'Risk', 'City'],
-    ...data.peakReadings.map(r => [new Date(r.observed_at).toISOString(), r.feels_like_c, r.temperature_c, r.humidity, r.risk_level, r.city]),
-    [],
-    ['PEAK HEAT HOURS'],
-    ['Hour', 'Average heat index (°C)', 'Maximum heat index (°C)', 'Readings'],
-    ...data.hourly.map(h => [hourLabel(h.hour), h.avg_feels_like, h.max_feels_like, h.readings]),
-    [],
-    ['SAMPLED LOCATIONS (~1 km cells)'],
-    ['Latitude', 'Longitude', 'Readings', 'Average heat index (°C)', 'Maximum heat index (°C)', 'Risk of average'],
-    ...data.locations.map(l => [l.lat, l.lon, l.readings, l.avg_feels_like, l.max_feels_like, l.risk_level]),
-    [],
-    ['COMMUNITY REPORTS'],
-    ['Submitted', 'Approved', 'Pending review', 'Rejected'],
-    [reports.submitted, reports.approved, reports.pending, reports.rejected],
+export function InsightLoadState({error,loading,reload}){
+  return <div className="insight-load" role={error?'alert':'status'}><h3>{error?'Insights could not be loaded':'Loading your city insights…'}</h3><p>{error||'Bringing together the latest system records.'}</p>{error&&<button type="button" className="btn secondary" disabled={loading} onClick={reload}><RefreshCw size={16}/>Try again</button>}</div>;
+}
+
+export function Distribution({rows,total}){
+  return <div className="insight-distribution">{rows.map(({label,count,tone='teal'})=><div key={label} className={'distribution-row tone-'+tone}><div><span><i/>{label}</span><b>{valueText(count)} <small>{percent(count,total)}%</small></b></div><div className="distribution-track"><span style={{width:percent(count,total)+'%'}}/></div></div>)}</div>;
+}
+
+export function QueueLinks({data,P}){
+  const actions=[
+    ['reports','Review requests',data.reports.review_backlog,'Reports awaiting an administrator decision'],
+    ['centres','Centre checks need attention',data.queue.attention,'Complete missing details or review failed checks'],
+    ['support','Open support problems',data.support.open_problems,'Investigate unresolved app problems'],
+    ['users','Accounts with a warning',data.accounts.warned,'Active members with 15–19 rejected or removed reports'],
   ];
-  const columns = Math.max(...rows.map(row => row.length));
-  const csv = '\ufeff' + rows.map(row =>
-    Array.from({ length: columns }, (_, index) => csvCell(row[index])).join(',')
-  ).join('\r\n') + '\r\n';
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `heatsafe-analytics-${data.days}d-${new Date().toLocaleDateString('en-CA')}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return <div className="insight-actions">{actions.map(([page,label,count,note])=><button key={page} type="button" onClick={()=>P(page)}><span><strong>{label}</strong><small>{note}</small></span><b>{count}</b><ArrowUpRight size={18}/></button>)}</div>;
 }
 
-function AdvancedAnalytics({ ctx }) {
-  const { Metric, Panel, Empty, E: setError } = ctx;
-  const [days, setDays] = useState(7);
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    api('/admin/analytics?days=' + days)
-      .then(result => { if (!cancelled) setData(result); })
-      .catch(error => { if (!cancelled) setError(error.message); })
-      .finally(() => { if (!cancelled) setLoading(false); });
-    return () => { cancelled = true; };
-  }, [days]);
-
-  const canExport = data?.days === days && !loading;
-  const toolbar = (
-    <div className="toolbar no-print">
-      <select value={days} onChange={e => setDays(Number(e.target.value))} aria-label="Analysis period">
-        <option value={7}>Last 7 days</option><option value={30}>Last 30 days</option><option value={90}>Last 90 days</option>
-      </select>
-      <button className="btn secondary" disabled={!canExport || !data?.current.readings} onClick={() => exportCsv(data)}><Download size={15} /> Export CSV</button>
-      <button className="btn secondary" disabled={!canExport} onClick={() => window.print()} title="Opens the print dialog — choose “Save as PDF”"><Printer size={15} /> Export PDF</button>
-      {loading && data && <small>Updating…</small>}
-    </div>
-  );
-
-  if (!data) return <>{toolbar}<Empty title={loading ? 'Loading analytics…' : 'Analytics unavailable'} text={loading ? 'Please wait.' : 'Could not load analytics. Try again shortly.'} /></>;
-
-  const { current: c, previous: p, daily, hourly, peakReadings, reports } = data;
-  const top = peakReadings[0];
-  const highShare = c.readings ? Math.round((c.high / c.readings) * 100) : null;
-  const prevHighShare = p.readings ? Math.round((p.high / p.readings) * 100) : null;
-  const pct = n => Math.round((n / c.readings) * 100);
-
-  const lineData = {
-    labels: daily.map(d => shortDay(d.day)),
-    datasets: [
-      { label: 'Avg heat index °C', data: daily.map(d => d.avg_feels_like), borderColor: '#e66a3d', backgroundColor: 'rgba(230,106,61,.12)', fill: true, tension: .3 },
-      { label: 'Max heat index °C', data: daily.map(d => d.max_feels_like), borderColor: '#dc5a4f', borderDash: [5, 4], pointRadius: 2, tension: .3 },
-      { label: 'Avg air temperature °C', data: daily.map(d => d.avg_temp), borderColor: '#4e7fb9', tension: .3 }
-    ]
-  };
-  const riskData = { labels: ['Low', 'Moderate', 'High'], datasets: [{ data: [c.low, c.moderate, c.high], backgroundColor: [RISK_COLORS.Low, RISK_COLORS.Moderate, RISK_COLORS.High], borderRadius: 7 }] };
-  const hourData = { labels: hourly.map(h => hourLabel(h.hour)), datasets: [{ label: 'Average heat index °C', data: hourly.map(h => h.avg_feels_like), backgroundColor: hourly.map(h => (data.peakHour && h.hour === data.peakHour.hour ? '#dc5a4f' : '#f0a07d')), borderRadius: 6 }] };
-
-  return (
-    <div className="analytics-report">
-      {toolbar}
-
-      <div className="analytics-print-heading print-only" style={{ marginBottom: 14 }}>
-        <h2 style={{ margin: 0 }}>HeatSafe KL — Heat-risk analytics report</h2>
-        <p style={{ margin: '4px 0 0', fontSize: 12 }}>Period: last {data.days} days · Generated {dt(data.generatedAt)} · Days and hours in {data.timezone}</p>
-      </div>
-
-      {!c.readings ? (
-        <Empty title="No heat readings in this period" text="Readings are recorded whenever live weather is fetched. Choose a longer period or refresh the weather." />
-      ) : (
-        <>
-          <div className="metrics">
-            <Metric icon={ThermometerSun} label="Maximum heat index" value={num(c.max_feels_like, '°C')} note={top ? dt(top.observed_at) : ''} color="orange" />
-            <Metric icon={Gauge} label="Average heat index" value={num(c.avg_feels_like, '°C')} note={<>vs previous: <Change cur={c.avg_feels_like} prev={p.avg_feels_like} unit="°C" /></>} color="purple" />
-            <Metric icon={TrendingUp} label="Average temperature" value={num(c.avg_temp, '°C')} note={<>vs previous: <Change cur={c.avg_temp} prev={p.avg_temp} unit="°C" /></>} color="blue" />
-            <Metric icon={Activity} label="Readings recorded" value={c.readings} note={`${c.high} high-risk (${highShare}%)`} color="green" />
-          </div>
-
-          <Panel title="Daily temperature & heat index" sub={`Average and maximum per day · last ${data.days} days`}>
-            <AnalyticsChart component={Line} data={lineData} wide />
-          </Panel>
-
-          <div className="columns">
-            <Panel title="Risk frequency" sub={`Readings by risk level · ${c.readings} total`}>
-              <AnalyticsChart component={Bar} data={riskData} />
-              <p className="muted" style={{ marginTop: 10 }}>Low {c.low} ({pct(c.low)}%) · Moderate {c.moderate} ({pct(c.moderate)}%) · High {c.high} ({pct(c.high)}%)</p>
-            </Panel>
-            <Panel title="Peak heat hours" sub={data.peakHour ? `Hottest on average around ${hourLabel(data.peakHour.hour)} (${data.peakHour.avg_feels_like}°C)` : 'Average heat index by hour of day'}>
-              <AnalyticsChart component={Bar} data={hourData} />
-            </Panel>
-          </div>
-
-          <Panel title="Peak heat periods" sub="The five highest heat index readings in this period">
-            <div className="tablewrap">
-              <table>
-                <thead><tr><th>Date &amp; time</th><th>Location</th><th>Heat Index</th><th>Air temp.</th><th>Humidity</th><th>Risk</th></tr></thead>
-                <tbody>
-                  {peakReadings.map(r => (
-                    <tr key={r.id}>
-                      <td>{dt(r.observed_at)}</td><td>{r.city}</td><td><b>{r.feels_like_c}°C</b></td><td>{r.temperature_c}°C</td><td>{r.humidity}%</td>
-                      <td><span className={'pill ' + r.risk_level}>{r.risk_level}</span></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </Panel>
-        </>
-      )}
-
-      <Panel title="Risk trend comparison" sub={`Last ${data.days} days compared with the ${data.days} days before them`}>
-        {p.readings === 0 && <p className="muted" style={{ marginBottom: 10 }}>No readings exist for the previous period yet, so changes cannot be calculated.</p>}
-        <div className="tablewrap">
-          <table>
-            <thead><tr><th>Measure</th><th>Selected period</th><th>Previous period</th><th>Change</th></tr></thead>
-            <tbody>
-              <tr><td>Readings recorded</td><td>{c.readings}</td><td>{p.readings}</td><td><Change cur={c.readings} prev={p.readings} goodWhenDown={false} /></td></tr>
-              <tr><td>Average heat index</td><td>{num(c.avg_feels_like, '°C')}</td><td>{num(p.avg_feels_like, '°C')}</td><td><Change cur={c.avg_feels_like} prev={p.avg_feels_like} unit="°C" /></td></tr>
-              <tr><td>Maximum heat index</td><td>{num(c.max_feels_like, '°C')}</td><td>{num(p.max_feels_like, '°C')}</td><td><Change cur={c.max_feels_like} prev={p.max_feels_like} unit="°C" /></td></tr>
-              <tr><td>Average temperature</td><td>{num(c.avg_temp, '°C')}</td><td>{num(p.avg_temp, '°C')}</td><td><Change cur={c.avg_temp} prev={p.avg_temp} unit="°C" /></td></tr>
-              <tr><td>High-risk readings</td><td>{c.high}</td><td>{p.high}</td><td><Change cur={c.high} prev={p.high} /></td></tr>
-              <tr><td>High-risk share of readings</td><td>{num(highShare, '%')}</td><td>{num(prevHighShare, '%')}</td><td><Change cur={highShare} prev={prevHighShare} unit=" pts" /></td></tr>
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-
-
-
-      <Panel title="Community reports in this period" sub={`Submitted in the last ${data.days} days`}>
-        <div className="metrics" style={{ margin: 0 }}>
-          <Metric icon={ClipboardList} label="Submitted" value={reports.submitted} note="All statuses" color="blue" />
-          <Metric icon={CheckCircle2} label="Approved" value={reports.approved} note="Verified submissions" color="green" />
-          <Metric icon={Clock3} label="Pending review" value={reports.pending} note="Awaiting a decision" color="orange" />
-          <Metric icon={XCircle} label="Rejected" value={reports.rejected} note="Excluded from verified data" color="purple" />
-        </div>
-      </Panel>
-    </div>
-  );
+export function AdminSkyline(){
+  return <svg viewBox="0 0 320 195" aria-hidden="true" focusable="false">
+    <defs><linearGradient id="admin-city-wash" x1="0" y1="0" x2="1" y2="1"><stop stopColor="#d9e9df"/><stop offset="1" stopColor="#e7efe5"/></linearGradient></defs>
+    <path d="M31 157C6 118 56 79 98 82C127 20 192 35 217 76C277 69 307 112 287 159Z" fill="url(#admin-city-wash)"/>
+    <circle cx="243" cy="43" r="29" fill="#edc679"/>
+    <g stroke="#d5b46a" strokeWidth="1.5" strokeLinecap="round"><path d="M243 5V1M243 85V81M204 43H200M286 43H282M215 16L211 12M273 72L277 76M215 72L211 76M273 16L277 12"/></g>
+    <path d="M22 174H302" stroke="#a4beaa" strokeWidth="2" strokeLinecap="round"/>
+    <g fill="#b8cebd"><rect x="42" y="118" width="35" height="55" rx="3"/><rect x="227" y="113" width="32" height="60" rx="3"/><rect x="267" y="133" width="20" height="40" rx="2"/></g>
+    <g fill="#81aa92"><path d="M98 173V63H106V46H112V29H115V46H121V63H129V173Z"/><path d="M155 173V63H163V46H169V29H172V46H178V63H186V173Z"/><rect x="129" y="96" width="26" height="7" rx="2"/></g>
+    <g stroke="#e9f2e9" strokeWidth="2">{[75,86,97,108,119,130,141,152,163].map(y=><path key={y} d={`M104 ${y}h19 M161 ${y}h19`}/>)}</g>
+    <g fill="#b8cba0"><ellipse cx="20" cy="152" rx="12" ry="19"/><ellipse cx="207" cy="154" rx="13" ry="20"/></g><path d="M20 174V153M207 174V156" stroke="#6a9073" strokeWidth="2"/>
+    <path d="M53 185H185" stroke="#d8c38e" strokeWidth="2" strokeDasharray="6 7" strokeLinecap="round"/>
+    <circle cx="194" cy="185" r="3" fill="#ca9252"/>
+  </svg>;
 }
 
-export default function Analytics({ ctx }) {
-  const { page, isAdmin, history, dash, stats, Metric, Panel, Empty } = ctx;
-  if (page !== 'trends') return null;
-  if (isAdmin) return <AdvancedAnalytics ctx={ctx} />;
 
-  // Public "Heat trends" view (unchanged)
-  const chart = { labels: history.map(item => new Date(item.day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })), datasets: [{ label: 'Average heat index °C', data: history.map(item => item.avg_feels_like), borderColor: '#e66a3d', backgroundColor: 'rgba(230,106,61,.13)', fill: true, tension: .35 }] };
-  const risks = dash?.riskLevels || stats?.riskLevels || [];
-  const bar = { labels: risks.map(item => item.risk_level), datasets: [{ data: risks.map(item => item.count), backgroundColor: ['#35a57a', '#e5a13a', '#dc5a4f'], borderRadius: 7 }] };
-  const opts = { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { grid: { color: '#edf1f4' } } } };
-  return (<>
-    <div className="columns"><Panel title="Heat Index trend" sub="Daily average recorded by the system">{history.length ? <div className="chart tall"><Line data={chart} options={opts} /></div> : <Empty title="No heat records yet" text="Configure weather API and record readings to populate trends." />}</Panel><Panel title="Risk distribution" sub="Recorded risk levels in the last 7 days">{risks.length ? <div className="chart tall"><Bar data={bar} options={opts} /></div> : <Empty title="No risk records yet" text="Risk distribution will appear after weather readings are recorded." />}</Panel></div>
-    <div className="metrics"><Metric icon={ClipboardList} label="Approved reports" value={dash?.reports?.approved ?? stats?.approvedReports ?? 0} note="Verified submissions" color="green" /><Metric icon={Clock3} label="Pending review" value={dash?.reports?.pending ?? '—'} note="Admin view" color="orange" /><Metric icon={XCircle} label="Rejected reports" value={dash?.reports?.rejected ?? '—'} note="Excluded from verified data" color="purple" /></div>
-  </>);
+const DAY=86400000;
+const statuses=[['published','Published','teal'],['under_review','Under review','amber'],['removed','Removed','slate'],['rejected','Rejected','rose'],['unpublished','Unpublished','blue']];
+const shortDay=day=>new Date(day+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short'});
+function dates(data){
+  const today=new Date(data.generatedAt).toLocaleDateString('en-CA',{timeZone:data.timezone});
+  const end=Date.parse(today+'T00:00:00Z');
+  return Array.from({length:data.days},(_,i)=>new Date(end-(data.days-1-i)*DAY).toISOString().slice(0,10));
+}
+function Plot({type='line',data,label,integer=false}){
+  const Chart=type==='line'?Line:Bar;
+  const options={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:18,font:{size:12}}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:9,maxRotation:0}},y:{beginAtZero:integer,ticks:integer?{precision:0}:{},grid:{color:'#a7b9b529'}}}};
+  return <><div className="insight-chart no-print"><Chart data={data} options={options} role="img" aria-label={label}/></div><div className="analytics-print-chart print-only" aria-hidden="true"><Chart data={data} options={{...options,responsive:false,animation:false,devicePixelRatio:2}} width={650} height={210}/></div></>;
+}
+const csvCell=value=>'"'+String(value??'').replace(/^(?=[=+@\-])/u,"'").replaceAll('"','""')+'"';
+function exportCsv(d){
+  const rows=[['HeatSafe KL operational analytics'],['Selected period (MYT calendar days)',d.days],['Generated',formatTime(d.generatedAt)],[],['Current snapshot','Count'],['Published centres',d.centres.published],['Unpublished centres',d.centres.unpublished],['No purchase needed (published)',d.centres.no_purchase],['Purchase expected (published)',d.centres.purchase_expected],['AI checking',d.queue.checking],['AI queued',d.queue.queued],['AI needs attention',d.queue.attention],['Review backlog (all dates)',d.reports.review_backlog],['Active members',d.accounts.active],['Members warned at 15–19',d.accounts.warned],['Deactivated members',d.accounts.deactivated],['Open support problems',d.support.open_problems],[],['Reports submitted in selected period','Current status count'],...statuses.map(([key,label])=>[label,d.reports[key]]),['Total submitted',d.reports.total],['Flag-removed',d.reports.flag_removed],[],['Daily report submissions (MYT)','Submitted','Currently published','Currently rejected or removed'],...dates(d).map(day=>{const r=d.reportDaily.find(x=>x.day===day);return [day,r?.submitted||0,r?.published||0,r?.excluded||0];}),[],['Daily recorded weather (MYT)','Average heat index °C','Peak heat index °C','Readings'],...d.daily.map(r=>[r.day,r.average,r.peak,r.readings]),[],['Upcoming saved forecast (MYT)','Predicted heat index °C','Risk'],...d.forecast.points.map(r=>[formatTime(r.target_at),r.feels_like_c,r.risk_level])];
+  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download=`heatsafe-insights-${d.days}d.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+export default function Analytics({ctx}){
+  const [days,setDays]=useState(30);
+  const {data,error,loading,reload}=useInsights(days);
+  if(!ctx.isAdmin||ctx.page!=='trends')return null;
+  const current=data?.days===days&&!loading&&!error;
+  const d=data;
+  const dateLabels=d?dates(d):[];
+  const reportChart=d?{labels:dateLabels.map(shortDay),datasets:[{label:'Submitted',data:dateLabels.map(day=>d.reportDaily.find(x=>x.day===day)?.submitted||0),backgroundColor:'#278375',borderRadius:4},{label:'Currently published',data:dateLabels.map(day=>d.reportDaily.find(x=>x.day===day)?.published||0),backgroundColor:'#95c6b3',borderRadius:4}]}:null;
+  const weatherChart=d?{labels:dateLabels.map(shortDay),datasets:[{label:'Average heat index °C',data:dateLabels.map(day=>d.daily.find(x=>x.day===day)?.average??null),borderColor:'#278375',backgroundColor:'#27837514',fill:true,tension:.3,pointRadius:2},{label:'Peak heat index °C',data:dateLabels.map(day=>d.daily.find(x=>x.day===day)?.peak??null),borderColor:'#c88c44',borderDash:[4,4],tension:.3,pointRadius:2}]}:null;
+  return <section className="admin-workspace analytics-report insights-page" aria-busy={loading}>
+    <header className="insight-hero"><div><span className="insight-eyebrow"><BarChart3 size={16}/> THE BIGGER PICTURE</span><h2>City insights.<br/><em>Purposeful decisions.</em></h2><p>Follow the heat. Understand the workload. See where your attention makes a difference.</p></div><div className="insight-hero-visual"><AdminSkyline/></div><div className="insight-hero-stamp"><span>YOUR VIEW</span><strong>{days}<small>days of activity</small></strong><span>KUALA LUMPUR · MYT</span></div></header>
+    <div className="insight-toolbar no-print"><label>Activity period<select aria-label="Analysis period" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></label><span>{loading?'Updating insights…':d?'Updated '+formatTime(d.generatedAt):'Kuala Lumpur · MYT'}</span><div><button type="button" className="btn secondary" disabled={loading} onClick={reload} aria-label="Refresh analytics"><RefreshCw size={16}/></button><button type="button" className="btn secondary" disabled={!current} onClick={()=>exportCsv(d)}><Download size={16}/>CSV</button><button type="button" className="btn secondary" disabled={!current} onClick={()=>window.print()}><Printer size={16}/>PDF</button></div></div>
+    <div className="analytics-print-heading print-only"><h2>HeatSafe KL · Operational analytics</h2><p>Last {d?.days} days · {formatTime(d?.generatedAt)}</p></div>
+    {error&&<p className="insight-error" role="alert">{error}<button type="button" onClick={reload}>Try again</button></p>}
+    {!d?<InsightLoadState error={error} loading={loading} reload={reload}/>:<>
+      <div className="insight-section-heading"><div><h3>Right now, across your platform</h3><p>Current totals · these counts do not change with the activity period</p></div></div>
+      <div className="insight-metrics"><InsightMetric icon={Building2} label="Published cooling centres" value={d.centres.published} note={`${d.centres.unpublished} not published`} onClick={()=>ctx.P('centres')}/><InsightMetric icon={ClipboardList} label="Review requests waiting" value={d.reports.review_backlog} note="All dates · administrator decision needed" tone="amber" onClick={()=>ctx.P('reports')}/><InsightMetric icon={Users} label="Active community members" value={d.accounts.active} note={`${d.accounts.warned} warned · ${d.accounts.deactivated} deactivated`} tone="blue" onClick={()=>ctx.P('users')}/><InsightMetric icon={MessageSquare} label="Open support problems" value={d.support.open_problems} note={`${d.support.new} new messages · ${d.support.in_progress} in progress`} tone="rose" onClick={()=>ctx.P('support')}/></div>
+      <div className="insight-grid"><InsightPanel title="Cooling spaces ready to discover" subtitle="Published centres by purchase category">
+        <div className="insight-big-number">{d.centres.published}<span>of {d.centres.total} centres published</span></div><Distribution total={d.centres.total} rows={[{label:'Published',count:d.centres.published},{label:'Not published',count:d.centres.unpublished,tone:'slate'}]}/><div className="insight-pair"><div><strong>{d.centres.no_purchase}</strong><span>No purchase needed</span></div><div><strong>{d.centres.purchase_expected}</strong><span>Purchase expected</span></div></div>
+      </InsightPanel><InsightPanel title="AI verification workload" subtitle="Current check queue · separate from publication status"><Distribution total={d.centres.total} rows={[{label:'Checking',count:d.queue.checking,tone:'blue'},{label:'Queued',count:d.queue.queued,tone:'slate'},{label:'Completed',count:d.queue.completed},{label:'Needs attention',count:d.queue.attention,tone:'amber'}]}/><button type="button" className="insight-text-button" onClick={()=>ctx.P('centres')}>Open cooling centres <ArrowUpRight size={16}/></button></InsightPanel></div>
+      <div className="insight-section-heading"><div><h3>Community activity · last {d.days} days</h3><p>Reports submitted during this period, grouped by their current status</p></div></div>
+      <div className="insight-grid"><InsightPanel title="Report submissions" subtitle={`${d.reports.total} submitted · ${d.reports.total?percent(d.reports.published,d.reports.total)+'% currently published':'no submissions in this period'}`}>
+        <Plot type="bar" integer data={reportChart} label="Daily report submissions and current published counts"/>
+      </InsightPanel><InsightPanel title="Where those reports stand" subtitle="Current outcome of this period’s submissions"><Distribution total={d.reports.total} rows={statuses.filter(([key])=>key!=='unpublished').map(([key,label,tone])=>({label,count:d.reports[key],tone}))}/></InsightPanel></div>
+      <div className="insight-grid"><InsightPanel title="Where published concerns were reported" subtitle="Top reported areas · reports submitted in this period">
+        {d.areas.length?<div className="insight-area-list">{d.areas.map((r,i)=><div key={r.area}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{r.area}</strong><small>{r.cooling_issues} cooling centre {r.cooling_issues===1?'issue':'issues'}</small></div><b>{r.reports}</b></div>)}</div>:<p className="insight-empty">No published reports in this period.</p>}
+      </InsightPanel><InsightPanel title="Membership and support" subtitle={`Activity during the last ${d.days} days`}><div className="insight-pair"><div><strong>{d.accounts.new_members}</strong><span>New community members</span></div><div><strong>{d.support.received}</strong><span>Support messages received</span></div></div><div className="insight-fact"><MessageSquare size={18}/><span><b>{d.support.resolved}</b> support messages marked resolved in this period.</span></div><div className="insight-policy"><Users size={20}/><p><b>{d.accounts.warned} active accounts have a warning.</b><br/>Warning at 15 rejected or removed reports. Automatic deactivation at 20.</p></div></InsightPanel></div>
+      <div className="insight-section-heading"><div><h3>Heat conditions and forecast readiness</h3><p>Saved weather records and upcoming predictions are shown separately</p></div></div>
+      <div className="insight-grid"><InsightPanel title="Recorded heat conditions" subtitle={`Last ${d.days} days · ${d.weather.readings} saved weather readings`}>
+        {d.weather.readings?<><div className="insight-pair"><div><strong>{valueText(d.weather.average,'°C')}</strong><span>Average heat index</span></div><div><strong>{valueText(d.weather.peak,'°C')}</strong><span>Peak heat index</span></div></div><Plot data={weatherChart} label="Daily average and peak recorded heat index"/><details className="insight-data-table"><summary>View daily readings</summary><table><thead><tr><th>Date (MYT)</th><th>Average °C</th><th>Peak °C</th><th>Readings</th></tr></thead><tbody>{d.daily.map(r=><tr key={r.day}><td>{shortDay(r.day)}</td><td>{r.average}</td><td>{r.peak}</td><td>{r.readings}</td></tr>)}</tbody></table></details></>:<p className="insight-empty">No weather readings recorded in this period.</p>}
+      </InsightPanel><InsightPanel title="Upcoming heat outlook" subtitle="Latest saved model forecast · next 24 hours">
+        <div className="insight-big-number">{valueText(d.forecast.next24.peak,'°C')}<span>Predicted peak heat index</span></div><div className="insight-pair"><div><strong>{d.forecast.next24.moderate}</strong><span>Moderate Risk Hours</span></div><div><strong>{d.forecast.next24.high}</strong><span>High Risk Hours</span></div></div><dl className="insight-run-details"><div><dt>Forecast hours available</dt><dd>{d.forecast.points.length} within the next 72 hours</dd></div><div><dt>Latest model input</dt><dd>{formatTime(d.forecast.batch?.input_at)}</dd></div><div><dt>Latest prediction job</dt><dd>{d.forecast.job?d.forecast.job.status+' · '+formatTime(d.forecast.job.started_at):'No recorded job'}</dd></div><div><dt>Active automatic alerts</dt><dd>{d.forecast.activeAlerts}</dd></div></dl><p className="insight-caption">{d.forecast.next24.hours} forecast hours available in the next 24 hours.</p><button type="button" className="insight-text-button" onClick={()=>ctx.P('heat')}>View heat risk and model evaluation <ArrowUpRight size={16}/></button>
+      </InsightPanel></div>
+      <InsightPanel title="Turn insights into action" subtitle="Current priorities across every date" className="no-print"><QueueLinks data={d} P={ctx.P}/></InsightPanel>
+    </>}
+  </section>;
 }

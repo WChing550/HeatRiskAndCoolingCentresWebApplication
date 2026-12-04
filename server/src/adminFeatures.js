@@ -91,6 +91,7 @@ const SUMMARY_SQL = where => `SELECT COUNT(*)::int AS readings,
 
 export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file}) {
   registerFeedbackFeatures(app, {auth, admin, ar, str, pool, logActivity});
+  registerAdminInsights(app,{auth,admin,ar,db:pool});
   /* ================= 1. USER MANAGEMENT ================= */
   app.get('/api/admin/users', auth, admin, ar(async (_q, s) => {
     const r = await pool.query(`SELECT u.id,u.full_name,u.email,u.username,u.role,u.account_status,u.created_at,u.updated_at,u.community_username,u.community_avatar,
@@ -348,5 +349,102 @@ export function registerFeedbackFeatures(app, { auth, admin, ar, str, pool, logA
       details: { status: entry.status, noteRecorded: Boolean(note) },
     });
     res.json({ entry });
+  }));
+}
+
+
+/* Operational insights: publication, queues, reports, accounts and forecasts. */
+const since = `(date_trunc('day',NOW() AT TIME ZONE '${TZ}')-make_interval(days=>$1::int-1)) AT TIME ZONE '${TZ}'`;
+const publishedCentre = `COALESCE(c.verified AND c.verification_status='verified' AND c.source_auto_published AND ai.passed
+  AND c.ai_approved_run_id=ai.run_id AND NOT(c.verification_status='verified'
+  AND c.next_inspection_date IS NOT NULL AND c.next_inspection_date<(NOW() AT TIME ZONE '${TZ}')::date),FALSE)`;
+
+// Counts are database records, never estimates of residents, visits or cooling capacity.
+export async function loadAdminInsights(db, requestedDays) {
+  const days = [7,30,90].includes(Number(requestedDays)) ? Number(requestedDays) : 30;
+  const params = [days];
+  const [centres,queue,reports,reportDaily,accounts,support,weather,daily,forecast,forecastPoints,job,alerts,reviewQueue,areas] = await Promise.all([
+    db.query(`SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE ${publishedCentre})::int published,
+      COUNT(*) FILTER(WHERE ${publishedCentre} AND c.access_policy='no_purchase')::int no_purchase,
+      COUNT(*) FILTER(WHERE ${publishedCentre} AND c.access_policy='purchase_required')::int purchase_expected
+      FROM cooling_centres c LEFT JOIN centre_ai_eligibility ai ON ai.centre_id=c.id`),
+    db.query(`SELECT COUNT(*) FILTER(WHERE q.status='running')::int checking,
+      COUNT(*) FILTER(WHERE q.status='queued' OR q.centre_id IS NULL)::int queued,
+      COUNT(*) FILTER(WHERE q.status='done')::int completed,
+      COUNT(*) FILTER(WHERE q.status IN('blocked','error'))::int attention
+      FROM cooling_centres c LEFT JOIN centre_source_queue q ON q.centre_id=c.id`),
+    db.query(`SELECT COUNT(*)::int total,
+      COUNT(*) FILTER(WHERE publication_status='published')::int published,
+      COUNT(*) FILTER(WHERE publication_status='under_review')::int under_review,
+      COUNT(*) FILTER(WHERE publication_status='removed')::int removed,
+      COUNT(*) FILTER(WHERE publication_status='rejected')::int rejected,
+      COUNT(*) FILTER(WHERE publication_status='unpublished')::int unpublished,
+      COUNT(*) FILTER(WHERE removal_reason='community_flags')::int flag_removed,
+      ROUND(AVG(EXTRACT(EPOCH FROM(reviewed_at-created_at))/3600)
+        FILTER(WHERE reviewed_at>=created_at AND publication_status IN('published','rejected'))::numeric,1)::float review_hours,
+      (SELECT COUNT(*)::int FROM user_reports WHERE publication_status='under_review') review_backlog
+      FROM user_reports WHERE created_at>=${since} AND created_at<=NOW()`,params),
+    db.query(`SELECT to_char(created_at AT TIME ZONE '${TZ}','YYYY-MM-DD') AS day,
+      COUNT(*)::int submitted,COUNT(*) FILTER(WHERE publication_status='published')::int published,
+      COUNT(*) FILTER(WHERE publication_status IN('removed','rejected'))::int excluded
+      FROM user_reports WHERE created_at>=${since} AND created_at<=NOW() GROUP BY 1 ORDER BY 1`,params),
+    db.query(`WITH counts AS(SELECT u.id,u.account_status,u.created_at,
+      (SELECT COUNT(*) FROM user_reports r WHERE r.user_id=u.id AND r.publication_status IN('rejected','removed')) penalties
+      FROM users u WHERE u.role='user') SELECT COUNT(*)::int total,
+      COUNT(*) FILTER(WHERE account_status='active')::int active,
+      COUNT(*) FILTER(WHERE account_status='active' AND penalties>=15 AND penalties<20)::int warned,
+      COUNT(*) FILTER(WHERE account_status='deactivated')::int deactivated,
+      COUNT(*) FILTER(WHERE created_at>=${since} AND created_at<=NOW())::int new_members FROM counts`,params),
+    db.query(`SELECT COUNT(*) FILTER(WHERE status='new')::int new,
+      COUNT(*) FILTER(WHERE status='in_progress')::int in_progress,
+      COUNT(*) FILTER(WHERE kind='problem' AND status<>'resolved')::int open_problems,
+      COUNT(*) FILTER(WHERE created_at>=${since} AND created_at<=NOW())::int received,
+      COUNT(*) FILTER(WHERE status='resolved' AND reviewed_at>=${since} AND reviewed_at<=NOW())::int resolved
+      FROM app_feedback`,params),
+    db.query(`SELECT COUNT(*)::int readings,ROUND(AVG(feels_like_c)::numeric,1)::float average,
+      ROUND(MAX(feels_like_c)::numeric,1)::float peak,
+      COUNT(*) FILTER(WHERE risk_level='Low')::int low,
+      COUNT(*) FILTER(WHERE risk_level='Moderate')::int moderate,
+      COUNT(*) FILTER(WHERE risk_level='High')::int high
+      FROM feels_like_readings WHERE observed_at>=${since} AND observed_at<=NOW()`,params),
+    db.query(`SELECT to_char(observed_at AT TIME ZONE '${TZ}','YYYY-MM-DD') AS day,
+      ROUND(AVG(feels_like_c)::numeric,1)::float average,ROUND(MAX(feels_like_c)::numeric,1)::float peak,
+      COUNT(*)::int readings FROM feels_like_readings WHERE observed_at>=${since} AND observed_at<=NOW()
+      GROUP BY 1 ORDER BY 1`,params),
+    db.query(`SELECT id,issued_at,input_at,model_version FROM weather_forecast_batches
+      WHERE area='Kuala Lumpur' AND input_at<=NOW() AND issued_at<=NOW() ORDER BY input_at DESC,issued_at DESC,id DESC LIMIT 1`),
+    db.query(`SELECT p.target_at,p.feels_like_c,p.risk_level FROM weather_forecast_points p
+      WHERE p.batch_id=(SELECT id FROM weather_forecast_batches WHERE area='Kuala Lumpur'
+        AND input_at<=NOW() AND issued_at<=NOW() ORDER BY input_at DESC,issued_at DESC,id DESC LIMIT 1)
+        AND p.target_at>NOW() AND p.target_at<=NOW()+INTERVAL '72 hours' ORDER BY p.target_at`),
+    db.query('SELECT status,started_at,finished_at FROM weather_forecast_jobs ORDER BY started_at DESC,id DESC LIMIT 1'),
+    db.query(`SELECT COUNT(*)::int active FROM heat_alerts WHERE status='published' AND origin='forecast'
+      AND forecast_metric='feels_like' AND starts_at<=NOW() AND ends_at>NOW()
+      AND forecast_target_at<=NOW()+INTERVAL '24 hours'`),
+    db.query(`SELECT id,title,created_at,area FROM user_reports WHERE publication_status='under_review'
+      ORDER BY created_at,id LIMIT 5`),
+    db.query(`SELECT COALESCE(NULLIF(btrim(area),''),'Unspecified area') area,
+      COUNT(*)::int reports,COUNT(*) FILTER(WHERE category='Cooling centre issue')::int cooling_issues
+      FROM user_reports WHERE publication_status='published' AND created_at>=${since} AND created_at<=NOW()
+      GROUP BY 1 ORDER BY reports DESC,area LIMIT 5`,params),
+  ]);
+  const c = centres.rows[0];
+  const now = Date.now();
+  const next24 = forecastPoints.rows.filter(p=>+new Date(p.target_at)<=now+24*3600000);
+  return {
+    days,timezone:TZ,generatedAt:new Date(now).toISOString(),
+    centres:{...c,unpublished:c.total-c.published},queue:queue.rows[0],reports:reports.rows[0],
+    reportDaily:reportDaily.rows,accounts:accounts.rows[0],support:support.rows[0],
+    weather:weather.rows[0],daily:daily.rows,areas:areas.rows,reviewQueue:reviewQueue.rows,
+    forecast:{batch:forecast.rows[0]||null,job:job.rows[0]||null,points:forecastPoints.rows,
+      next24:{hours:next24.length,moderate:next24.filter(p=>p.risk_level==='Moderate').length,
+        high:next24.filter(p=>p.risk_level==='High').length,
+        peak:next24.length?Math.max(...next24.map(p=>p.feels_like_c)):null},activeAlerts:alerts.rows[0].active},
+  };
+}
+
+export function registerAdminInsights(app,{auth,admin,ar,db}) {
+  app.get('/api/admin/insights',auth,admin,ar(async(req,res)=>{
+    res.set('Cache-Control','no-store').json(await loadAdminInsights(db,req.query.days));
   }));
 }
