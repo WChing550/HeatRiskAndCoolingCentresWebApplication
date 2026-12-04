@@ -6,9 +6,9 @@ import { ViewportModal } from '../../components/Shared.jsx';
 const categories = ['Unsafe heat conditions', 'Cooling centre issue'];
 const category = r => ['heat exposure','unsafe outdoor condition','unsafe heat condition','unsafe heat conditions'].includes((r.category || '').toLowerCase()) ? categories[0] : r.category;
 const photos = r => Array.isArray(r.images) && r.images.length ? r.images.filter(Boolean) : r.image_url ? [r.image_url] : [];
-const labels = { published: 'Published', under_review: 'Pending review', temporarily_hidden: 'Flagged', removed: 'Rejected', unpublished: 'Unpublished' };
+const labels = { published: 'Published', under_review: 'Pending review', removed: 'Removed', rejected: 'Rejected', unpublished: 'Unpublished' };
 const publication = r => Object.hasOwn(labels, r.publication_status) ? r.publication_status : 'unpublished';
-const tones = { published: 'approved', under_review: 'pending', temporarily_hidden: 'pending', removed: 'rejected', unpublished: 'legacy' };
+const tones = { published: 'approved', under_review: 'pending', removed: 'removed', rejected: 'rejected', unpublished: 'legacy' };
 const aiLabels = { relevant: 'Relevant', partially_relevant: 'Partially relevant', category_mismatch: 'Category mismatch', unrelated: 'Unrelated' };
 function ReportStatus({ report }) {
   const state = publication(report);
@@ -22,7 +22,7 @@ function Assessment({ report }) {
 }
 const summaries = [
   ['all','Total reports',FileText], ['published','Published',CheckCircle2],
-  ['under_review','Pending review',Clock3], ['temporarily_hidden','Flagged',Flag], ['removed','Rejected',XCircle]
+  ['under_review','Pending review',Clock3], ['removed','Removed',XCircle], ['rejected','Rejected',XCircle]
 ];
 const PAGE_SIZE = 6;
 
@@ -63,6 +63,7 @@ function Gallery({ report, asset }) {
 
 export default function MyReports({ ctx }) {
   const { user, page, reports = [], asset, dt, setPage } = ctx;
+  useEffect(()=>{if(!user||page!=='myreports')return;const timer=setInterval(()=>{if(!document.hidden)ctx.refresh();},30000);return()=>clearInterval(timer);},[user?.id,page]);
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('all');
   const [kind, setKind] = useState('all');
@@ -92,6 +93,6 @@ export default function MyReports({ ctx }) {
     {selected && <ViewportModal wide onClose={() => setSelectedId(null)} labelledBy="mr-dialog-title"><div className="mr-dialog rd-dialog">
       <header className="rd-header"><div><small>REPORT #{selected.id}</small><h2 id="mr-dialog-title">Report details</h2><p>Submitted {dt(selected.created_at)}</p></div><button type="button" className="rd-close" aria-label="Close report details" onClick={() => setSelectedId(null)}><X size={22}/></button></header>
       <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence <small>({photos(selected).length})</small></h3><Gallery key={selected.id} report={selected} asset={asset}/></section>
-      <section className="rd-info"><div className="mr-meta"><ReportStatus report={selected}/><small>{selected.area || 'Not recorded'}</small></div><h3 className={`rd-category ${category(selected) === categories[0] ? 'rd-heat' : 'rd-cooling'}`}>{category(selected) === categories[0] ? <Sun size={18}/> : <Snowflake size={18}/>} {category(selected)}</h3><div className="rd-section"><h3>Description</h3><p>{selected.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{selected.location_text}</p></div><div className="rd-section"><h3>Report assessment</h3><Assessment report={selected}/><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{selected.confirmation_count ?? 0} community confirmations</p></div>{publication(selected) === 'under_review' && <p className="mr-muted">Awaiting administrator review. Not visible in Community Feed.</p>}{publication(selected) === 'temporarily_hidden' && <p className="mr-muted">Temporarily hidden while an administrator reviews community flags.</p>}{(selected.review_note || selected.review_image_url || selected.reviewed_at || publication(selected) === 'removed') && <div className="mr-feedback"><h3>Administrator feedback</h3><p>{selected.review_note || 'No review note provided.'}</p>{selected.review_image_url && <><h4>Administrator review photo</h4><img src={asset(selected.review_image_url)} alt="Administrator review evidence"/></>}</div>}</section></div><footer className="rd-footer"><button type="button" onClick={() => setSelectedId(null)}>Close details</button></footer></div></ViewportModal>}
+      <section className="rd-info"><div className="mr-meta"><ReportStatus report={selected}/><small>{selected.area || 'Not recorded'}</small></div><h3 className={`rd-category ${category(selected) === categories[0] ? 'rd-heat' : 'rd-cooling'}`}>{category(selected) === categories[0] ? <Sun size={18}/> : <Snowflake size={18}/>} {category(selected)}</h3><div className="rd-section"><h3>Description</h3><p>{selected.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{selected.location_text}</p></div><div className="rd-section"><h3>Report assessment</h3><Assessment report={selected}/><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{selected.confirmation_count ?? 0} community confirmations</p></div>{publication(selected) === 'under_review' && <p className="mr-muted">Awaiting administrator review. Not visible in Community Feed.</p>}{publication(selected) === 'removed' && <p className="mr-muted">Removed from Community. This report remains in your personal history.</p>}{(publication(selected) !== 'removed' && (selected.review_note || selected.review_image_url)) && <div className="mr-feedback"><h3>Administrator feedback</h3><p>{selected.review_note || 'No review note provided.'}</p>{selected.review_image_url && <><h4>Administrator review photo</h4><img src={asset(selected.review_image_url)} alt="Administrator review evidence"/></>}</div>}</section></div><footer className="rd-footer"><button type="button" onClick={() => setSelectedId(null)}>Close details</button></footer></div></ViewportModal>}
   </section>;
 }

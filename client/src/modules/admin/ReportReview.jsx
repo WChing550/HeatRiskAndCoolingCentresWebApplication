@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useState} from 'react';
 import {Search,Eye,Flag,RefreshCw,UserRound} from 'lucide-react';
 import ReportReviewModal from './ReportReviewModal.jsx';
 import {REPORT_LABELS,reportState,reportTone} from '../../lib/reportStatus.js';
-const states=['published','under_review','temporarily_hidden','removed','rejected'];
+const states=['published','under_review','removed','rejected'];
 const relevance={relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'};
 
 function ReportAccount({report,asset}){
@@ -35,7 +35,7 @@ export default function ReportReview({ctx}){
       <select aria-label="Filter report publication status" value={filter} onChange={e=>F(e.target.value)}><option value="all">All reports</option>{states.map(s=><option key={s} value={s}>{REPORT_LABELS[s]}</option>)}</select>
       <button type="button" className="btn secondary" onClick={refresh}><RefreshCw size={16}/>Refresh</button>
     </div>
-    <Panel title="Community report review" sub={`${rows.length} ${rows.length===1?'report':'reports'} · Published reports are view-only. Review requests and temporarily hidden reports have separate actions.`}>
+    <Panel title="Community report review" sub={`${rows.length} ${rows.length===1?'report':'reports'} · Published reports are view-only. Review requests can be approved or rejected. Removed reports are view-only.`}>
       {rows.length?<div className="tablewrap report-review-table-wrap"><table className="admin-report-table" aria-label="Community reports and account identities">
         <colgroup><col className="report-account-col"/><col className="report-content-col"/><col className="report-ai-col"/><col className="report-state-col"/><col className="report-action-col"/></colgroup>
         <thead><tr><th scope="col">Account identity</th><th scope="col">Report</th><th scope="col">AI photo check</th><th scope="col">Publication</th><th scope="col">Actions</th></tr></thead>
@@ -44,7 +44,7 @@ export default function ReportReview({ctx}){
           <td><div className="report-row-info"><b>{r.title||r.category}</b><small>{r.location_text}</small><small>{dt(r.created_at)}</small></div></td>
           <td><span className={'pill '+(r.ai_relevance==='unrelated'?'rejected':'verified')}>{relevance[r.ai_relevance]||'Not assessed'}</span></td>
           <td><span className={'pill '+reportTone(reportState(r))}>{REPORT_LABELS[reportState(r)]}</span>{Number(r.flag_count)>0&&<small className="report-flag-count"><Flag size={14}/>{r.flag_count} active flags</small>}</td>
-          <td><button type="button" className="btn secondary small report-row-action" onClick={()=>S(r.id)}><Eye size={16}/>{['under_review','temporarily_hidden'].includes(reportState(r))?'Review':'View'}</button></td>
+          <td><button type="button" className="btn secondary small report-row-action" onClick={()=>S(r.id)}><Eye size={16}/>{reportState(r)==='under_review'?'Review':'View'}</button></td>
         </tr>)}</tbody>
       </table></div>:<p className="empty">No reports match these filters.</p>}
     </Panel>

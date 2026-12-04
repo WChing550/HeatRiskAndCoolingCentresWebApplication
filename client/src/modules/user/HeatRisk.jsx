@@ -245,7 +245,6 @@ export default function HeatRisk({ ctx }) {
         </div>
       </div>
 
-      <details className="data-credits"><summary>Data sources</summary><p>Weather data: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · CC BY 4.0. Place data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors · ODbL</a>.</p></details>
       <div className="riskrefs">
         <div>
           <b>🟢 Low</b>

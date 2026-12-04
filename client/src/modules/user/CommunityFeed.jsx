@@ -126,13 +126,21 @@ export default function CommunityFeed() {
   const [sort, setSort] = useState('latest');
   const [page, setPage] = useState(1);
   useEffect(() => {
-    const controller = new AbortController();
-    setLoading(true); setError(''); setReports([]);
-    api('/reports/community', { signal: controller.signal, cache: 'no-store' })
-      .then(rows => { if (!controller.signal.aborted) { if (!Array.isArray(rows)) throw new Error('Invalid report response.'); setReports(rows); } })
-      .catch(err => { if (!controller.signal.aborted) setError(err.message); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
-    return () => controller.abort();
+    let active=true,request=0,controller;
+    const load=async(initial=false)=>{
+      if(document.hidden)return;
+      controller?.abort();controller=new AbortController();const id=++request;
+      if(initial){setLoading(true);setError('');}
+      try{
+        const rows=await api('/reports/community',{signal:controller.signal,cache:'no-store'});
+        if(active&&id===request){if(!Array.isArray(rows))throw new Error('Invalid report response.');setReports(rows);setError('');}
+      }catch(err){if(active&&id===request&&err.name!=='AbortError')setError(err.message);}
+      finally{if(active&&id===request)setLoading(false);}
+    };
+    load(true);
+    const refresh=()=>load(false),timer=setInterval(refresh,30000);
+    document.addEventListener('visibilitychange',refresh);
+    return()=>{active=false;controller?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
   }, [revision]);
   const query = search.trim().toLowerCase();
   const filtered = reports.filter(r => (!area || r.area === area) && (!category || r.category === category) && (!query || [r.title,r.description,r.location_text,r.area,r.category].some(v => String(v || '').toLowerCase().includes(query))));
@@ -144,7 +152,7 @@ export default function CommunityFeed() {
   const update = setter => event => { setter(event.target.value); setPage(1); };
   const onConfirmation = (id, result) => setReports(old => old.map(r => r.id === id ? {...r, ...result} : r));
   const [notice,setNotice] = useState('');
-  const onFlag = (id,result) => {setReports(old=>result.hidden?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
+  const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
   return <section className="cf-feed">
     <div className="cf-summary-heading"><strong>Report summary</strong><span>{area || 'All Kuala Lumpur'}{query || category ? ' · Filtered results' : ''}</span></div>

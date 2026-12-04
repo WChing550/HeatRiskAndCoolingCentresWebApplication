@@ -302,7 +302,7 @@ export default function HeatModelEvaluation() {
             <p>
               Testing follows training in time with a 72-hour embargo. The
               reference is archived Open-Meteo modelled weather. Inspect class
-              support before drawing conclusions about rare High-risk conditions.
+              support before drawing conclusions about rare High Risk conditions.
             </p>
           </details>
         </>

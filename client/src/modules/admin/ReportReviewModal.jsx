@@ -1,321 +1,59 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../../lib/api.js';
+import React, {useEffect, useRef, useState} from 'react';
+import {X, CheckCircle2, XCircle, Languages, MapPin, CalendarDays, UserRound, ChevronLeft, ChevronRight, ShieldCheck, FileText, Info} from 'lucide-react';
+import {api} from '../../lib/api.js';
 import {REPORT_LABELS,reportState,reportTone} from '../../lib/reportStatus.js';
-import {
-  X,
-  CheckCircle2,
-  XCircle,
-  Languages,
-  ArrowRight,
-  Copy,
-  EyeOff,
-  Info
-} from 'lucide-react';
-import { ViewportModal } from '../../components/Shared.jsx';
+import {ViewportModal} from '../../components/Shared.jsx';
 
-const LANGUAGE_NAMES = {
-  en: 'English',
-  ms: 'Bahasa Melayu',
-  'zh-CN': 'Mandarin',
-};
-
-export default function ReportReviewModal({
-  selected,
-  isAdmin,
-  setSelected,
-  refresh,
-  setError,
-  setSuccess,
-  asset,
-  dt,
-  Field
-}) {
-  const [rv, setRv] = useState({
-    status: 'approved',
-    note: ''
-  });
-
-  const [reviewError,setReviewError]=useState('');
-  const [saving,setSaving]=useState(false);
-
-  const [language, setLanguage] = useState('auto');
-  const [targetLanguage, setTargetLanguage] = useState('en');
-  const [translation, setTranslation] = useState(null);
-  const [translating, setTranslating] = useState(false);
-  const [translationError, setTranslationError] = useState('');
-
-  const reportId = selected?.id;
-  const requestRef = React.useRef(null);
-
-  useEffect(() => {
-    setRv({status:'approved',note:''});
-    setReviewError('');
-    setLanguage('auto');
-    setTargetLanguage('en');
-    setTranslation(null);
-    setTranslationError('');
-    setTranslating(false);
-
-    return () => requestRef.current?.abort();
-  }, [reportId]);
-
-  async function translateReport() {
-    if (!reportId || translating) return;
-
-    const controller = new AbortController();
-    requestRef.current = controller;
-
-    setTranslating(true);
-    setTranslationError('');
-    setTranslation(null);
-
-    try {
-      const result = await api(
-        `/admin/reports/${reportId}/translate`,
-        {
-          method: 'POST',
-          body: JSON.stringify({
-            language,
-            targetLanguage,
-          }),
-          signal: controller.signal,
-        }
-      );
-
-      if (!controller.signal.aborted) {
-        setTranslation(result);
-      }
-    } catch (error) {
-      if (!controller.signal.aborted) {
-        setTranslationError(error.message);
-      }
-    } finally {
-      if (!controller.signal.aborted) {
-        setTranslating(false);
-      }
-    }
+const relevance={relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'};
+export default function ReportReviewModal({selected,isAdmin,setSelected,refresh,setError,setSuccess,asset,dt}) {
+  const [note,setNote]=useState(''),[saving,setSaving]=useState(false),[error,setLocalError]=useState('');
+  const [photo,setPhoto]=useState(0),[language,setLanguage]=useState('en'),[translation,setTranslation]=useState(null),[translating,setTranslating]=useState(false);
+  const request=useRef(null);
+  useEffect(()=>{setNote('');setLocalError('');setPhoto(0);setTranslation(null);setTranslating(false);return()=>request.current?.abort();},[selected?.id]);
+  if(!selected)return null;
+  const state=reportState(selected),canReview=isAdmin&&state==='under_review';
+  const photos=[...new Set((selected.images?.length?selected.images:[selected.image_url]).filter(Boolean))];
+  const index=Math.min(photo,Math.max(0,photos.length-1));
+  const close=()=>{if(!saving)setSelected(null);};
+  async function translate(){
+    request.current?.abort();const controller=new AbortController();request.current=controller;
+    setTranslating(true);setLocalError('');setTranslation(null);
+    try{const result=await api(`/admin/reports/${selected.id}/translate`,{method:'POST',body:JSON.stringify({language:'auto',targetLanguage:language}),signal:controller.signal});if(!controller.signal.aborted)setTranslation(result);}
+    catch(e){if(!controller.signal.aborted)setLocalError(e.message);}
+    finally{if(!controller.signal.aborted)setTranslating(false);}
   }
-
-  async function reviewReport(event) {
-    event.preventDefault();
-
-    if (!selected||saving) return;
-
-    const action=event.nativeEvent.submitter?.value||'approve';
-    if(action==='remove'&&!window.confirm('Remove this report permanently from Community? It will remain in the author’s My Reports as Removed.'))return;
-    if(action==='reject'&&!rv.note.trim()){setReviewError('Enter a reason before rejecting this report.');return;}
-    setReviewError('');setError('');setSaving(true);
-    const body={action,note:rv.note};
-
-
-    try {
-      const saved=await api(
-        `/admin/reports/${selected.id}/review`,
-        {
-          method: 'POST',
-          body: JSON.stringify(body),
-        }
-      );
-
-      setSuccess({approve:'Report approved and published.',reject:'Report rejected.',republish:'Report republished. Earlier flags were resolved.',remove:'Report removed from Community.'}[action]+(saved.account_deactivated?` The account was automatically deactivated after ${saved.rejected_removed_reports} rejected or removed reports.`:''));
-      setSelected(null);
-      setReviewError('');
-      setRv({ status: 'approved', note: '' });
-
-      await refresh();
-    } catch (error) {
-      setReviewError(error.message);setError(error.message);
-    } finally {setSaving(false);}
+  async function decide(event){
+    event.preventDefault();if(saving||!canReview)return;
+    const action=event.nativeEvent.submitter?.value;
+    if(!['approve','reject'].includes(action))return;
+    if(action==='reject'&&!note.trim()){setLocalError('Please explain why this report is being rejected.');return;}
+    setSaving(true);setLocalError('');setError('');
+    try{const saved=await api(`/admin/reports/${selected.id}/review`,{method:'POST',body:JSON.stringify({action,note})});
+      setSuccess((action==='approve'?'Report approved and published.':'Report rejected.')+(saved.account_deactivated?' The account reached 20 rejected or removed reports and was automatically deactivated.':''));
+      setSelected(null);await refresh();
+    }catch(e){setLocalError(e.message);}finally{setSaving(false);}
   }
-
-  if (!selected) return null;
-
-  return (
-    <ViewportModal
-      onClose={() => {if(!saving)setSelected(null);}}
-      labelledBy="report-review-dialog-title"
-    >
-      <div className="modalhead">
-        <div>
-          <small>REPORT REVIEW · #{selected.id}</small>
-          <h2 id="report-review-dialog-title">
-            {selected.title}
-          </h2>
+  return <ViewportModal wide className="report-review-dialog" onClose={close} labelledBy="report-review-dialog-title">
+    <header className="rrd-header"><div><span className="rrd-kicker"><FileText size={15}/> COMMUNITY REPORT · #{selected.id}</span><h2 id="report-review-dialog-title">{selected.category||'Report details'}</h2><span className={'pill '+reportTone(state)}>{REPORT_LABELS[state]}</span></div><button type="button" className="rrd-close" disabled={saving} aria-label="Close report details" onClick={close}><X size={23}/></button></header>
+    <div className="rrd-body">
+      <div className="rrd-meta"><span><CalendarDays size={16}/>{dt(selected.created_at)}</span><span><MapPin size={16}/>{selected.area||'Kuala Lumpur'}</span></div>
+      {state==='removed'&&<div className="rrd-removed"><Info size={21}/><div><strong>Removed from Community</strong><p>{selected.removal_reason==='community_flags'?'Automatically removed after five or more user flags.':'This report has been removed from the community.'} It remains in the author’s My Reports.</p></div></div>}
+      <div className="rrd-columns">
+        <section className="rrd-photo-panel" aria-label="Submitted photos"><h3>Submitted photos <span>{photos.length}</span></h3>
+          {photos.length?<><div className="rrd-photo"><img src={asset(photos[index])} alt={`Submitted photo ${index+1} of ${photos.length}`}/></div>{photos.length>1&&<div className="rrd-gallery-controls"><button type="button" aria-label="Previous photo" disabled={index===0} onClick={()=>setPhoto(index-1)}><ChevronLeft size={19}/></button><span>{index+1} / {photos.length}</span><button type="button" aria-label="Next photo" disabled={index===photos.length-1} onClick={()=>setPhoto(index+1)}><ChevronRight size={19}/></button></div>}</>:<div className="rrd-no-photo"><FileText size={35}/><p>No photo attached</p></div>}
+          <div className="rrd-ai"><ShieldCheck size={19}/><div><span>AI photo relevance</span><strong>{relevance[selected.ai_relevance]||'Not assessed'}</strong></div></div>
+        </section>
+        <div className="rrd-information">
+          <section className="rrd-description"><h3>What was reported</h3><p>{selected.description}</p><div className="rrd-location"><MapPin size={18}/><div><small>Incident location</small><p>{selected.location_text}</p></div></div>
+            {isAdmin&&<details className="rrd-translate"><summary><Languages size={16}/>Translate description</summary><div><select aria-label="Translation language" value={language} disabled={translating} onChange={e=>{setLanguage(e.target.value);setTranslation(null);}}><option value="en">English</option><option value="ms">Bahasa Melayu</option><option value="zh-CN">Mandarin</option></select><button type="button" className="btn secondary small" disabled={translating} onClick={translate}>{translating?'Translating…':'Translate'}</button></div>{translation&&<p>{translation.sameLanguage?'The description is already in this language.':translation.translatedText}</p>}</details>}
+          </section>
+          {isAdmin&&<section className="rrd-reporter"><h3>Reporter account</h3><div className="rrd-person"><span>{selected.reporter_avatar?<img src={asset(selected.reporter_avatar)} alt="Reporter profile"/>:<UserRound size={24}/>}</span><div><strong>{selected.community_username||'Community username not assigned'}</strong><p>{selected.reporter_name||'Name not available'}</p></div></div><dl><div><dt>Account username</dt><dd>@{selected.reporter_username||'—'}</dd></div><div><dt>Email</dt><dd>{selected.reporter_email||'—'}</dd></div></dl></section>}
         </div>
-
-        <button
-          className="iconbtn"
-          aria-label="Close report review"
-          onClick={() => setSelected(null)}
-        >
-          <X />
-        </button>
       </div>
-
-      <div className="metarow">
-        <span>{selected.reporter_name || 'Your report'}</span>
-        <span>⌖ {selected.location_text}</span>
-        <span>{dt(selected.created_at)}</span>
-      </div>
-
-      {isAdmin&&<section className="review-account-identity"><h3>Reporter identity</h3><div><span><small>Full name</small><b>{selected.reporter_name||'—'}</b></span><span><small>Account username</small><b>@{selected.reporter_username||'—'}</b></span><span><small>Email</small><b>{selected.reporter_email||'—'}</b></span><span><small>Community username</small><b>{selected.community_username||'Not assigned'}</b></span></div></section>}
-      <span className="tag">{selected.category}</span>
-
-      {/* Report description and translation */}
-      <section className="report-translation">
-
-        <div className="report-translation-header">
-          <b>Description</b>
-        </div>
-
-        <p className="report-original-text">
-          {selected.description}
-        </p>
-
-        {isAdmin && (
-          <div className="report-translation-controls">
-
-            <div className="translation-heading">
-              <Languages size={16} />
-              <span>Translate description</span>
-            </div>
-
-            <div className="translation-language-row">
-
-              <div className="translation-language-field">
-                <label htmlFor="translation-source">
-                  From
-                </label>
-
-                <select
-                  id="translation-source"
-                  value={language}
-                  disabled={translating}
-                  onChange={event => {
-                    setLanguage(event.target.value);
-                    setTranslation(null);
-                    setTranslationError('');
-                  }}
-                >
-                  <option value="auto">Auto-detect</option>
-                  <option value="en">English</option>
-                  <option value="ms">Bahasa Melayu</option>
-                  <option value="zh-CN">Mandarin</option>
-                </select>
-              </div>
-
-              <ArrowRight
-                size={20}
-                className="translation-direction-icon"
-                aria-hidden="true"
-              />
-
-              <div className="translation-language-field">
-                <label htmlFor="translation-target">
-                  To
-                </label>
-
-                <select
-                  id="translation-target"
-                  value={targetLanguage}
-                  disabled={translating}
-                  onChange={event => {
-                    setTargetLanguage(event.target.value);
-                    setTranslation(null);
-                    setTranslationError('');
-                  }}
-                >
-                  <option value="en">English</option>
-                  <option value="ms">Bahasa Melayu</option>
-                  <option value="zh-CN">Mandarin</option>
-                </select>
-              </div>
-
-            </div>
-
-            <div className="translation-button-row">
-              <button type="button" className="translation-action"
-                disabled={translating}
-                onClick={() => translation ? setTranslation(null) : translateReport()}>
-                {translation ? <EyeOff size={15} /> : <Languages size={15} />}
-                {translating ? 'Translating…' : translation ? 'Hide translation' : 'Translate'}
-              </button>
-            </div>
-
-            <div aria-live="polite">
-              {translationError && <p className="report-translation-error">{translationError}</p>}
-              {translation && (
-                <div className="report-translated-text">
-                  <div className="translation-result-header">
-                    <div className="translation-result-title">
-                      <b>{translation.sameLanguage ? 'No translation needed' : 'Translated description'}</b>
-                      <div className="translation-language-badge">
-                        {LANGUAGE_NAMES[translation.detectedLanguage] || translation.detectedLanguage}
-                        <ArrowRight size={13} aria-hidden="true" />
-                        {LANGUAGE_NAMES[translation.targetLanguage] || LANGUAGE_NAMES[targetLanguage]}
-                      </div>
-                    </div>
-                    {!translation.sameLanguage && (
-                      <button type="button" className="translation-copy-btn"
-                        title="Copy translation" aria-label="Copy translation"
-                        onClick={async () => {
-                          try {
-                            await navigator.clipboard.writeText(translation.translatedText);
-                            setSuccess('Translation copied.');
-                          } catch {
-                            setTranslationError('Unable to copy translation.');
-                          }
-                        }}>
-                        <Copy size={17} />
-                      </button>
-                    )}
-                  </div>
-                  <div className="translation-result-body">
-                    <p>{translation.sameLanguage ? 'The description is already in the selected language.' : translation.translatedText}</p>
-                  </div>
-                  {!translation.sameLanguage && (
-                    <div className="translation-disclaimer">
-                      <Info size={13} aria-hidden="true" />
-                      <span>Machine translated by MyMemory. Verify important details.</span>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-          </div>
-        )}
-
-      </section>
-
-      {/* Submitted evidence */}
-      {selected.image_url && (
-        <div className="evidence">
-          <b>Submitted evidence</b>
-          <img
-            src={asset(selected.image_url)}
-            alt="Submitted evidence"
-          />
-        </div>
-      )}
-
-      {/* Existing review note */}
-      {selected.review_note && (
-        <div className="reviewnote">
-          <b>Review note</b>
-          <p>{selected.review_note}</p>
-        </div>
-      )}
-
-      {/* Administrator evidence */}
-      <div className="report-current-state"><span className={'pill '+reportTone(reportState(selected))}>{REPORT_LABELS[reportState(selected)]}</span><span>AI photo check: <b>{{relevant:'Relevant',partially_relevant:'Partially relevant',unrelated:'Not relevant'}[selected.ai_relevance]||'Not assessed'}</b></span></div>
-      {isAdmin&&['under_review','temporarily_hidden'].includes(reportState(selected))&&<form className="stack report-decision" onSubmit={reviewReport}>
-        {reportState(selected)==='under_review'?<p>This user requested administrator review after an AI photo check. Approval publishes the report and records the administrator decision.</p>:<><p>This report was temporarily hidden after {selected.flag_count||5} active flags. Review the evidence before republishing or removing it.</p>{selected.flags?.length>0&&<ul className="report-flags">{selected.flags.map((f,i)=><li key={i}><b>{String(f.reason).replaceAll('_',' ')}</b>{f.details&&<p>{f.details}</p>}</li>)}</ul>}</>}
-        <Field label={reportState(selected)==='under_review'?'Review note (required when rejecting)':'Moderation note (optional)'}><textarea rows={3} value={rv.note} onChange={e=>setRv(p=>({...p,note:e.target.value}))} maxLength={2000}/></Field>
-        {reviewError&&<p className="notice" role="alert">{reviewError}</p>}
-        <div className="actions">{reportState(selected)==='under_review'?<><button type="submit" value="approve" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Approve</button><button type="submit" value="reject" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Reject</button></>:<><button type="submit" value="republish" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>Republish</button><button type="submit" value="remove" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Remove</button></>}</div>
-      </form>}
-
-    </ViewportModal>
-  );
+      {canReview&&<form id="report-review-decision" className="rrd-decision" onSubmit={decide}><div><h3>Review decision</h3><p>Approve to publish this review request, or reject with a clear reason for the author.</p></div><label htmlFor="report-decision-note">Decision note <span>Required when rejecting</span></label><textarea id="report-decision-note" rows={3} maxLength={2000} value={note} disabled={saving} onChange={e=>setNote(e.target.value)} placeholder="Explain your decision…"/></form>}
+      {state!=='removed'&&selected.review_note&&<section className="rrd-saved-note"><h3>Decision note</h3><p>{selected.review_note}</p></section>}
+      {error&&<p className="rrd-error" role="alert">{error}</p>}
+    </div>
+    <footer className="rrd-footer"><span>{canReview?'Administrator decision required':'Report record · View only'}</span><div><button type="button" className="btn secondary" disabled={saving} onClick={close}>Close</button>{canReview&&<><button type="submit" form="report-review-decision" value="reject" className="btn danger-outline" disabled={saving}><XCircle size={17}/>Reject</button><button type="submit" form="report-review-decision" value="approve" className="btn primary" disabled={saving}><CheckCircle2 size={17}/>{saving?'Saving…':'Approve'}</button></>}</div></footer>
+  </ViewportModal>;
 }
