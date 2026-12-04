@@ -35,7 +35,7 @@ import { createCentreSyncService, registerCentreSyncRoutes } from './centreSync.
 import { registerVenueAIRoutes, startVenueAutomation } from './centreAI.js';
 
 import { translateToEnglish } from './translation.js';
-import {registerReportModeration} from './reportModeration.js';
+import {registerReportModeration,createFlagService,reportAccountStatus} from './reportModeration.js';
 /* ==========================================================================
    App setup
    ========================================================================== */
@@ -141,6 +141,9 @@ const admin = (req, res, next) =>
 
 app.get('/api/assets/admin-avatar', (_q,s) => s.sendFile(path.resolve(here,'../assets/heatsafe-admin.png'),{maxAge:'7d'}));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/account/report-status',auth,ar(async(req,res)=>{
+  res.set('Cache-Control','no-store').json(await reportAccountStatus(pool,req.session.user.id));
+}));
 app.get(
   '/api/auth/me',
   ar(async (req, res) => {
@@ -1242,21 +1245,7 @@ app.post('/api/reports/:id/flag', auth, ar(async (req, res) => {
     return res.status(400).json({error:'Invalid report ID.'});
   if (!['false_information','incorrect_location','outdated_information','misleading_photo','spam_inappropriate'].includes(reason) || details.length>500)
     return res.status(400).json({error:'Select a valid reason and use at most 500 characters.'});
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const {rows:[report]} = await client.query('SELECT user_id, publication_status FROM user_reports WHERE id=$1 FOR UPDATE',[id]);
-    if (!report || report.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'),{status:404});
-    if (String(report.user_id)===String(userId)) throw Object.assign(new Error('You cannot flag your own report.'),{status:403});
-    const inserted = await client.query('INSERT INTO report_flags(report_id,user_id,reason,details) VALUES($1,$2,$3,$4) ON CONFLICT (report_id,user_id) WHERE active=TRUE DO NOTHING RETURNING id',[id,userId,reason,details||null]);
-    if (!inserted.rowCount) throw Object.assign(new Error('You have already flagged this report.'),{status:409});
-    const {rows:[count]} = await client.query('SELECT COUNT(*)::int AS total FROM report_flags WHERE report_id=$1 AND active',[id]);
-    const hidden = count.total >= 5;
-    if (hidden) await client.query("UPDATE user_reports SET publication_status='temporarily_hidden',updated_at=NOW() WHERE id=$1",[id]);
-    await client.query('COMMIT');
-    res.status(201).json({flagged_by_me:true,hidden});
-  } catch(error) { await client.query('ROLLBACK'); throw error; }
-  finally { client.release(); }
+  res.status(201).json(await createFlagService(pool)({reportId:id,userId,reason,details}));
 }));
 
 // Admin-only queue: the teammate can poll this endpoint for notifications.
@@ -1265,7 +1254,7 @@ app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req,res) => {
     (SELECT COUNT(*)::int FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flag_count,
     (SELECT json_agg(json_build_object('reason',f.reason,'details',f.details,'created_at',f.created_at) ORDER BY f.created_at) FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flags,
     COALESCE((SELECT array_agg(i.image_url::text ORDER BY i.id) FROM report_images i WHERE i.report_id=r.id),CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text] ELSE ARRAY[]::text[] END) AS images
-    FROM user_reports r WHERE r.publication_status='temporarily_hidden' ORDER BY r.updated_at DESC`);
+    FROM user_reports r WHERE r.publication_status='removed' AND r.removal_reason='community_flags' ORDER BY r.updated_at DESC`);
   res.set('Cache-Control','no-store').json(result.rows);
 }));
 

@@ -6,7 +6,7 @@ import Auth from './pages/auth/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import WorkspaceNav from './components/WorkspaceNav.jsx';
 import AdminOverview from './modules/admin/AdminOverview.jsx';
-import { Sun, Activity, MapPin, ThermometerSun, Users, ClipboardList, Building2, LogOut, Menu, X, Plus, Search, CheckCircle2, XCircle, Clock3, FileText, Eye, RefreshCw, LayoutDashboard, UserRound, HeartPulse, LocateFixed, ShieldCheck, BellRing, LifeBuoy, ArrowUpRight, Check, CheckCheck, ChevronLeft, ChevronRight, Inbox, Lightbulb, MessageSquare, Wrench } from 'lucide-react';
+import { AlertTriangle, Sun, Activity, MapPin, ThermometerSun, Users, ClipboardList, Building2, LogOut, Menu, X, Plus, Search, CheckCircle2, XCircle, Clock3, FileText, Eye, RefreshCw, LayoutDashboard, UserRound, HeartPulse, LocateFixed, ShieldCheck, BellRing, LifeBuoy, ArrowUpRight, Check, CheckCheck, ChevronLeft, ChevronRight, Inbox, Lightbulb, MessageSquare, Wrench } from 'lucide-react';
 import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPanel } from './components/Shared.jsx';
 import UserCoolingCentres from './modules/user/CoolingCentres.jsx';
 import Overview from './modules/user/Overview.jsx';
@@ -21,6 +21,40 @@ import CentreVerification from './modules/admin/CentreVerification.jsx';
 import AlertManagement from './modules/admin/AlertManagement.jsx';
 import AlertBanner,{UserAlertCards,resetVisitNotice} from './components/AlertBanner.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+
+// Persistent report-account warning shown across authenticated user pages.
+function AccountReportWarning({user, page, onDeactivated}) {
+  const [status,setStatus] = useState(null);
+  const deactivate = React.useRef(onDeactivated);
+  deactivate.current = onDeactivated;
+  useEffect(()=>{
+    if(!user || user.role==='admin') {setStatus(null);return;}
+    let active=true;
+    const load=()=>{
+      if(document.hidden)return;
+      api('/account/report-status').then(result=>{
+        if(!active)return;
+        if(result.accountStatus!=='active')deactivate.current();
+        else setStatus(result);
+      }).catch(error=>{
+        if(active && (error.code==='ACCOUNT_DEACTIVATED'||error.status===401))deactivate.current();
+      });
+    };
+    load();
+    const timer=setInterval(load,30000);
+    document.addEventListener('visibilitychange',load);
+    return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',load);};
+  },[user?.id,user?.role,page]);
+  if(!user || user.role==='admin' || !status?.warning)return null;
+  return <aside className="account-safety-warning" role="status" aria-label="Account report warning">
+    <span className="asw-icon"><AlertTriangle size={25}/></span>
+    <div><strong>Please take extra care with your reports</strong>
+      <p>Your account has <b>{status.count} rejected or removed reports</b>. At {status.deactivateAt}, your account will be automatically deactivated. Check your details and photos before submitting.</p>
+      <span>{status.remaining} more rejected or removed {status.remaining===1?'report':'reports'} before deactivation.</span>
+    </div>
+  </aside>;
+}
+
 
 const btn = (label, fn, kind = 'primary', icon = null) => (
   <button className={'btn ' + kind} onClick={fn}>
@@ -521,7 +555,7 @@ function App() {
                                 ? 'Listen to feedback, investigate app problems and keep every request moving forward.'
                                 : page === 'trends'
                                   ? (isAdmin
-                                    ? 'Analyse heat readings over time, compare periods and export reports.'
+                                    ? 'Understand heat conditions, centre readiness and community operations.'
                                     : 'Explore historical heat readings and risk patterns in Kuala Lumpur.')
                                   : page === 'profile'
                                     ? (isAdmin ? 'Manage your account, security and administrator activity.' : 'Manage account details and security.')
@@ -540,6 +574,8 @@ function App() {
           </div>
 
 
+
+          <AccountReportWarning user={user} page={page} onDeactivated={()=>{U(null);R([]);AM('login');E('Your session has ended. Sign in again to check your account status.');}}/>
 
           {error && (
             <div className="notice">
