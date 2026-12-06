@@ -4905,3 +4905,24 @@ a:focus-visible {
         color: #303844
     }
 }
+/* Compact account report warning */
+.report-limit-warning { display:flex; align-items:flex-start; gap:12px; padding:14px 16px; margin:0 0 18px; border:1px solid #dfc58e; border-radius:12px; background:#fff5df; color:#79551f; }
+.report-limit-warning > svg { flex-shrink:0; margin-top:2px; }
+.report-limit-copy { flex:1; min-width:0; }
+.report-limit-copy strong { font-size:14px; }
+.report-limit-copy p { margin:4px 0 8px; font-size:13px; line-height:1.5; }
+.report-limit-meter { display:flex; align-items:center; gap:10px; font-size:12px; }
+.report-limit-meter progress { width:min(240px,75%); height:8px; accent-color:#a87324; }
+.report-limit-warning.urgent { background:#fce9e5; color:#9c342b; border-color:#e6b1a9; }
+.report-limit-warning.urgent progress { accent-color:#b43d32; }
+html[data-theme="dark"] .report-limit-warning { background:#352b1d; color:#f1d49a; border-color:#806331; }
+html[data-theme="dark"] .report-limit-warning.urgent { background:#3d2528; color:#ffb9b1; border-color:#92514c; }
+
+.account-warning-dialog { max-width: 460px; }
+.account-warning-content { padding: 24px; text-align: center; }
+.account-warning-content > svg { color: #a87324; margin: 0 auto 12px; }
+.account-warning-content.urgent > svg { color: #b43d32; }
+.account-warning-content h2 { margin: 0 0 12px; }
+.account-warning-content > p { margin: 12px 0; line-height: 1.55; }
+.account-warning-content .report-limit-warning { text-align: left; margin: 16px 0; }
+.account-warning-content .btn { width: 100%; justify-content: center; }

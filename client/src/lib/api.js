@@ -67,6 +67,9 @@ export async function api(path, options = {}) {
     const err = new Error(message);
     err.status = response.status;
     err.code = missingAddressRoute ? 'ADDRESS_SERVICE_UNAVAILABLE' : data?.code;
+    if (err.code === 'ACCOUNT_DEACTIVATED' && path !== '/auth/login') {
+      window.dispatchEvent(new Event('heatsafe:account-deactivated'));
+    }
     throw err;
   }
   if (unreadable && response.status !== 204) {

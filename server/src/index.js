@@ -128,7 +128,7 @@ const auth = ar(async (req,res,next) => {
   if(!req.session?.user)return res.status(401).json({error:'Please sign in first.'});
   const row=(await pool.query('SELECT * FROM users WHERE id=$1::bigint',[req.session.user.id])).rows[0];
   if(!row||row.account_status!=='active'){
-    await endLogin(req,res);return res.status(403).json({error:'This account has been deactivated. Please contact an administrator.',code:'ACCOUNT_DEACTIVATED'});
+    await endLogin(req,res);return res.status(403).json({error:'Your account has been deactivated. You may continue as a public visitor.',code:'ACCOUNT_DEACTIVATED'});
   }
   req.session.user=userSafe(row);next();
 });
@@ -218,7 +218,7 @@ app.post(
       return res.status(401).json({ error: 'Invalid username/email or password.' });
     }
     if (user.account_status === 'deactivated') {
-      return res.status(403).json({ error: 'This account has been deactivated. Please contact an administrator.' });
+      return res.status(403).json({ error: 'Your account has been deactivated. You may continue as a public visitor.' });
     }
     if (!user.email_verified) {
       return res.status(403).json({

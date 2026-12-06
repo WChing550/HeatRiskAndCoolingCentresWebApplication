@@ -7,7 +7,7 @@ import Landing from './pages/Landing.jsx';
 import WorkspaceNav from './components/WorkspaceNav.jsx';
 import AdminOverview from './modules/admin/AdminOverview.jsx';
 import { AlertTriangle, Sun, Activity, MapPin, ThermometerSun, Users, ClipboardList, Building2, LogOut, Menu, X, Plus, Search, CheckCircle2, XCircle, Clock3, FileText, Eye, RefreshCw, LayoutDashboard, UserRound, HeartPulse, LocateFixed, ShieldCheck, BellRing, LifeBuoy, ArrowUpRight, Check, CheckCheck, ChevronLeft, ChevronRight, Inbox, Lightbulb, MessageSquare, Wrench } from 'lucide-react';
-import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPanel } from './components/Shared.jsx';
+import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPanel, ViewportModal } from './components/Shared.jsx';
 import UserCoolingCentres from './modules/user/CoolingCentres.jsx';
 import Overview from './modules/user/Overview.jsx';
 import HeatRisk from './modules/user/HeatRisk.jsx';
@@ -22,39 +22,71 @@ import AlertManagement from './modules/admin/AlertManagement.jsx';
 import AlertBanner,{UserAlertCards,resetVisitNotice} from './components/AlertBanner.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
 
-// Persistent report-account warning shown across authenticated user pages.
-function AccountReportWarning({user, page, onDeactivated}) {
+// Monitor account status on every authenticated page, even when the warning is hidden.
+function AccountReportWarning({user, page, onDeactivated, onReportsChanged}) {
+  const [popup,setPopup] = useState(null);
+  const refreshReports = useRef(onReportsChanged);
+  refreshReports.current = onReportsChanged;
   const [status,setStatus] = useState(null);
-  const deactivate = React.useRef(onDeactivated);
+  const deactivate = useRef(onDeactivated);
   deactivate.current = onDeactivated;
   useEffect(()=>{
-    if(!user || user.role==='admin') {setStatus(null);return;}
-    let active=true;
-    const load=()=>{
-      if(document.hidden)return;
-      api('/account/report-status').then(result=>{
+    setStatus(null); setPopup(null);
+    if(!user || user.role==='admin') return;
+    let active=true, running=false, previousCount=null;
+    const load=async()=>{
+      if(document.hidden || running || !active)return;
+      running=true;
+      try {
+        const result=await api('/account/report-status');
         if(!active)return;
-        if(result.accountStatus!=='active')deactivate.current();
-        else setStatus(result);
-      }).catch(error=>{
-        if(active && (error.code==='ACCOUNT_DEACTIVATED'||error.status===401))deactivate.current();
-      });
+        if(result.accountStatus!=='active')deactivate.current(true);
+        else {
+          setStatus(result);
+          const count = Number(result.count);
+          const tier = count >= 18 ? 18 : count >= 15 ? 15 : 0;
+          const key = `heatsafe:warning:${user.id}`;
+          let seen = 0;
+          try { seen = Number(localStorage.getItem(key) || 0); } catch {}
+          if (tier < seen) { try { localStorage.setItem(key, String(tier)); } catch {} seen = tier; }
+          if (tier && tier > seen && (previousCount === null || previousCount < tier)) {
+            setPopup(result);
+            try { localStorage.setItem(key, String(tier)); } catch {}
+          }
+          previousCount = count;
+          await refreshReports.current();
+        }
+      } catch(error) {
+        if(active && (error.code==='ACCOUNT_DEACTIVATED'||error.status===401))
+          deactivate.current(error.code==='ACCOUNT_DEACTIVATED');
+      } finally {running=false;}
     };
     load();
-    const timer=setInterval(load,30000);
+    const timer=setInterval(load,5000);
     document.addEventListener('visibilitychange',load);
-    return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',load);};
-  },[user?.id,user?.role,page]);
-  if(!user || user.role==='admin' || !status?.warning)return null;
-  return <aside className="account-safety-warning" role="status" aria-label="Account report warning">
-    <span className="asw-icon"><AlertTriangle size={25}/></span>
-    <div><strong>Please take extra care with your reports</strong>
-      <p>Your account has <b>{status.count} rejected or removed reports</b>. At {status.deactivateAt}, your account will be automatically deactivated. Check your details and photos before submitting.</p>
-      <span>{status.remaining} more rejected or removed {status.remaining===1?'report':'reports'} before deactivation.</span>
+    window.addEventListener('focus',load);
+    return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',load);window.removeEventListener('focus',load);};
+  },[user?.id,user?.role]);
+  if(!user || user.role==='admin')return null;
+  return <> {status?.warning && ['overview','community','myreports','submit','profile'].includes(page) && <aside className={'report-limit-warning '+(status.remaining<=2?'urgent':'')} role="status" aria-label="Account report warning">
+    <AlertTriangle size={23} aria-hidden="true"/>
+    <div className="report-limit-copy"><strong>Account warning</strong>
+      <p>You have {status.count} rejected or removed reports. {status.remaining} more before account deactivation.</p>
+      <div className="report-limit-meter"><progress value={status.count} max={status.deactivateAt} aria-label="Rejected or removed reports"/><b>{status.count} / {status.deactivateAt}</b></div>
     </div>
-  </aside>;
+  </aside>}
+  {popup && status?.warning && <ViewportModal onClose={()=>setPopup(null)} labelledBy="account-warning-title" className="account-warning-dialog">
+    <div className={'account-warning-content '+(status.remaining<=2?'urgent':'')}>
+      <AlertTriangle size={38} aria-hidden="true"/>
+      <h2 id="account-warning-title">{status.remaining<=2?'Final account warning':'Account warning'}</h2>
+      <p>You have {status.count} rejected or removed reports. Your account will be automatically deactivated at {status.deactivateAt}.</p>
+      <div className={'report-limit-warning '+(status.remaining<=2?'urgent':'')}><div className="report-limit-copy"><strong>Rejected or removed reports</strong><div className="report-limit-meter"><progress value={status.count} max={status.deactivateAt}/><b>{status.count} / {status.deactivateAt}</b></div><p>{status.remaining} more before account deactivation.</p></div></div>
+      <p>Please ensure your future reports contain accurate information and relevant photos.</p>
+      <button type="button" className="btn primary" onClick={()=>setPopup(null)}>I understand</button>
+    </div>
+  </ViewportModal>}
+  </>;
 }
-
 
 const btn = (label, fn, kind = 'primary', icon = null) => (
   <button className={'btn ' + kind} onClick={fn}>
@@ -68,6 +100,7 @@ const RESET_TOKEN_IN_URL = new URLSearchParams(window.location.search).has('toke
 
 function App() {
   const [authReady, AUTH_READY] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
   const [user, U] = useState(null),
     [userCoords, SET_USER_COORDS] = useState(null),
     [authMode, AM] = useState(
@@ -467,7 +500,27 @@ function App() {
     setCentres: C,
   };
 
+  const deactivationDetected = useRef(false);
+  useEffect(() => { if (user) deactivationDetected.current = false; }, [user?.id]);
+  const endAccountSession = useCallback((deactivated = true) => {
+    if (deactivated) deactivationDetected.current = true;
+    if (deactivationDetected.current) deactivated = true;
+    refreshRequest.current++;
+    U(null); M('user'); R([]); setFavIds([]); NO(false); E(''); S('');
+    P('overview'); WS('city');
+    window.history.replaceState(null, '', location.pathname + location.search);
+    setAuthNotice(deactivated ? 'Your account has been deactivated. You may continue as a public visitor.' : 'Your session has expired. Please sign in again.');
+    AM('login');
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    const handler = () => endAccountSession(true);
+    window.addEventListener('heatsafe:account-deactivated', handler);
+    return () => window.removeEventListener('heatsafe:account-deactivated', handler);
+  }, [user?.id, endAccountSession]);
+
   const changeAuthMode = useCallback(next => {
+    setAuthNotice('');
     if (next === 'reset-success' || (next === 'login' && ['reset', 'reset-success', 'check-reset-email'].includes(authMode))) U(null);
     AM(next);
   }, [authMode]);
@@ -488,11 +541,13 @@ function App() {
   if (['verify', 'reset', 'reset-success', 'check-reset-email'].includes(authMode) || (!user && authMode !== 'public')) {
     return (
       <Auth
-        home={() => AM('landing')}
+        home={() => {setAuthNotice(''); AM('landing');}}
+        initialError={authNotice}
         mode={authMode}
         setMode={changeAuthMode}
-        guest={() => AM('public')}
+        guest={() => {setAuthNotice(''); P('overview'); AM('public');}}
         done={u => {
+          setAuthNotice('');
           if (u.role !== 'admin') resetVisitNotice();
           U(u);
           M(u.role === 'admin' ? 'admin' : 'user');
@@ -575,7 +630,12 @@ function App() {
 
 
 
-          <AccountReportWarning user={user} page={page} onDeactivated={()=>{U(null);R([]);AM('login');E('Your session has ended. Sign in again to check your account status.');}}/>
+          <AccountReportWarning user={user} page={page} onDeactivated={endAccountSession} onReportsChanged={async()=>{
+            if (!['community','myreports','profile'].includes(page)) return;
+            const requestId = refreshRequest.current;
+            const rows = await api('/reports/mine', {cache:'no-store'});
+            if (requestId === refreshRequest.current) R(old=>JSON.stringify(old)===JSON.stringify(rows)?old:rows);
+          }}/>
 
           {error && (
             <div className="notice">

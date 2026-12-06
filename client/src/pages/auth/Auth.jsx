@@ -43,7 +43,7 @@ function PasswordInput({ error, ...inputProps }) {
   );
 }
 
-function Auth({ home, mode, setMode, done, guest }) {
+function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
   const [form, setForm] = useState({
     fullName: '',
     email: '',
@@ -55,7 +55,8 @@ function Auth({ home, mode, setMode, done, guest }) {
 
   // Track field-specific errors
   const [fieldErrors, setFieldErrors] = useState({});
-  const [error, setError] = useState('');
+  const [error, setError] = useState(initialError);
+  useEffect(() => { if (initialError) setError(initialError); }, [initialError]);
   const [success, setSuccess] = useState('');
   const [busy, setBusy] = useState(false);
   const [resendUntil, setResendUntil] = useState(0);

@@ -139,7 +139,7 @@ export default function CommunityFeed() {
       finally{if(active&&id===request)setLoading(false);}
     };
     load(true);
-    const refresh=()=>load(false),timer=setInterval(refresh,30000);
+    const refresh=()=>load(false),timer=setInterval(refresh,5000);
     document.addEventListener('visibilitychange',refresh);
     return()=>{active=false;controller?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
   }, [revision]);
