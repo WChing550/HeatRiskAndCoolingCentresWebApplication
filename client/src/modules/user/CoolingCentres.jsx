@@ -1,13 +1,12 @@
-import Pagination from '../../components/Pagination.jsx';
 import CentreCover from '../../components/CentreCover.jsx';
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Building2, Search, LocateFixed, ArrowLeft, Heart, MapPin, Clock3, Phone, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowUpRight, Search, LocateFixed, ArrowLeft, Heart, MapPin, Clock3, Phone, CheckCircle2, ChevronLeft, ChevronRight, Maximize2, Navigation } from 'lucide-react';
 import CentreLocationMap from '../../components/CentreLocationMap.jsx';
 import CoolingCentresDirectoryMap from '../../components/CoolingCentresDirectoryMap.jsx';
 import CentreGallery from '../../components/CentreGallery.jsx';
 import { centrePhotos } from '../../lib/centrePhotos.js';
 import { isPublishedCentre } from '../../lib/centreVisibility.js';
-import { Empty, CENTRE_ACCESS, CentreAccessBadge, CentreAccessFilters, CentreVisitInfo, centreAccessPolicy } from '../../components/Shared.jsx';
+import { Empty, CENTRE_ACCESS, CentreAccessBadge, CentreVisitInfo, centreAccessPolicy } from '../../components/Shared.jsx';
 import { asset } from '../../lib/api.js';
 
 // Haversine formula to calculate straight-line distance in kilometers
@@ -25,6 +24,16 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
   return R * c;
 }
 
+function CompactGallery({ centre }) {
+ const photos=centrePhotos(centre), [index,setIndex]=useState(0), dialog=React.useRef(null);
+ const current=Math.min(index,Math.max(0,photos.length-1));
+ return <div className="cc-compact-gallery"><div className="cc-main-photo">
+ <button className="cc-photo-open" type="button" disabled={!photos.length} onClick={()=>dialog.current.showModal()} aria-label="View photos"><CentreCover key={photos[current]||centre.id} src={photos[current]?asset(photos[current]):null}/>{photos.length>0&&<span className="cc-expand"><Maximize2 size={14}/> View photo{photos.length>1?'s':''}</span>}</button>
+ {photos.length>1&&<><button className="cc-arrow prev" type="button" aria-label="Previous photo" onClick={()=>setIndex((current+photos.length-1)%photos.length)}><ChevronLeft/></button><button className="cc-arrow next" type="button" aria-label="Next photo" onClick={()=>setIndex((current+1)%photos.length)}><ChevronRight/></button></>}
+ </div>{photos.length>1&&<div className="cc-thumbs">{photos.map((photo,i)=><button type="button" key={i} aria-label={`Photo ${i+1}`} aria-pressed={current===i} onClick={()=>setIndex(i)}><CentreCover src={asset(photo)}/></button>)}</div>}
+ <dialog ref={dialog} className="cc-gallery-dialog"><div className="cc-dialog-bar"><strong>{centre.name}</strong><button type="button" onClick={()=>dialog.current.close()}>Close ×</button></div><CentreGallery photos={photos} name={centre.name} credits={centre.ai_photos}/></dialog></div>;
+}
+
 function DetailRow({ icon: Icon, label, children }) {
   return (
     <div className="centre-detail-row">
@@ -38,37 +47,13 @@ function DetailRow({ icon: Icon, label, children }) {
 }
 
 function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
-  const tile = useRef(null);
-  const address = useRef(null);
-
-  useLayoutEffect(() => {
-    if (!tile.current || !address.current) return;
-
-    const measure = () => {
-      if (!tile.current || !address.current) return;
-      const height = Math.ceil(address.current.getBoundingClientRect().height);
-      tile.current.style.setProperty('--centre-address-height', `${height}px`);
-    };
-
-    measure();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
-    observer?.observe(address.current);
-    window.addEventListener('resize', measure);
-
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [centre.address]);
-
   const cover = centrePhotos(centre)[0];
 
   return (
     <div className="centre-tile-wrap">
     <button
-      ref={tile}
       type="button"
-      className="centre-tile centre-tile--reveal"
+      className="centre-tile cc-card"
       onClick={() => onOpen(centre)}
       aria-label={`${centre.name}. ${CENTRE_ACCESS[centreAccessPolicy(centre)].label}. Address: ${centre.address}`}
       title={`${centre.name}\n${CENTRE_ACCESS[centreAccessPolicy(centre)].label}\n${centre.address}`}
@@ -84,7 +69,7 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
       <div className="centre-tile-caption">
         <h3>{centre.name}</h3>
         <div className="centre-tile-access"><CentreAccessBadge centre={centre} /></div>
-        <div ref={address} className="centre-tile-address">
+        <div className="centre-tile-address">
           <span className="centre-tile-location-icon" aria-hidden="true">
             <MapPin size={18} />
           </span>
@@ -92,6 +77,7 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
             <p>{centre.address}</p>
           </div>
         </div>
+        <span className="cc-details-link">View details <ArrowUpRight size={15}/></span>
       </div>
     </button>
     <button
@@ -115,7 +101,6 @@ export default function UserCoolingCentres({
   favIds = [], onToggleFavourite, signedIn = false, onSignIn,
 }) {
   const [search, setSearch] = useState('');
-  const [listPage, setListPage] = useState(1);
   const [accessFilter, setAccessFilter] = useState('all');
   const [sortNearest, setSortNearest] = useState(true);
   const [favOnly, setFavOnly] = useState(false);
@@ -188,33 +173,33 @@ export default function UserCoolingCentres({
   const filteredCentres = useMemo(() => matchingCentres.filter(centre =>
     accessFilter === 'all' || centreAccessPolicy(centre) === accessFilter), [matchingCentres, accessFilter]);
 
-  const currentPage = Math.min(listPage, Math.max(1, Math.ceil(filteredCentres.length / 8)));
-  useEffect(() => { setListPage(1); }, [search, accessFilter, favOnly, userCoords, sortNearest]);
-  useEffect(() => { if (listPage !== currentPage) setListPage(currentPage); }, [listPage, currentPage]);
   if (page !== 'centres') return null;
 
   if (selectedId) {
     if (!loaded) return <div className="panel" role="status">Loading cooling centre…</div>;
     if (!selectedCentre) return (
       <section className="panel user-centres-page">
-        <button type="button" className="btn secondary" onClick={closeDetails}>
+        <button type="button" className="cc-back" onClick={closeDetails}>
           <ArrowLeft size={15} />Back to cooling centres
         </button>
         <Empty title="Centre unavailable" text="This centre may have been removed or is not currently published." />
       </section>
     );
     return (
-      <section className="centre-details-page user-centres-page">
+      <section className="centre-details-page user-centres-page cc-detail">
         <div className="centre-details-toolbar">
-          <button type="button" className="btn secondary" onClick={closeDetails}>
+          <button type="button" className="cc-back" onClick={closeDetails}>
             <ArrowLeft size={15} />Back to cooling centres
           </button>
         </div>
         <header className="centre-details-title">
-          <small className="eyebrow">COOLING CENTRE DETAILS</small>
+          <div className="cc-detail-heading">
+          
           <h2>{selectedCentre.name}</h2>
           <div className="centre-modal-badges">
+            <CentreAccessBadge centre={selectedCentre} />
             <span className="centre-verified"><CheckCircle2 size={14} />AI verification passed</span>
+          </div></div>
             {signedIn ? (
               <button
                 type="button"
@@ -230,36 +215,38 @@ export default function UserCoolingCentres({
                 <Heart size={14} />Sign in to save
               </button>
             )}
-          </div>
         </header>
         <div className="centre-details-layout">
-          <CentreGallery key={selectedCentre.id} photos={centrePhotos(selectedCentre)} name={selectedCentre.name} credits={selectedCentre.ai_photos} />
+          <div className="cc-photo"><CompactGallery key={selectedCentre.id} centre={selectedCentre}/></div>
           <section className="panel centre-details-info">
-            <h3>About this cooling centre</h3>
-            <CentreVisitInfo centre={selectedCentre} />
-            <div className="centre-detail-grid">
-              <DetailRow icon={MapPin} label="Address">{selectedCentre.address}</DetailRow>
+            <h3>Plan your visit</h3>
+                <div className="centre-detail-grid">
               <DetailRow icon={Clock3} label="Operating hours">{selectedCentre.operating_hours}</DetailRow>
               <DetailRow icon={Phone} label="Contact">{selectedCentre.contact || 'Not available'}</DetailRow>
+              <DetailRow icon={MapPin} label="Address">{selectedCentre.address}</DetailRow>
             </div>
 
+          <a className="cc-directions" target="_blank" rel="noopener noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selectedCentre.address || selectedCentre.name)}&travelmode=walking`}><Navigation size={16}/> Get walking directions <ArrowUpRight size={14}/></a>
           </section>
         </div>
-        <CentreLocationMap centre={selectedCentre} />
+        <div className="cc-visit"><CentreVisitInfo centre={selectedCentre}/></div>
+        <div id="cc-location-map"><CentreLocationMap centre={selectedCentre} /></div>
       </section>
     );
   }
 
   return (
-    <div className="user-centres-page">
+    <div className="user-centres-page cc-directory">
+      <section className="cc-controls">
+      <div className="cc-explorer-intro"><div><small>EXPLORE KUALA LUMPUR</small><h2>Find your cool spot.</h2><p>Discover comfortable places to escape the heat.</p></div><MapPin size={38} strokeWidth={1.4}/></div>
       <div className="toolbar">
         <div className="search">
           <Search size={16} />
-          <input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search centre or address…" />
+          <input value={search} onChange={event => setSearch(event.target.value)} aria-label="Search cooling centres" placeholder="Search centre or address…" />
         </div>
         <button
           type="button"
-          className={`btn ${userCoords ? 'primary' : 'secondary'}`}
+          className="cc-locate"
           onClick={handleLocate}
           disabled={locating}
         >
@@ -267,18 +254,16 @@ export default function UserCoolingCentres({
           {locating ? 'Locating…' : userCoords ? 'Update my location' : 'Locate me'}
         </button>
 
-        {signedIn && (
-          <button
-            type="button"
-            className={`btn ${favOnly ? 'primary' : 'secondary'}`}
-            aria-pressed={favOnly}
-            onClick={() => setFavOnly(value => !value)}
-          >
-            <Heart size={16} fill={favOnly ? 'currentColor' : 'none'} />Saved ({favIds.length})
-          </button>
-        )}
-        <small>{filteredCentres.length} locations</small>
       </div>
+      <div className="cc-filters" role="group" aria-label="Purchase preference">
+        {['all', 'no_purchase', 'purchase_required'].map(key => (
+          <button key={key} type="button" className={'cc-filter ' + key} aria-pressed={accessFilter === key} onClick={() => setAccessFilter(key)}>
+            {key === 'all' ? 'All places' : CENTRE_ACCESS[key].label}
+            <span>{key === 'all' ? matchingCentres.length : matchingCentres.filter(c => centreAccessPolicy(c) === key).length}</span>
+          </button>
+        ))}
+      </div>
+      </section>
       {locationError && <div className="notice" role="alert">{locationError}</div>}
       {needSignIn && !signedIn && (
         <div className="centre-signin-hint" role="status">
@@ -289,15 +274,16 @@ export default function UserCoolingCentres({
           </div>
         </div>
       )}
-      <CentreAccessFilters centres={matchingCentres} value={accessFilter} onChange={setAccessFilter} />
-      <CoolingCentresDirectoryMap
-        centres={filteredCentres}
-        location={userCoords}
-        onOpen={openCentre}
-        nearbyCount={userCoords && sortNearest ? NEARBY_COUNT : 0}
-      />
+      <div className="cc-explorer-layout">
+      <section className="cc-results">
+      <div className="cc-list-heading"><h2>Cooling centres</h2>
+        {signedIn && <div className="cc-list-tabs" role="group" aria-label="Cooling centre collection">
+          <button type="button" aria-pressed={!favOnly} onClick={() => setFavOnly(false)}>All ({centres.filter(isPublishedCentre).length})</button>
+          <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly(true)}><Heart size={15} fill={favOnly ? 'currentColor' : 'none'}/> Saved ({centres.filter(c => isPublishedCentre(c) && isSaved(c)).length})</button>
+        </div>}
+        <p>{filteredCentres.length} {favOnly ? 'saved locations' : 'matching locations'}{userCoords ? ' · Nearest first' : ''}</p></div>
       <div className="centre-tiles">
-        {filteredCentres.slice((currentPage-1)*8,currentPage*8).map(centre => (
+        {filteredCentres.map(centre => (
           <CentreTile
             key={centre.id}
             centre={centre}
@@ -308,12 +294,22 @@ export default function UserCoolingCentres({
           />
         ))}
       </div>
-      <Pagination page={currentPage} total={filteredCentres.length} size={8} onChange={setListPage} label="locations"/>
+
       {!filteredCentres.length && (favOnly ? (
         <Empty title="No saved places" text="Tap the heart on a cooling centre to save it, or turn off the Saved filter." />
       ) : (
         <Empty title={accessFilter !== 'all' || search.trim() ? 'No matching cooling centres' : 'No cooling centres listed'} text={accessFilter !== 'all' || search.trim() ? 'Try another search or purchase preference.' : 'No verified cooling-centre locations have been published. Check official local guidance for current assistance.'} />
       ))}
+      </section>
+      <div className="cc-map">
+      <CoolingCentresDirectoryMap
+        centres={filteredCentres}
+        location={userCoords}
+        onOpen={openCentre}
+        nearbyCount={userCoords && sortNearest ? NEARBY_COUNT : 0}
+      />
+      </div>
+      </div>
     </div>
   );
 }
