@@ -161,20 +161,12 @@ app.post(
   limiter,
   ar(async (req, res) => {
     const { fullName, email, username, password } = req.body;
-    if (!FULL_NAME_REGEX.test(str(fullName))) return res.status(400).json({error:'Full name must contain 2–60 characters: letters, spaces and slash (/) only.'});
-    if (!USERNAME_REGEX.test(str(username))) return res.status(400).json({error:'Username must contain 3–20 letters, numbers or underscores.'});
-    const invalid =
-      !FULL_NAME_REGEX.test(str(fullName)) ||
-      !str(email) ||
-      !USERNAME_REGEX.test(str(username)) ||
-      !EMAIL_REGEX.test(str(email)) ||
-      typeof password !== 'string' || !PASSWORD_REGEX.test(password);
-    if (invalid) {
-      return res.status(400).json({
-        error:
-          'Enter your name, a valid email, a username and a password (8+ characters with an uppercase letter, a lowercase letter and a number).',
-      });
-    }
+    const fieldErrors = {};
+    if (!FULL_NAME_REGEX.test(str(fullName))) fieldErrors.fullName = 'Use 2–60 characters: letters, spaces and slash (/) only.';
+    if (!USERNAME_REGEX.test(str(username))) fieldErrors.username = 'Use 3–20 letters, numbers or underscores.';
+    if (!EMAIL_REGEX.test(str(email))) fieldErrors.email = 'Please enter a valid email address.';
+    if (typeof password !== 'string' || !PASSWORD_REGEX.test(password)) fieldErrors.password = 'Use at least 8 characters, including uppercase, lowercase and a number.';
+    if (Object.keys(fieldErrors).length) return res.status(400).json({ error: 'Please correct the highlighted fields.', fieldErrors });
 
     try {
       const result = await pool.query(
@@ -200,7 +192,13 @@ app.post(
         user: userSafe(user),
       });
     } catch (e) {
-      if (e.code === '23505') return res.status(409).json({ error: 'Email or username already exists.' });
+      if (e.code === '23505') {
+        const existing = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)) AS email, EXISTS(SELECT 1 FROM users WHERE LOWER(username)=LOWER($2)) AS username', [str(email), str(username)]);
+        const conflicts = {};
+        if (existing.rows[0].email) conflicts.email = 'This email is already registered.';
+        if (existing.rows[0].username) conflicts.username = 'This username is already taken.';
+        return res.status(409).json({ error: 'Email or username already exists.', fieldErrors: conflicts });
+      }
       throw e;
     }
   })

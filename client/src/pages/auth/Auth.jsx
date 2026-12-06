@@ -26,7 +26,7 @@ function PasswordInput({ error, ...inputProps }) {
   return (
     <>
       <div className="pw-wrap">
-        <input {...inputProps} type={visible ? 'text' : 'password'} />
+        <input {...inputProps} aria-invalid={!!error} aria-describedby={error ? `auth-error-${inputProps.name}` : undefined} type={visible ? 'text' : 'password'} />
         <button
           type="button"
           className="pw-toggle"
@@ -38,7 +38,7 @@ function PasswordInput({ error, ...inputProps }) {
           {visible ? <EyeOff size={18} /> : <Eye size={18} />}
         </button>
       </div>
-      {error && <span className="field-error">{error}</span>}
+      {error && <span className="field-error" id={`auth-error-${inputProps.name}`} role="alert">{error}</span>}
     </>
   );
 }
@@ -153,11 +153,20 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   function handleChange(event) {
     const { name, value } = event.target;
-    setForm({ ...form, [name]: value });
-    // Clear error for field when user edits it
-    if (fieldErrors[name]) {
-      setFieldErrors((prev) => ({ ...prev, [name]: '' }));
-    }
+    const next = { ...form, [name]: value };
+    setForm(next);
+    const errors = getErrors(next);
+    setFieldErrors(prev => ({ ...prev,
+      ...(prev[name] ? { [name]: errors[name] || '' } : {}),
+      ...(name === 'password' && next.confirmPassword ? { confirmPassword: errors.confirmPassword || '' } : {})
+    }));
+  }
+
+  function handleBlur(event) {
+    const { name } = event.target;
+    if (!isRegister) return;
+    const message = getErrors(form)[name];
+    setFieldErrors(prev => ({ ...prev, [name]: message || prev[name] || '' }));
   }
 
   function changeMode(next) {
@@ -170,7 +179,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
   }
 
   // Perform per-field validation
-  function validateForm() {
+  function getErrors(form) {
     const errors = {};
 
     if (isRegister) {
@@ -229,6 +238,11 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
       if (!form.password) errors.password = 'Please enter your password.';
     }
 
+    return errors;
+  }
+
+  function validateForm() {
+    const errors = getErrors(form);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -281,7 +295,9 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
         done(data.user);
       }
     } catch (err) {
-      setError(err.message);
+      if (isRegister && err.fieldErrors && Object.keys(err.fieldErrors).length) {
+        setFieldErrors(prev => ({ ...prev, ...err.fieldErrors }));
+      } else setError(err.message);
       // Correct password but email not verified yet -> offer to resend the link
       if (err.code === 'EMAIL_NOT_VERIFIED') setResendLogin(form.login.trim().toLowerCase());
     } finally {
@@ -413,24 +429,32 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
               <Field label="Full name">
                 <input
                   name="fullName"
+                  aria-invalid={!!fieldErrors.fullName}
+                  aria-describedby={fieldErrors.fullName ? "auth-error-fullName" : undefined}
                   value={form.fullName}
                   onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
                   placeholder="e.g. Sarah Ahmad"
                 />
                 {fieldErrors.fullName && (
-                  <span className="field-error">{fieldErrors.fullName}</span>
+                  <span className="field-error" id="auth-error-fullName" role="alert">{fieldErrors.fullName}</span>
                 )}
               </Field>
 
               <Field label="Username">
                 <input
                   name="username"
+                  aria-invalid={!!fieldErrors.username}
+                  aria-describedby={fieldErrors.username ? "auth-error-username" : undefined}
                   value={form.username}
                   onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
                   placeholder="e.g. sarah_kl"
                 />
                 {fieldErrors.username && (
-                  <span className="field-error">{fieldErrors.username}</span>
+                  <span className="field-error" id="auth-error-username" role="alert">{fieldErrors.username}</span>
                 )}
               </Field>
             </>
@@ -441,12 +465,16 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
               <input
                 type="email"
                 name="email"
+                  aria-invalid={!!fieldErrors.email}
+                  aria-describedby={fieldErrors.email ? "auth-error-email" : undefined}
                 value={form.email}
                 onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
                 placeholder="you@example.com"
               />
               {fieldErrors.email && (
-                <span className="field-error">{fieldErrors.email}</span>
+                <span className="field-error" id="auth-error-email" role="alert">{fieldErrors.email}</span>
               )}
             </Field>
           )}
@@ -455,11 +483,15 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
             <Field label="Email or username">
               <input
                 name="login"
+                  aria-invalid={!!fieldErrors.login}
+                  aria-describedby={fieldErrors.login ? "auth-error-login" : undefined}
                 value={form.login}
                 onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
               />
               {fieldErrors.login && (
-                <span className="field-error">{fieldErrors.login}</span>
+                <span className="field-error" id="auth-error-login" role="alert">{fieldErrors.login}</span>
               )}
             </Field>
           )}
@@ -470,8 +502,11 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
                 name="password"
                 value={form.password}
                 onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
                 error={fieldErrors.password}
               />
+              {isRegister && !fieldErrors.password && <span className="auth-password-hint">At least 8 characters, including uppercase, lowercase and a number.</span>}
             </Field>
           )}
 
@@ -481,6 +516,8 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
                 name="confirmPassword"
                 value={form.confirmPassword}
                 onChange={handleChange}
+                  onBlur={handleBlur}
+                  disabled={busy}
                 error={fieldErrors.confirmPassword}
               />
             </Field>

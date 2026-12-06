@@ -4962,3 +4962,11 @@ html[data-theme="dark"] .viewport-overlay .viewport-modal.compact-heat-dialog{--
   .compact-heat-dialog .ch-art { width: 115px; height: 88px; }
   .compact-heat-dialog .ch-footer a, .compact-heat-dialog .ch-footer button { font-size: 13px; }
 }
+
+/* Authentication inline validation */
+.auth-form input[aria-invalid="true"] { border-color: #bc5555 !important; }
+.auth-form input[aria-invalid="true"]:focus { outline: 2px solid #bc555544; outline-offset: 1px; }
+.auth-form .field-error { display: block; color: #ad3838; font-size: 12px; font-weight: 500; line-height: 1.45; margin-top: 5px; }
+.auth-form .auth-password-hint { display: block; font-size: 12px; line-height: 1.45; color: var(--muted); margin-top: 5px; }
+html[data-theme="dark"] .auth-form .field-error { color: #ffb3ae; }
+html[data-theme="dark"] .auth-form input[aria-invalid="true"] { border-color: #e28b85 !important; }
