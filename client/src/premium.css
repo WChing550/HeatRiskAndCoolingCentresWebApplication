@@ -4926,3 +4926,39 @@ html[data-theme="dark"] .report-limit-warning.urgent { background:#3d2528; color
 .account-warning-content > p { margin: 12px 0; line-height: 1.55; }
 .account-warning-content .report-limit-warning { text-align: left; margin: 16px 0; }
 .account-warning-content .btn { width: 100%; justify-content: center; }
+
+/* Compact resident forecast dialog — scoped to login alert only */
+.viewport-overlay .viewport-modal.compact-heat-dialog{--ch-surface:#fffefa;--ch-ink:#304b56;--ch-muted:#596d75;--ch-line:#dce5e2;--ch-row:#f4f6f3;--ch-cloud:#fffaf0;width:540px;max-width:100%;max-height:min(85dvh,760px);padding:16px!important;border-radius:18px;background:var(--ch-surface)!important;color:var(--ch-ink);display:flex;flex-direction:column;gap:12px;overflow:hidden;box-shadow:0 20px 65px #142b4540;}
+.compact-heat-dialog .ch-hero,.compact-heat-dialog .ch-window{--ch-risk:#8b5d25;--ch-risk-bg:#f8eedc;}
+.compact-heat-dialog .ch-high{--ch-risk:#a13e38;--ch-risk-bg:#fbe4e0;}
+.compact-heat-dialog .ch-hero{position:relative;background:var(--ch-risk-bg);border-radius:13px;padding:15px;color:var(--ch-risk);flex-shrink:0;}
+.compact-heat-dialog .ch-kicker{font-size:9px;font-weight:700;letter-spacing:1.2px;display:block;padding-right:28px;}
+.compact-heat-dialog h2{font:800 23px/1.2 Manrope,sans-serif;margin:5px 25px 6px 0;color:var(--ch-ink);}
+.compact-heat-dialog .ch-close{position:absolute;right:10px;top:10px;border:0;background:transparent;color:inherit;padding:5px;display:grid;place-items:center;border-radius:7px;}
+.compact-heat-dialog .ch-location{display:flex;align-items:center;gap:5px;font-size:11px;}
+.compact-heat-dialog .ch-peak{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:8px;}
+.compact-heat-dialog .ch-peak>div{display:grid;gap:3px;}.compact-heat-dialog .ch-peak strong{font:800 32px/1.1 Manrope,sans-serif;}.compact-heat-dialog .ch-peak b{font-size:13px;}.compact-heat-dialog .ch-peak small{font-size:11px;}.compact-heat-dialog .ch-art{width:100px;height:80px;flex-shrink:0;}
+.compact-heat-dialog .ch-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 2px;}.compact-heat-dialog .ch-section-title{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}.compact-heat-dialog h3{font:700 14px/1.3 Manrope,sans-serif;color:var(--ch-ink);margin:0;}.compact-heat-dialog .ch-section-title small,.compact-heat-dialog .ch-reminders>small{font-size:11px;color:var(--ch-muted);}
+.compact-heat-dialog .ch-windows{display:grid;gap:7px;}.compact-heat-dialog .ch-window{display:flex;align-items:center;gap:9px;background:var(--ch-row);border-radius:10px;padding:9px;}.compact-heat-dialog .ch-clock{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:var(--ch-risk-bg);color:var(--ch-risk);flex-shrink:0;}.compact-heat-dialog .ch-window-copy{flex:1;min-width:0;display:grid;gap:3px;}.compact-heat-dialog .ch-window-copy b{font-size:12px;color:var(--ch-risk);}.compact-heat-dialog .ch-window-copy span{font-size:11px;color:var(--ch-muted);line-height:1.4;}.compact-heat-dialog .ch-window>strong{font-size:16px;color:var(--ch-risk);white-space:nowrap;}
+.compact-heat-dialog .ch-reminders{margin-top:13px;}.compact-heat-dialog .ch-tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px;}.compact-heat-dialog .ch-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;border-radius:9px;padding:8px 5px;font-size:11px;line-height:1.35;background:#e8efe5;color:#456b51;}.compact-heat-dialog .ch-tone-0,.compact-heat-dialog .ch-tone-5{background:#eae5f1;color:#695581;}.compact-heat-dialog .ch-tone-1{background:#f7ead5;color:#805d2c;}.compact-heat-dialog .ch-tone-2{background:#e3edf3;color:#426a80;}.compact-heat-dialog .ch-tone-3{background:#e0ede7;color:#386c5b;}
+.compact-heat-dialog .ch-footer{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid var(--ch-line);padding-top:11px;flex-shrink:0;}.compact-heat-dialog .ch-footer a{display:inline-flex;align-items:center;gap:4px;color:#326e65;font-size:12px;font-weight:700;}.compact-heat-dialog .ch-footer button{display:flex;align-items:center;gap:7px;background:#356d70;color:white;border:0;border-radius:8px;padding:10px 15px;font-size:12px;font-weight:700;}
+html[data-theme="dark"] .viewport-overlay .viewport-modal.compact-heat-dialog{--ch-surface:#202d33;--ch-ink:#e6eff0;--ch-muted:#b8c9ce;--ch-line:#42545a;--ch-row:#2b3b42;--ch-cloud:#465259;}html[data-theme="dark"] .compact-heat-dialog :is(.ch-hero,.ch-window){--ch-risk:#f1c88c;--ch-risk-bg:#493c2c;}html[data-theme="dark"] .compact-heat-dialog .ch-high{--ch-risk:#ffb5ad;--ch-risk-bg:#513431;}html[data-theme="dark"] .compact-heat-dialog .ch-tile{background:#304b40;color:#c4e4ce;}html[data-theme="dark"] .compact-heat-dialog :is(.ch-tone-0,.ch-tone-5){background:#443c54;color:#ded0f2;}html[data-theme="dark"] .compact-heat-dialog .ch-tone-1{background:#493c2c;color:#f1c88c;}html[data-theme="dark"] .compact-heat-dialog .ch-tone-2{background:#304653;color:#c3e0f0;}html[data-theme="dark"] .compact-heat-dialog .ch-footer a{color:#a8d9cb;}
+@media(max-width:420px){.viewport-overlay .viewport-modal.compact-heat-dialog{padding:12px!important;max-height:calc(100dvh - 32px);}.compact-heat-dialog .ch-tiles{grid-template-columns:repeat(2,minmax(0,1fr));}.compact-heat-dialog h2{font-size:20px;}.compact-heat-dialog .ch-art{width:75px;}.compact-heat-dialog .ch-window>strong{font-size:14px;}}
+@media(max-height:500px){.viewport-overlay .viewport-modal.compact-heat-dialog{display:block;overflow:auto;}.compact-heat-dialog .ch-body{overflow:visible;margin:12px 0;}}
+
+/* Slightly larger forecast dialog for comfortable reading. */
+@media (min-width: 601px) {
+  .viewport-overlay .viewport-modal.compact-heat-dialog { width: 640px; max-height: min(90dvh, 850px); padding: 22px !important; gap: 14px; }
+  .compact-heat-dialog .ch-hero { padding: 18px; }
+  .compact-heat-dialog h2 { font-size: 26px; }
+  .compact-heat-dialog .ch-peak strong { font-size: 36px; }
+  .compact-heat-dialog .ch-peak b, .compact-heat-dialog .ch-window-copy b { font-size: 14px; }
+  .compact-heat-dialog .ch-location, .compact-heat-dialog .ch-peak small, .compact-heat-dialog .ch-window-copy span, .compact-heat-dialog .ch-section-title small { font-size: 13px; }
+  .compact-heat-dialog h3 { font-size: 16px; }
+  .compact-heat-dialog .ch-window { padding: 11px; }
+  .compact-heat-dialog .ch-window > strong { font-size: 18px; }
+  .compact-heat-dialog .ch-tiles { gap: 8px; }
+  .compact-heat-dialog .ch-tile { font-size: 13px; padding: 10px 7px; }
+  .compact-heat-dialog .ch-art { width: 115px; height: 88px; }
+  .compact-heat-dialog .ch-footer a, .compact-heat-dialog .ch-footer button { font-size: 13px; }
+}

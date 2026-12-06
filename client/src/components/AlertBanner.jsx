@@ -60,10 +60,35 @@ export default function AlertBanner({alerts=[],fullOnPage=false}){
   const top=[...alerts].sort((a,b)=>(b.severity==='High')-(a.severity==='High')||Date.parse(alertStart(a))-Date.parse(alertStart(b)))[0];
   function view(){const section=fullOnPage&&document.getElementById('user-forecast-alerts');if(section)section.scrollIntoView({behavior:'smooth',block:'start'});else O(true);}
   return <><section className={'heat-alert-notice '+top.severity} aria-label="Heat alert notice"><span className="han-icon"><BellRing size={23}/></span><div className="han-copy"><strong>{top.severity} heat risk forecast · {top.affected_area||'Kuala Lumpur'}</strong><span>{alertWindow(top)}</span></div><button type="button" onClick={view}>View {alerts.length>1?alerts.length+' alerts':'alert'}<ChevronRight size={17}/></button></section>
-    {open&&<ViewportModal wide className="user-heat-alert-dialog" onClose={()=>O(false)} labelledBy="user-heat-alert-title">
-      <header className="heat-alert-dialog-header"><div><small className="eyebrow">FORECAST HEAT ALERTS</small><h2 id="user-heat-alert-title">Heat alerts for Kuala Lumpur</h2><p>{alerts.length} forecast time {alerts.length===1?'window':'windows'} · All times in MYT</p></div><button type="button" className="iconbtn" aria-label="Close heat alerts" onClick={()=>O(false)}><X/></button></header>
-      <div className="heat-alert-dialog-list" role="region" tabIndex={0} aria-label="Forecast alert time windows — scroll to read all alerts">{chronological(alerts).map((a,i)=><AlertCard key={a.id} alert={a} statusLabel={`Time window ${i+1} of ${alerts.length}`} onFindCentre={()=>O(false)}/>)}</div>
-      <footer className="heat-alert-dialog-footer"><span>{alerts.length>1?'Scroll to read all forecast time windows.':'Check the forecast window and plan ahead.'}</span><button type="button" className="btn primary" onClick={()=>O(false)}>Continue to website</button></footer>
+    {open&&<ViewportModal className="compact-heat-dialog" onClose={()=>O(false)} labelledBy="user-heat-alert-title">
+      <CompactForecast alerts={alerts} top={top} onClose={()=>O(false)}/>
     </ViewportModal>}
+  </>;
+}
+
+function CompactForecast({alerts,top,onClose}){
+  const ordered=chronological(alerts);
+  const peaks=ordered.map(predictedHeatIndex).filter(v=>v!==null);
+  const peak=peaks.length?Math.max(...peaks):null;
+  const groups=new Map();
+  ordered.forEach((a,i)=>{
+    const items=Array.isArray(a.reminders)&&a.reminders.length?a.reminders:DEFAULT_REMINDERS;
+    const key=JSON.stringify(items);
+    if(!groups.has(key))groups.set(key,{items,windows:[]});
+    groups.get(key).windows.push(i+1);
+  });
+  const high=top.severity==='High';
+  return <>
+    <header className={'ch-hero '+(high?'ch-high':'ch-moderate')}>
+      <button type="button" className="ch-close" aria-label="Close heat alerts" onClick={onClose}><X size={18}/></button>
+      <small className="ch-kicker">HEATSAFE KL · FORECAST ADVISORY</small>
+      <h2 id="user-heat-alert-title">Plan ahead. Stay cool.</h2>
+      <div className="ch-location"><MapPin size={14}/>{[...new Set(ordered.map(a=>a.affected_area||'Kuala Lumpur'))].join(' · ')}</div>
+      <div className="ch-peak"><div><strong>{peak===null?'Not available':`${peak.toFixed(1)}°C`}</strong><b>{top.severity} heat risk</b><small>Peak predicted heat index</small></div><svg className="ch-art" viewBox="0 0 112 90" aria-hidden="true"><circle cx="65" cy="38" r="35" fill="currentColor" opacity=".10"/><circle cx="65" cy="38" r="19" fill="currentColor" opacity=".45"/>{Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return <line key={i} x1={65+25*Math.cos(a)} y1={38+25*Math.sin(a)} x2={65+31*Math.cos(a)} y2={38+31*Math.sin(a)} stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"/>;})}<path d="M15 74 Q8 61 25 57 Q29 42 44 48 Q58 44 65 58 Q82 57 82 70 Q82 79 68 79 H27 Q19 79 15 74" fill="var(--ch-cloud)" stroke="currentColor" strokeOpacity=".3"/></svg></div>
+    </header>
+    <div className="ch-body"><div className="ch-section-title"><h3>Upcoming heat alerts</h3><small>{ordered.length} {ordered.length===1?'window':'windows'} · MYT</small></div>
+      <div className="ch-windows">{ordered.map((a,i)=>{const value=predictedHeatIndex(a);return <article key={a.id} className={'ch-window '+(a.severity==='High'?'ch-high':'ch-moderate')}><span className="ch-clock"><CalendarClock size={18}/></span><div className="ch-window-copy"><b>Window {i+1} · {a.severity} risk</b><span>{alertWindow(a)}</span>{a.affected_area&&a.affected_area!==top.affected_area&&<span>{a.affected_area}</span>}</div><strong>{value===null?'N/A':`${value.toFixed(1)}°C`}</strong></article>;})}</div>
+      {[...groups.values()].map(({items,windows},i)=><section key={i} className="ch-reminders"><h3>Stay safe in the heat</h3>{groups.size>1&&<small>For {windows.length===1?'window':'windows'} {windows.join(', ')}</small>}<div className="ch-tiles">{items.map((text,j)=>{const Icon=icons.get(text)||CheckCircle2;return <div className={'ch-tile ch-tone-'+(j%6)} key={j}><Icon size={19}/><span>{text}</span></div>;})}</div></section>)}
+    </div><footer className="ch-footer"><a href="#/centres" onClick={onClose}>Find a cooling centre <ArrowUpRight size={15}/></a><button type="button" onClick={onClose}>Continue <ChevronRight size={16}/></button></footer>
   </>;
 }
