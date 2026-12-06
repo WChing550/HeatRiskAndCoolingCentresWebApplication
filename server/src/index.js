@@ -1222,11 +1222,12 @@ for (const method of ['put', 'delete']) {
       if (!row || row.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), {status:404});
       if (String(row.user_id) === String(userId)) throw Object.assign(new Error('You cannot confirm your own report.'), {status:403});
       if (method === 'put') {
+        await client.query('UPDATE report_flags SET active=FALSE,resolved_at=NOW() WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id,userId]);
         await client.query('INSERT INTO report_confirmations(report_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id,userId]);
       } else {
         await client.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [id,userId]);
       }
-      const result = await client.query('SELECT COUNT(*)::int AS confirmation_count FROM report_confirmations WHERE report_id=$1', [id]);
+      const result = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE) AS flagged_by_me', [id,userId]);
       await client.query('COMMIT');
       res.set('Cache-Control','no-store').json({...result.rows[0], confirmed_by_me: method === 'put'});
     } catch (error) {

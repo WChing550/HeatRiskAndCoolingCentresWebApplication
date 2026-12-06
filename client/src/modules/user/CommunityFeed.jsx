@@ -38,7 +38,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   const [flagError,setFlagError] = useState('');
   async function submitFlag(event) {
     event.preventDefault();
-    if (!reason || flagBusy) return;
+    if (!reason || flagBusy || busy) return;
     setFlagBusy(true); setFlagError('');
     try {
       const result = await api(`/reports/${report.id}/flag`,{method:'POST',body:JSON.stringify({reason,details})});
@@ -49,8 +49,8 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function confirm() {
-    if (busy || report.is_own_report) return;
-    if (!report.confirmed_by_me && !window.confirm('Confirm only if you have personally observed this reported issue. Continue?')) return;
+    if (busy || flagBusy || report.is_own_report) return;
+    if (!report.confirmed_by_me && !window.confirm(report.flagged_by_me ? 'Confirm only if you have personally observed this reported issue. Your existing flag will be withdrawn. Continue?' : 'Confirm only if you have personally observed this reported issue. Continue?')) return;
     setBusy(true); setError('');
     try {
       const result = await api(`/reports/${report.id}/confirmation`, { method: report.confirmed_by_me ? 'DELETE' : 'PUT' });
@@ -61,8 +61,8 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   const isHeat = report.category === CATEGORIES[0];
   const CategoryIcon = isHeat ? Sun : Snowflake;
   function renderActions() { return <>
-        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
-        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
+        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || flagBusy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
+        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy || flagBusy} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
         </div>
         {error && <small role="alert">{error}</small>}
   </>; }
@@ -105,6 +105,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
               <textarea id={`flag-details-${report.id}`} rows={3} maxLength={500} placeholder="Tell us more about the issue..." value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/>
               <span className="cf-flag-counter">{details.length}/500</span>
             </div>
+            {report.confirmed_by_me && <p role="status">Submitting this flag will remove your existing confirmation.</p>}
             <div className="cf-flag-privacy"><ShieldCheck size={20}/><div><strong>Your privacy is protected</strong><p>Your identity is not shown to the report author.</p></div></div>
             {flagError && <p className="cf-flag-error" role="alert">{flagError}</p>}
             <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
@@ -152,7 +153,7 @@ export default function CommunityFeed() {
   const update = setter => event => { setter(event.target.value); setPage(1); };
   const onConfirmation = (id, result) => setReports(old => old.map(r => r.id === id ? {...r, ...result} : r));
   const [notice,setNotice] = useState('');
-  const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,flagged_by_me:true}:r));setNotice('Thank you. Your flag has been submitted.');};
+  const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,...result}:r));setNotice('Thank you. Your flag has been submitted.');};
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
   return <section className="cf-feed">
     <div className="cf-summary-heading"><strong>Report summary</strong><span>{area || 'All Kuala Lumpur'}{query || category ? ' · Filtered results' : ''}</span></div>
