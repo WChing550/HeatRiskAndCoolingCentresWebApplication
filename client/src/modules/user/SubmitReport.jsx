@@ -64,10 +64,16 @@ const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 function screeningMessage(result) {
   if (!result) return 'Waiting for screening…';
   if (result.error) return result.error;
-  if (result.relevance === 'relevant') return 'Relevant — matches selected category.';
-  if (result.relevance === 'unrelated') return 'Unrelated — replace or request review.';
-  if (result.reason === 'category_mismatch') return `Category mismatch: AI suggests ${result.category}.`;
-  if (result.reason === 'uncertain_unrelated') return 'Partially relevant — AI is uncertain. Please check it.';
+
+  if (result.relevance === 'relevant')
+    return 'Relevant — matches selected category.';
+
+  if (result.relevance === 'unrelated')
+    return 'Unrelated — replace or request review.';
+
+  if (result.reason === 'category_mismatch')
+    return `Partially relevant — AI suggests ${result.category}.`;
+
   return 'Partially relevant — please check the photo.';
 }
 
@@ -471,7 +477,7 @@ export default function SubmitReport({ ctx }) {
   function locateForReport() {
     editLocation(form.location); setLocating(true);
     const id = locationRequest.current;
-    
+
     if (!navigator.geolocation) {setLocating(false);setLocationError('Location detection unavailable. Enter an address manually.');return;}
     navigator.geolocation.getCurrentPosition(({coords})=>{
       if(id === locationRequest.current) checkLocation({latitude:coords.latitude,longitude:coords.longitude},id);
