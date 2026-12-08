@@ -10,6 +10,7 @@ import { sendMail } from './mailer.js';
 const clientUrl = () => (process.env.CLIENT_ORIGIN || 'http://localhost:5173').replace(/\/$/, '');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const isId = (v) => /^\d{1,18}$/.test(String(v));
+const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 const when = (d) => new Date(d).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', dateStyle: 'medium', timeStyle: 'short' });
 
 /**
@@ -51,23 +52,30 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
 
   const removeOldAvatar = (url) => {
     if (!url || !url.startsWith('/uploads/')) return;
-    fs.promises.unlink(path.join(uploadDir, path.basename(url))).catch(() => {});
+    fs.promises.unlink(path.join(uploadDir, path.basename(url))).catch(() => { });
   };
 
   /* ---------- avatar ---------- */
   app.post(
     '/api/account/avatar',
     auth,
-    (req,res,next)=>req.session.user.role==='admin'?res.status(403).json({error:'The administrator profile image is fixed.'}):next(),
-    (req,res,next)=>req.session.user.role==='admin'?res.status(403).json({error:'The administrator profile image is fixed.'}):next(),
+    (req, res, next) => req.session.user.role === 'admin' ? res.status(403).json({ error: 'The administrator profile image is fixed.' }) : next(),
+    (req, res, next) => req.session.user.role === 'admin' ? res.status(403).json({ error: 'The administrator profile image is fixed.' }) : next(),
     upload.single('avatar'),
     ar(async (req, res) => {
-      if (!req.file) return res.status(400).json({ error: 'Please choose a JPG, PNG or WebP image (max 5 MB).' });
-      const old = await pool.query('SELECT avatar_url FROM users WHERE id=$1', [req.session.user.id]);
-      const r = await pool.query('UPDATE users SET avatar_url=$1,updated_at=NOW() WHERE id=$2 RETURNING *', [
-        '/uploads/' + req.file.filename,
-        req.session.user.id,
-      ]);
+      if (!req.file) {
+        return res.status(400).json({
+          error: 'Please choose a JPG, PNG or WebP image (max 2 MB).'
+        });
+      }
+
+      if (req.file.size > MAX_AVATAR_SIZE) {
+        await fs.promises.unlink(req.file.path).catch(() => { });
+
+        return res.status(400).json({
+          error: 'Profile photo must not exceed 2 MB.'
+        });
+      }
       removeOldAvatar(old.rows[0]?.avatar_url);
       req.session.user = userSafe(r.rows[0]);
       res.json({ user: req.session.user });
@@ -78,8 +86,7 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
     '/api/account/avatar',
     auth,
     ar(async (req, res) => {
-      if(req.session.user.role==='admin')return res.status(403).json({error:'The administrator profile image is fixed.'});
-      if(req.session.user.role==='admin')return res.status(403).json({error:'The administrator profile image is fixed.'});
+      if (req.session.user.role === 'admin') return res.status(403).json({ error: 'The administrator profile image is fixed.' });
       const old = await pool.query('SELECT avatar_url FROM users WHERE id=$1', [req.session.user.id]);
       const r = await pool.query('UPDATE users SET avatar_url=NULL,updated_at=NOW() WHERE id=$1 RETURNING *', [
         req.session.user.id,
@@ -92,11 +99,11 @@ export function registerAccountFeatures(app, { auth, ar, str, upload, userSafe, 
 
   app.patch('/api/account/community-avatar', auth, ar(async (req, res) => {
     const avatar = req.body.communityAvatar;
-    if (![ 'cat','dog','rabbit','fox','bear','panda','koala','tiger','deer','hamster','penguin','owl' ].includes(avatar)) return res.status(400).json({error:'Choose a preset community avatar.'});
-    const result = await pool.query('UPDATE users SET community_avatar=$1,updated_at=NOW() WHERE id=$2 RETURNING *', [avatar,req.session.user.id]);
-    if (!result.rowCount) return res.status(404).json({error:'Account not found.'});
+    if (!['cat', 'dog', 'rabbit', 'fox', 'bear', 'panda', 'koala', 'tiger', 'deer', 'hamster', 'penguin', 'owl'].includes(avatar)) return res.status(400).json({ error: 'Choose a preset community avatar.' });
+    const result = await pool.query('UPDATE users SET community_avatar=$1,updated_at=NOW() WHERE id=$2 RETURNING *', [avatar, req.session.user.id]);
+    if (!result.rowCount) return res.status(404).json({ error: 'Account not found.' });
     req.session.user = userSafe(result.rows[0]);
-    res.json({user:req.session.user});
+    res.json({ user: req.session.user });
   }));
 
   /* ---------- notification preference ---------- */
