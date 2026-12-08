@@ -471,7 +471,7 @@ export default function SubmitReport({ ctx }) {
   function locateForReport() {
     editLocation(form.location); setLocating(true);
     const id = locationRequest.current;
-    if (import.meta.env.DEV) { checkLocation({latitude:3.2150,longitude:101.7280},id); return; }
+    
     if (!navigator.geolocation) {setLocating(false);setLocationError('Location detection unavailable. Enter an address manually.');return;}
     navigator.geolocation.getCurrentPosition(({coords})=>{
       if(id === locationRequest.current) checkLocation({latitude:coords.latitude,longitude:coords.longitude},id);
