@@ -538,7 +538,7 @@ function App() {
     );
   }
 
-  if (['verify', 'reset', 'reset-success', 'check-reset-email'].includes(authMode) || (!user && authMode !== 'public')) {
+  if (['verify', 'request-verification', 'check-email', 'reset', 'reset-success', 'check-reset-email'].includes(authMode) || (!user && authMode !== 'public')) {
     return (
       <Auth
         home={() => {setAuthNotice(''); AM('landing');}}

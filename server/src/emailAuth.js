@@ -7,7 +7,7 @@ import { sendMail } from './mailer.js';
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
-const VERIFY_MINUTES = 60 * 24; // verification link valid for 24 hours
+const VERIFY_MINUTES = 30;      // verification link valid for 30 minutes
 const RESET_MINUTES = 30;       // reset link valid for 30 minutes
 
 const clientUrl = () => (process.env.CLIENT_ORIGIN || 'http://localhost:5173').replace(/\/$/, '');
@@ -19,6 +19,10 @@ const validTracking = t => typeof t === 'string' && /^[a-f0-9]{64}$/.test(t);
 /* ---------- tokens: only a SHA-256 hash is stored, the raw token only goes in the email ---------- */
 
 async function issueToken(db, userId, purpose, minutes, tracking) {
+  const recent = await db.query(`SELECT 1 FROM email_tokens WHERE user_id=$1 AND purpose=$2
+    AND expires_at - make_interval(mins => $3::int) > NOW() - interval '60 seconds'
+    AND expires_at <= NOW() + make_interval(mins => $3::int) LIMIT 1`, [userId, purpose, minutes]);
+  if (recent.rowCount) return null;
   // one active token per user per purpose
   await db.query('DELETE FROM email_tokens WHERE user_id=$1 AND purpose=$2', [userId, purpose]);
   const token = crypto.randomBytes(32).toString('hex');
@@ -59,20 +63,21 @@ export async function sendVerification(user, tracking) {
   const db = await pool.connect();
   try {
     await db.query('BEGIN');
-    const active = await db.query("SELECT id FROM users WHERE id=$1 AND account_status='active' FOR UPDATE", [user.id]);
+    const active = await db.query("SELECT id FROM users WHERE id=$1 AND account_status='active' AND email_verified=FALSE FOR UPDATE", [user.id]);
     if (!active.rowCount) { await db.query('ROLLBACK'); return; }
     const token = await issueToken(db, user.id, 'verify', VERIFY_MINUTES, tracking);
+    if (!token) { await db.query('ROLLBACK'); return; }
   const link = `${clientUrl()}/?verify=${token}`;
   await sendMail({
     to: user.email,
     subject: 'Verify your HeatSafe KL email',
-    text: `Hi ${user.full_name}, verify your email to activate your HeatSafe KL account (valid 24 hours): ${link}`,
+    text: `Hi ${user.full_name}, verify your email to activate your HeatSafe KL account (valid 30 minutes): ${link}`,
     html: template({
       heading: 'Verify your email',
       intro: 'Please confirm your email address to activate your HeatSafe KL account.',
       button: 'Verify email',
       link,
-      note: 'This link is valid for 24 hours and can only be used once. If you did not create this account, you can ignore this email.',
+      note: 'This link is valid for 30 minutes and can only be used once. If you did not create this account, you can ignore this email.',
     }),
   });
     await db.query('COMMIT');
@@ -86,6 +91,7 @@ async function sendReset(user, tracking) {
     const active = await db.query("SELECT id FROM users WHERE id=$1 AND account_status='active' FOR UPDATE", [user.id]);
     if (!active.rowCount) { await db.query('ROLLBACK'); return; }
     const token = await issueToken(db, user.id, 'reset', RESET_MINUTES, tracking);
+    if (!token) { await db.query('ROLLBACK'); return; }
   const link = `${clientUrl()}/?token=${token}`;
   await sendMail({
     to: user.email,
@@ -114,6 +120,9 @@ export function registerEmailAuth(app, { ar, str }) {
     legacyHeaders: false,
     message: { code: 'EMAIL_RATE_LIMIT', error: 'Too many requests. Please try again in a few minutes.' },
   });
+  const cooldown = () => rateLimit({ windowMs: 60000, limit: 1, standardHeaders: true, legacyHeaders: false,
+    message: { code: 'EMAIL_COOLDOWN', error: 'Please wait 60 seconds before requesting another link.' } });
+  const verifyCooldown = cooldown(), resetCooldown = cooldown();
   const tokenLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 20,
@@ -138,7 +147,14 @@ export function registerEmailAuth(app, { ar, str }) {
     try {
       await db.query('BEGIN');
       const userId = await consumeToken(db, str(q.body.token), 'verify');
-      if (!userId) { await db.query('ROLLBACK'); return s.status(400).json({ error: 'This verification link is invalid or has expired. Please request a new one.' }); }
+      if (!userId) {
+        const { rows: [token] } = await db.query(`SELECT t.used_at, t.expires_at <= NOW() AS expired, u.email_verified, u.account_status
+          FROM email_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=$1 AND t.purpose='verify'`, [sha256(str(q.body.token))]);
+        await db.query('ROLLBACK');
+        if (token?.used_at && token.email_verified && token.account_status === 'active') return s.json({ alreadyVerified: true });
+        if (token?.expired && token.account_status === 'active') return s.status(400).json({ code: 'VERIFY_EXPIRED', error: 'This verification link has expired. Please request a new link.' });
+        return s.status(400).json({ code: 'VERIFY_INVALID', error: 'This verification link is invalid or has been replaced. Check your latest email or request a new link.' });
+      }
       const result = await db.query("UPDATE users SET email_verified=TRUE,updated_at=NOW() WHERE id=$1 AND account_status='active' RETURNING email", [userId]);
       if (!result.rowCount) { await db.query('ROLLBACK'); return s.status(400).json({ error: 'Account is unavailable.' }); }
       await db.query('COMMIT');
@@ -147,7 +163,7 @@ export function registerEmailAuth(app, { ar, str }) {
   }));
 
   // "Resend verification email" (accepts email or username; same answer whether or not it exists)
-  app.post('/api/auth/resend-verification', mailLimiter, ar(async (q, s) => {
+  app.post('/api/auth/resend-verification', verifyCooldown, mailLimiter, ar(async (q, s) => {
     const login = str(q.body.login || q.body.email).toLowerCase();
     if (login) {
       const r = await pool.query(
@@ -161,7 +177,7 @@ export function registerEmailAuth(app, { ar, str }) {
   }));
 
   // "Forgot password?" - never reveals whether the email is registered
-  app.post('/api/auth/forgot-password', mailLimiter, ar(async (q, s) => {
+  app.post('/api/auth/forgot-password', resetCooldown, mailLimiter, ar(async (q, s) => {
     const email = str(q.body.email).toLowerCase();
     if (!EMAIL_REGEX.test(email)) return s.status(400).json({ error: 'Please enter a valid email address.' });
     const r = await pool.query("SELECT * FROM users WHERE LOWER(email)=$1 AND account_status='active' LIMIT 1", [email]);
@@ -169,6 +185,15 @@ export function registerEmailAuth(app, { ar, str }) {
     console.info('[mail] reset request accepted for processing');
     if (r.rowCount) sendReset(r.rows[0], q.body.tracking).catch((e) => console.error('[mail] reset email failed:', e.message));
     s.json({ message: 'If that email is registered, a reset link has been sent.' });
+  }));
+
+  app.post('/api/auth/check-reset-token', tokenLimiter, ar(async (q, s) => {
+    s.set('Cache-Control', 'no-store');
+    const r = await pool.query(`SELECT t.used_at, t.expires_at > NOW() AS valid_time, u.account_status
+      FROM email_tokens t JOIN users u ON u.id=t.user_id WHERE t.token_hash=$1 AND t.purpose='reset'`, [sha256(str(q.body.token))]);
+    const t = r.rows[0];
+    if (!t || t.used_at || !t.valid_time || t.account_status !== 'active') return s.status(400).json({ code: 'RESET_LINK_INVALID', error: t?.used_at ? 'This reset link has already been used.' : 'This reset link is invalid or has expired.' });
+    s.json({ valid: true });
   }));
 
   // Submit the new password from the reset link
@@ -183,7 +208,7 @@ export function registerEmailAuth(app, { ar, str }) {
     try {
       await db.query('BEGIN');
       userId = await consumeToken(db, str(q.body.token), 'reset');
-      if (!userId) { await db.query('ROLLBACK'); return s.status(400).json({ error: 'This reset link is invalid or has expired. Please request a new one.' }); }
+      if (!userId) { await db.query('ROLLBACK'); return s.status(400).json({ code: 'RESET_LINK_INVALID', error: 'This reset link is invalid, expired or already used. Please request a new one.' }); }
       const result = await db.query("UPDATE users SET password_hash=$1,email_verified=TRUE,updated_at=NOW() WHERE id=$2 AND account_status='active' RETURNING email", [hash, userId]);
       if (!result.rowCount) { await db.query('ROLLBACK'); return s.status(400).json({ error: 'Account is unavailable.' }); }
       email = result.rows[0].email;
