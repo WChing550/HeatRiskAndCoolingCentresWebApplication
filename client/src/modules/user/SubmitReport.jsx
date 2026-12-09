@@ -692,7 +692,7 @@ export default function SubmitReport({ ctx }) {
             {(form.locationProof || (manualEnabled && form.locationFallbackProof)) && !areaMessage && fieldError('area', 'Please select the incident area.')}
           </div>
           <small role="status">{areaMessage || 'Choose the area where the incident occurred, not necessarily where you live.'}</small>
-          {manualEnabled && allowManual && form.locationFallbackProof && <label style={{display:'flex',alignItems:'flex-start',gap:8,marginTop:12}}><input type="checkbox" style={{width:'auto',flexShrink:0}} checked={form.location_unverified} disabled={submitting || !REPORT_AREAS.includes(form.area)} onChange={e=>setField('location_unverified',e.target.checked)}/><span>I confirm that the incident address and selected area are correct.</span></label>}
+          {manualEnabled && allowManual && form.locationFallbackProof && <label style={{display:'flex',alignItems:'flex-start',gap:8,marginTop:12}}><input type="checkbox" style={{width:'auto',flexShrink:0}} checked={form.location_unverified} disabled={submitting || !REPORT_AREAS.includes(form.area)} onChange={e=>setField('location_unverified',e.target.checked)}/><span>I confirm that the incident occurred within Kuala Lumpur and the address and selected area are correct.</span></label>}
         </div>
         {hasCoords && (
           <div className="span2">

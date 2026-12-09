@@ -562,9 +562,9 @@ app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async
       const rows = (Array.isArray(data) ? data : [data]).filter(row => row?.lat && row?.lon);
       const outside = row => !inKL(row.lat,row.lon) || (row.address?.state && !/kuala lumpur/i.test(row.address.state));
       const allOutside = rows.length > 0 && rows.every(outside);
-      // A search result outside KL does not prove that an ambiguous query refers to it.
-      const normalize = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-      const queryText = ' ' + normalize(query) + ' ';
+      const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const q = normalize(query);
+      const queryText = ' ' + q + ' ';
       const explicitlyOutside = allOutside && rows.every(row => {
         const a = row.address || {};
         return [a.state,a.city,a.town,a.municipality,a.state_district,a.county,a.village].some(value => {
@@ -572,7 +572,14 @@ app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async
           return name.length >= 3 && !/kuala lumpur|malaysia/.test(name) && queryText.includes(' '+name+' ');
         });
       });
-      if ((reverse && allOutside) || (!reverse && explicitlyOutside)) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
+      // Recognise a named landmark or street even when the query omits its state.
+      const namedOutside = allOutside && q.length >= 3 && rows.some(row => {
+        const a = row.address || {};
+        return [row.name, row.display_name?.split(',')[0], a.road, a.pedestrian, a.retail, a.mall, a.shop, a.attraction].some(value => normalize(value) === q);
+      });
+      if ((reverse && allOutside) || (!reverse && (explicitlyOutside || namedOutside))) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
+      // Outside-only suggestions that do not clearly match the query are ambiguous.
+      if (!reverse && allOutside) return res.json({matches:[],allowManual:false,message:'No matching Kuala Lumpur location found. Please enter a more specific address.'});
       const allowManual = !reverse && detailedReportAddress(query);
       return res.json({matches:[],allowManual,locationFallbackProof:allowManual ? fallbackLocationProof(str(query),req.session.user.id) : '',message:allowManual ? 'Unable to automatically verify this address. You may enter the location manually.' : 'Location could not be detected. Please retry or enter an address.'});
     }
