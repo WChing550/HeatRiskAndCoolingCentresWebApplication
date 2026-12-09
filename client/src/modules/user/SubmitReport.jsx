@@ -715,7 +715,7 @@ export default function SubmitReport({ ctx }) {
               >
                 <option value="en-MY">English</option>
                 <option value="ms-MY">Bahasa Melayu</option>
-                <option value="zh-CN">Mandarin</option>
+                <option value="zh-CN">中文 (Mandarin)</option>
               </select>
             </div>
           </div>
