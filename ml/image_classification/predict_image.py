@@ -18,7 +18,7 @@ DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 BASE_DIR = Path(__file__).resolve().parent
 TEST_DIR = BASE_DIR / "test_images"
-RESULTS_CSV = BASE_DIR / "relevance_results.csv"
+RESULTS_CSV = BASE_DIR / "relevance_results_150.csv"
 VALID_CATEGORIES = {"Unsafe heat conditions", "Cooling centre issue"}
 UNRELATED_THRESHOLD = 0.006
 RELEVANT_THRESHOLD = 0.01
@@ -100,7 +100,6 @@ def score_categories(image_features, text_features, categories):
     return dict(
         sorted(category_scores.items(), key=lambda x: x[1], reverse=True)
     )
-
 
 # Prompt features for the single-image / website use case.
 _text_features, _categories = encode_prompts(prompts.CATEGORY_PROMPTS)
@@ -249,6 +248,54 @@ def test_folder():
         ])
         writer.writerows(rows)
     print(f"\nSaved to {RESULTS_CSV}")
+
+    # Generate confusion matrix using unique images
+    import matplotlib.pyplot as plt
+    from sklearn.metrics import confusion_matrix, ConfusionMatrixDisplay
+    unique_results = {}
+
+    for row in rows:
+        key = (row[0], row[1])
+        unique_results[key] = row[2]
+
+    y_true = [key[0] for key in unique_results]
+    y_pred = list(unique_results.values())
+
+    labels = [
+        "Unsafe heat conditions",
+        "Cooling centre issue",
+        "Unrelated"
+    ]
+
+    cm = confusion_matrix(
+        y_true,
+        y_pred,
+        labels=labels
+    )
+
+    fig, ax = plt.subplots(figsize=(9, 7))
+
+    display = ConfusionMatrixDisplay(
+        confusion_matrix=cm,
+        display_labels=labels
+    )
+
+    display.plot(
+        cmap="Blues",
+        values_format="d",
+        ax=ax
+    )
+
+    plt.title("Photo Classification Confusion Matrix")
+    plt.xticks(rotation=20, ha="right")
+    plt.tight_layout()
+
+    matrix_path = BASE_DIR / "confusion_matrix_150.png"
+
+    plt.savefig(matrix_path, dpi=300, bbox_inches="tight")
+    plt.close(fig)
+
+    print(f"Confusion matrix saved to {matrix_path}")
 
 
 # ---------------------------------------------------------------------------
