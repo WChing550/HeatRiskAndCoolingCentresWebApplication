@@ -365,7 +365,7 @@ app.post(
 app.get(
   '/api/weather/history',
   ar(async (req, res) => {
-    const days = Math.min(90, Math.max(1, Number(req.query.days) || 7));
+    const days = Math.min(90, Math.max(1, Math.trunc(Number(req.query.days) || 7)));
 
     const result = await pool.query(
       `SELECT
@@ -377,7 +377,8 @@ app.get(
           COUNT(*) FILTER (WHERE LOWER(risk_level) = 'moderate')::int AS moderate,
           COUNT(*) FILTER (WHERE LOWER(risk_level) = 'high')::int AS high
        FROM feels_like_readings
-       WHERE observed_at >= NOW() - ($1::text || ' days')::interval
+       WHERE observed_at >= (((NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date - ($1::int - 1))::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')
+         AND observed_at < (((NOW() AT TIME ZONE 'Asia/Kuala_Lumpur')::date + 1)::timestamp AT TIME ZONE 'Asia/Kuala_Lumpur')
          AND LOWER(city) = 'kuala lumpur'
        GROUP BY 1
        ORDER BY 1`,
