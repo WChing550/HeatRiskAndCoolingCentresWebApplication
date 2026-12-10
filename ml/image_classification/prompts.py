@@ -16,6 +16,9 @@ CATEGORY_PROMPTS = {
         "a broken public drinking water dispenser",
         "a closed entrance to a public cooling facility",
         "an overcrowded public indoor resting area",
+        "a photo of an overcrowded indoor shopping mall",
+        "a crowded public indoor facility with limited seating",
+        "a shopping mall atrium filled with large crowds of visitors",
         "a photo of a closed shutter or locked door of a public building",
         "a photo of an air conditioner leaking water or visibly broken",
         "a photo of an out of order sign",
@@ -30,7 +33,7 @@ CATEGORY_PROMPTS = {
         "a private bedroom or kitchen",
         "a normal outdoor recreational activity",
         "a photograph of a car or motorcycle",
-        "a photo of a crowded street or night market",
+        "a photo of an outdoor night market or crowded outdoor street",
         "a photo of a beach or seaside landscape",
     ],
 }
