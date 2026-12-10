@@ -1,0 +1,16 @@
+.cf-card-actions.cf-feedback-actions {display:flex;gap:8px;align-items:stretch;}
+.cf-card-actions.cf-feedback-actions > button {flex:1;min-width:0;min-height:36px;padding:6px 10px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:600;box-shadow:none;}
+.cf-card-actions.cf-feedback-actions > .cf-feedback-confirm {background:#e1eee7;color:#206b64;border:1px solid #c8dfd3;}
+.cf-card-actions.cf-feedback-actions > .cf-feedback-flag {background:#faecee;color:#a65361;border:1px solid #efd4d9;}
+.cf-card-actions.cf-feedback-actions > button:disabled {background:#f0f2f1;color:#78827e;border-color:#e0e5e2;opacity:1;cursor:not-allowed;}
+.cf-card-actions.cf-feedback-actions > .cf-feedback-confirm[aria-pressed=true] {background:#206b64;color:white;border-color:#206b64;}
+.cf-card-actions.cf-feedback-actions > .cf-feedback-flag[aria-pressed=true] {background:#ad5361;color:white;border-color:#ad5361;}
+
+.cf-feedback-summary {display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px;margin-bottom:4px;}
+.cf-feedback-summary > span {min-width:0;}
+.cf-feedback-summary > .cf-feedback-undo {display:inline-flex;align-items:center;justify-content:center;gap:4px;flex-shrink:0;background:transparent;border:0;box-shadow:none;padding:4px 6px;min-height:28px;font-size:12px;font-weight:600;text-decoration:none;cursor:pointer;border-radius:5px;}
+.cf-feedback-summary > .cf-undo-confirm {color:#206b64;}
+.cf-feedback-summary > .cf-undo-flag {color:#a65361;}
+.cf-feedback-summary > .cf-feedback-undo:hover {background:rgba(128,128,128,.10);}
+.cf-feedback-summary > .cf-feedback-undo:disabled {opacity:.55;cursor:wait;}
+.cf-feedback-summary > .cf-feedback-undo:focus-visible {outline:2px solid currentColor;outline-offset:2px;}

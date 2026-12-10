@@ -95,12 +95,13 @@ export function createFlagService(db) {
       if (String(report.user_id) === String(userId)) {
         throw Object.assign(new Error('You cannot flag your own report.'), { status: 403 });
       }
+      const existing = await c.query('SELECT 1 FROM report_confirmations WHERE report_id=$1 AND user_id=$2',[reportId,userId]);
+      if (existing.rowCount) throw Object.assign(new Error('Undo your confirmation before flagging this report.'), {status:409});
       const inserted = await c.query(`INSERT INTO report_flags(report_id,user_id,reason,details)
         VALUES($1::bigint,$2::bigint,$3::text,$4::text)
         ON CONFLICT (report_id,user_id) WHERE active=TRUE DO NOTHING RETURNING id`,
       [reportId, userId, reason, details || null]);
       if (!inserted.rowCount) throw Object.assign(new Error('You have already flagged this report.'), { status: 409 });
-      await c.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [reportId,userId]);
       const { rows: [confirmation] } = await c.query('SELECT COUNT(*)::int AS confirmation_count FROM report_confirmations WHERE report_id=$1', [reportId]);
       const { rows: [counts] } = await c.query(
         'SELECT COUNT(DISTINCT user_id)::int total FROM report_flags WHERE report_id=$1::bigint AND active', [reportId]);

@@ -562,9 +562,9 @@ app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async
       const rows = (Array.isArray(data) ? data : [data]).filter(row => row?.lat && row?.lon);
       const outside = row => !inKL(row.lat,row.lon) || (row.address?.state && !/kuala lumpur/i.test(row.address.state));
       const allOutside = rows.length > 0 && rows.every(outside);
-      const normalize = value => String(value || '').toLowerCase().normalize('NFKC').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
-      const q = normalize(query);
-      const queryText = ' ' + q + ' ';
+      // A search result outside KL does not prove that an ambiguous query refers to it.
+      const normalize = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const queryText = ' ' + normalize(query) + ' ';
       const explicitlyOutside = allOutside && rows.every(row => {
         const a = row.address || {};
         return [a.state,a.city,a.town,a.municipality,a.state_district,a.county,a.village].some(value => {
@@ -572,14 +572,7 @@ app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async
           return name.length >= 3 && !/kuala lumpur|malaysia/.test(name) && queryText.includes(' '+name+' ');
         });
       });
-      // Recognise a named landmark or street even when the query omits its state.
-      const namedOutside = allOutside && q.length >= 3 && rows.some(row => {
-        const a = row.address || {};
-        return [row.name, row.display_name?.split(',')[0], a.road, a.pedestrian, a.retail, a.mall, a.shop, a.attraction].some(value => normalize(value) === q);
-      });
-      if ((reverse && allOutside) || (!reverse && (explicitlyOutside || namedOutside))) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
-      // Outside-only suggestions that do not clearly match the query are ambiguous.
-      if (!reverse && allOutside) return res.json({matches:[],allowManual:false,message:'No matching Kuala Lumpur location found. Please enter a more specific address.'});
+      if ((reverse && allOutside) || (!reverse && explicitlyOutside)) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
       const allowManual = !reverse && detailedReportAddress(query);
       return res.json({matches:[],allowManual,locationFallbackProof:allowManual ? fallbackLocationProof(str(query),req.session.user.id) : '',message:allowManual ? 'Unable to automatically verify this address. You may enter the location manually.' : 'Location could not be detected. Please retry or enter an address.'});
     }
@@ -1227,7 +1220,8 @@ for (const method of ['put', 'delete']) {
       if (!row || row.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), {status:404});
       if (String(row.user_id) === String(userId)) throw Object.assign(new Error('You cannot confirm your own report.'), {status:403});
       if (method === 'put') {
-        await client.query('UPDATE report_flags SET active=FALSE,resolved_at=NOW() WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id,userId]);
+        const existing = await client.query('SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id,userId]);
+        if (existing.rowCount) throw Object.assign(new Error('Undo your flag before confirming this report.'), {status:409});
         await client.query('INSERT INTO report_confirmations(report_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id,userId]);
       } else {
         await client.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [id,userId]);
@@ -1252,6 +1246,25 @@ app.post('/api/reports/:id/flag', auth, ar(async (req, res) => {
   if (!['false_information','incorrect_location','outdated_information','misleading_photo','spam_inappropriate'].includes(reason) || details.length>500)
     return res.status(400).json({error:'Select a valid reason and use at most 500 characters.'});
   res.status(201).json(await createFlagService(pool)({reportId:id,userId,reason,details}));
+}));
+
+// Withdraw an active flag only while the report is published.
+app.delete('/api/reports/:id/flag', auth, ar(async (req,res) => {
+  const id = req.params.id, userId = req.session.user.id;
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id)>9223372036854775807n)
+    return res.status(400).json({error:'Invalid report ID.'});
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const {rows:[report]} = await client.query('SELECT user_id,publication_status FROM user_reports WHERE id=$1 FOR UPDATE',[id]);
+    if (!report || report.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'),{status:404});
+    if (String(report.user_id) === String(userId)) throw Object.assign(new Error('You cannot flag your own report.'),{status:403});
+    await client.query('UPDATE report_flags SET active=FALSE,resolved_at=NOW() WHERE report_id=$1 AND user_id=$2 AND active=TRUE',[id,userId]);
+    const {rows:[result]} = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_confirmations WHERE report_id=$1 AND user_id=$2) AS confirmed_by_me',[id,userId]);
+    await client.query('COMMIT');
+    res.set('Cache-Control','no-store').json({...result,flagged_by_me:false});
+  } catch(error) { await client.query('ROLLBACK'); throw error; }
+  finally { client.release(); }
 }));
 
 // Admin-only queue: the teammate can poll this endpoint for notifications.
