@@ -1023,3 +1023,9 @@ html[data-theme=dark] .cc-detail .centre-detail-row:nth-child(2) {background:#29
 html[data-theme=dark] .cc-detail .centre-detail-row:last-child {background:var(--cd-surface);}
 html[data-theme=dark] .cc-detail .cc-visit .centre-visit-info {background:#403d30;color:#eee5c9;border-color:#625b43;}
 @media(max-width:700px){.cc-detail .centre-details-layout{grid-template-columns:1fr;gap:14px;}.cc-detail .cc-main-photo{height:240px;}}
+
+/* Cooling explorer distance display */
+.cc-directory .cc-card .cc-card-meta {display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.cc-directory .cc-distance-inline {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;background:#e3edf7;color:#345d80;border:1px solid #c4d7e8;border-radius:6px;padding:3px 7px;font-size:11px;font-weight:700;line-height:1.4;}
+.cc-directory .cc-list-heading .cc-distance-hint {display:flex;align-items:center;gap:5px;margin-top:5px;font-size:11px;color:var(--cc-accent);}
+html[data-theme="dark"] .cc-directory .cc-distance-inline {background:#293e55;color:#c4dff9;border-color:#49647f;}

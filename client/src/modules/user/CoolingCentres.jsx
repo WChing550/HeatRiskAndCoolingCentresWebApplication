@@ -20,7 +20,7 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
       Math.cos((lat2 * Math.PI) / 180) *
       Math.sin(dLon / 2) *
       Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(Math.max(0, 1 - a)));
   return R * c;
 }
 
@@ -60,15 +60,12 @@ function CentreTile({ centre, onOpen, distance, saved, onToggleSaved }) {
     >
       <div className="centre-tile-photo">
         <CentreCover key={cover || centre.id} src={cover ? asset(cover) : null}/>
-        {distance != null && (
-          <span className="centre-distance">
-            {distance.toFixed(1)} km
-          </span>
-        )}
       </div>
       <div className="centre-tile-caption">
         <h3>{centre.name}</h3>
-        <div className="centre-tile-access"><CentreAccessBadge centre={centre} /></div>
+        <div className="centre-tile-access cc-card-meta"><CentreAccessBadge centre={centre} />
+          {Number.isFinite(distance) && <span className="cc-distance-inline" title="Approximate straight-line distance from your location"><Navigation size={12} aria-hidden="true"/> {distance.toFixed(1)} km</span>}
+        </div>
         <div className="centre-tile-address">
           <span className="centre-tile-location-icon" aria-hidden="true">
             <MapPin size={18} />
@@ -150,26 +147,31 @@ export default function UserCoolingCentres({
     locate?.();
   }
 
+  const validCoordinate = value => value != null && String(value).trim() !== '' && Number.isFinite(Number(value));
+  const userLat = userCoords?.latitude ?? userCoords?.lat;
+  const userLon = userCoords?.longitude ?? userCoords?.lng ?? userCoords?.lon;
+  const hasUserLocation = validCoordinate(userLat) && validCoordinate(userLon) && Math.abs(Number(userLat)) <= 90 && Math.abs(Number(userLon)) <= 180;
   const matchingCentres = useMemo(() => centres
     .filter(centre => isPublishedCentre(centre) &&
       (!favOnly || favIds.includes(String(centre.id))) &&
       `${centre.name} ${centre.address}`.toLowerCase().includes(search.toLowerCase()))
     .map(centre => {
-      const coordinates = [userCoords?.latitude, userCoords?.longitude, centre.latitude, centre.longitude];
+      const coordinates = [userLat, userLon, centre.latitude ?? centre.lat, centre.longitude ?? centre.lng ?? centre.lon];
       const hasCoordinates = coordinates.every(value =>
-        value != null && String(value).trim() !== '' && Number.isFinite(Number(value)));
+        value != null && String(value).trim() !== '' && Number.isFinite(Number(value))) && Math.abs(Number(coordinates[2])) <= 90 && Math.abs(Number(coordinates[3])) <= 180;
       return {
         ...centre,
-        distance: hasCoordinates ? getDistanceKm(...coordinates.map(Number)) : null,
+        distance: hasUserLocation && hasCoordinates ? getDistanceKm(...coordinates.map(Number)) : null,
       };
     })
     .sort((a, b) => {
-      if (!userCoords || !sortNearest) return 0;
+      if (!hasUserLocation || !sortNearest) return 0;
+      if (a.distance == null && b.distance == null) return 0;
       if (a.distance == null) return 1;
       if (b.distance == null) return -1;
       return a.distance - b.distance;
     }),
-  [centres, search, userCoords, sortNearest, favOnly, favIds]);
+  [centres, search, userLat, userLon, hasUserLocation, sortNearest, favOnly, favIds]);
   const filteredCentres = useMemo(() => matchingCentres.filter(centre =>
     accessFilter === 'all' || centreAccessPolicy(centre) === accessFilter), [matchingCentres, accessFilter]);
 
@@ -251,7 +253,7 @@ export default function UserCoolingCentres({
           disabled={locating}
         >
           <LocateFixed size={16} />
-          {locating ? 'Locating…' : userCoords ? 'Update my location' : 'Locate me'}
+          {locating ? 'Locating…' : hasUserLocation ? 'Update my location' : 'Locate me'}
         </button>
 
       </div>
@@ -281,7 +283,9 @@ export default function UserCoolingCentres({
           <button type="button" aria-pressed={!favOnly} onClick={() => setFavOnly(false)}>All ({centres.filter(isPublishedCentre).length})</button>
           <button type="button" aria-pressed={favOnly} onClick={() => setFavOnly(true)}><Heart size={15} fill={favOnly ? 'currentColor' : 'none'}/> Saved ({centres.filter(c => isPublishedCentre(c) && isSaved(c)).length})</button>
         </div>}
-        <p>{filteredCentres.length} {favOnly ? 'saved locations' : 'matching locations'}{userCoords ? ' · Nearest first' : ''}</p></div>
+        <p>{filteredCentres.length} {favOnly ? 'saved locations' : 'matching locations'}{hasUserLocation && filteredCentres.some(c => Number.isFinite(c.distance)) ? ' · Nearest first' : ''}</p>
+        {!hasUserLocation ? <p className="cc-distance-hint"><LocateFixed size={13}/> {locating ? 'Finding your location…' : 'Tap Locate me to see distances.'}</p> : <p className="cc-distance-hint">{filteredCentres.some(c => Number.isFinite(c.distance)) ? 'Distances are approximate, straight-line distances.' : 'Distance unavailable for these locations.'}</p>}
+      </div>
       <div className="centre-tiles">
         {filteredCentres.map(centre => (
           <CentreTile
