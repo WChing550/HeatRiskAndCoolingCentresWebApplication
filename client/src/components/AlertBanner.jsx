@@ -1,8 +1,24 @@
 import React,{useEffect,useState} from 'react';
-import {AlertTriangle,Info,MapPin,CalendarClock,Umbrella,Sun,Droplets,Building2,ArrowUpRight,BellRing,X,ChevronRight,Shirt,Fan,CheckCircle2,ThermometerSun} from 'lucide-react';
+import {AlertTriangle,Info,MapPin,CalendarClock,Umbrella,Sun,Droplets,Building2,ArrowUpRight,BellRing,X,ChevronRight,Shirt,Fan,CheckCircle2,ThermometerSun,Coffee,HeartHandshake} from 'lucide-react';
 import {ViewportModal} from './Shared.jsx';
 export const DEFAULT_REMINDERS=['Bring an umbrella for shade.','Apply sunscreen before going outdoors.','Carry drinking water and stay hydrated.','Go to the nearest cooling centre.','Wear lightweight, breathable clothing.','Bring a small portable fan when going outdoors.'];
 const icons=new Map(DEFAULT_REMINDERS.map((text,i)=>[text,[Umbrella,Sun,Droplets,Building2,Shirt,Fan][i]]));
+// Admin reminders remain plain strings in the existing API. Choose a display icon
+// from the current text, so edits, new entries and reordering need no stored icon ID.
+export function reminderIconForText(value){
+  const text=String(value??'').normalize('NFKC').toLowerCase();
+  const rules=[
+    [/\bumbrellas?\b|\bpayung\b|雨伞|遮阳伞|遮陽傘/u,Umbrella],
+    [/\bsun\s*(?:screen|block|cream)\b|\bspf\b|pelindung matahari|防晒|防曬/u,Sun],
+    [/\bfans?\b|\bkipas\b|风扇|風扇/u,Fan],
+    [/\b(?:clothing|clothes|shirts?|lightweight|breathable)\b|\bpakaian\b|衣服|衣物|透气|透氣/u,Shirt],
+    [/\b(?:cooling|cool)\s+cent(?:re|er)s?\b|\bair[ -]condition(?:ed|ing)\b|pusat (?:penyejukan|pendinginan)|tempat sejuk|避暑|冷气|冷氣/u,Building2],
+    [/\b(?:water|drink(?:ing)?|hydrat\w*)\b|\bminum\b|air (?:minum|minuman)|饮水|飲水|喝水|补水|補水/u,Droplets],
+    [/\b(?:vulnerable|elderly|children|babies)\b|\bcheck on\b|warga emas|kanak-kanak|照顾|照顧|老人|儿童|兒童/u,HeartHandshake],
+    [/\b(?:rest|breaks?|shade|shaded)\b|\brehat\b|tempat teduh|休息|阴凉|陰涼/u,Coffee],
+  ];
+  return rules.find(([pattern])=>pattern.test(text))?.[1]||CheckCircle2;
+}
 const NOTICE_SEEN_KEY='heatsafe.heat-alerts.notice-seen.v1';
 let openedWithoutStorage=false;
 // A successful explicit login starts a new notice cycle.
@@ -36,7 +52,7 @@ export function predictedHeatIndex(alert){
     ||text.match(/\bpredicted\s+peak\s+heat\s+index\s+(?:is|:)\s*(-?\d+(?:\.\d+)?)\s*°?\s*C\b/i);
   return match&&valid(match[1])?Number(match[1]):null;
 }
-export function AlertCard({alert,preview=false,statusLabel='',onFindCentre}){
+export function AlertCard({alert,preview=false,statusLabel='',onFindCentre,automaticReminderIcons=false,showFindCentre=true}){
   const forecast=alert.origin==='forecast',Icon=alert.severity==='High'?AlertTriangle:Info;
   const items=Array.isArray(alert.reminders)&&alert.reminders.length>0?alert.reminders:DEFAULT_REMINDERS;
   const peak=predictedHeatIndex(alert);
@@ -44,8 +60,8 @@ export function AlertCard({alert,preview=false,statusLabel='',onFindCentre}){
     <div className="ha-heading"><span className="ha-icon"><Icon size={29}/></span><div><div className="ha-eyebrow">HEATSAFE KL · {forecast?'FORECAST ADVISORY':'HEAT ADVISORY'}</div><h3>{forecast?`${alert.severity} Heat Risk Forecast`:alert.title||'Heat advisory'}</h3></div><div className="ha-badges">{statusLabel&&<span className="pill draft">{statusLabel}</span>}{preview&&<span className="pill draft">Preview</span>}</div></div>
     <div className="ha-subtitle"><span><MapPin size={19}/>{alert.affected_area||'Kuala Lumpur'}</span>{alertStart(alert)&&<span><CalendarClock size={19}/><span>{time(alertStart(alert))}{alertEnd(alert)?<> – <br className="ha-mobile-break"/>{time(alertEnd(alert))}</>:''} MYT</span></span>}</div>
     <div className="ha-prediction"><span className="ha-prediction-icon"><ThermometerSun size={29}/></span><span className="ha-prediction-label">Predicted Heat Index</span><strong>{peak==null?'Not available':<>{peak.toFixed(1)}<small>°C</small></>}</strong></div>
-    <section className="ha-reminders" aria-label="Heat safety reminders"><h4>Reminders</h4><ol>{items.map((text,i)=>{const ReminderIcon=icons.get(text)||CheckCircle2;return <li key={i}><span className="ha-number">{i+1}</span><ReminderIcon size={23}/><span>{text}</span></li>;})}</ol></section>
-    <div className="ha-bottom"><a href="#/centres" onClick={onFindCentre}>Find a cooling centre <ArrowUpRight size={17}/></a></div>
+    <section className="ha-reminders" aria-label="Heat safety reminders"><h4>Reminders</h4><ol>{items.map((text,i)=>{const ReminderIcon=automaticReminderIcons?reminderIconForText(text):icons.get(text)||CheckCircle2;return <li key={i}><span className="ha-number">{i+1}</span><ReminderIcon size={23} aria-hidden="true"/><span>{text}</span></li>;})}</ol></section>
+    {showFindCentre&&<div className="ha-bottom"><a href="#/centres" onClick={onFindCentre}>Find a cooling centre <ArrowUpRight size={17}/></a></div>}
   </article>;
 }
 export function UserAlertCards({alerts=[]}){
