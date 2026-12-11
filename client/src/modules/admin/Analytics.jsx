@@ -30,7 +30,7 @@ export function InsightMetric({icon:Icon,label,value,note,tone='teal',onClick}){
 }
 
 export function InsightPanel({title,subtitle,children,className=''}){
-  return <section className={'insight-panel '+className}><header><h3>{title}</h3>{subtitle&&<p>{subtitle}</p>}</header>{children}</section>;
+  return <section className={'insight-panel '+className}><header><h3>{title}</h3></header>{children}</section>;
 }
 
 export function InsightLoadState({error,loading,reload}){
@@ -48,7 +48,7 @@ export function QueueLinks({data,P}){
     ['support','Open support problems',data.support.open_problems,'Investigate unresolved app problems'],
     ['users','Accounts with a warning',data.accounts.warned,'Active members with 15–19 rejected or removed reports'],
   ];
-  return <div className="insight-actions">{actions.map(([page,label,count,note])=><button key={page} type="button" onClick={()=>P(page)}><span><strong>{label}</strong><small>{note}</small></span><b>{count}</b><ArrowUpRight size={18}/></button>)}</div>;
+  return <div className="insight-actions">{actions.map(([page,label,count,note])=><button key={page} type="button" onClick={()=>P(page)}><span><strong>{label}</strong></span><b>{count}</b><ArrowUpRight size={18}/></button>)}</div>;
 }
 
 
@@ -83,6 +83,44 @@ function Plot({type='line',data,label,integer=false}){
   return <><div className="insight-chart no-print"><Chart data={data} options={options} role="img" aria-label={label}/></div><div className="analytics-print-chart print-only" aria-hidden="true"><Chart data={data} options={{...options,responsive:false,animation:false,devicePixelRatio:2}} width={650} height={210}/></div></>;
 }
 const csvCell=value=>'"'+String(value??'').replace(/^(?=[=+@\-])/u,"'").replaceAll('"','""')+'"';
+
+async function printAnalytics(data){
+  const title=document.title;
+  document.title=`HeatSafe KL - Analytics - Last ${data.days} days`;
+  try{await document.fonts?.ready;await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));window.print();}
+  finally{document.title=title;}
+}
+
+function PdfChart({type='line',data,label}){
+  const Chart=type==='bar'?Bar:Line;
+  const options={responsive:false,animation:false,devicePixelRatio:2,
+    plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:9,font:{size:10}}}},
+    scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8,maxRotation:0,font:{size:9}}},y:{beginAtZero:type==='bar',ticks:{maxTicksLimit:5,font:{size:9}},grid:{color:'#e2e9ed'}}}
+  };
+  return <div className="ap-chart"><Chart data={data} width={690} height={178} role="img" aria-label={label} options={options}/></div>;
+}
+
+function AnalyticsPdf({data:d,reportChart,weatherChart}){
+  const footer=n=><footer className="ap-footer"><span>HeatSafe KL / Administrator analytics</span><span>{n} / 2</span></footer>;
+  const metric=(label,value,tone='mint')=><div className={'ap-metric '+tone} key={label}><span>{label}</span><strong>{value}</strong></div>;
+  const bars=(rows,total)=><div className="ap-bars">{rows.map(([label,count,tone])=><div className={'ap-bar '+tone} key={label}><div><span>{label}</span><b>{valueText(count)} <small>{percent(count,total)}%</small></b></div><i><span style={{width:percent(count,total)+'%'}}/></i></div>)}</div>;
+  return <div className="analytics-export" aria-hidden="true">
+    <section className="ap-page"><header className="ap-header"><div><span className="ap-brand">HEATSAFE KL</span><h1>City operations</h1></div><div><b>Last {d.days} days</b><span>{formatTime(d.generatedAt)}</span></div></header>
+      <h2 className="ap-label">Current platform snapshot</h2><div className="ap-metrics">{metric('Published centres',valueText(d.centres.published))}{metric('Review backlog',valueText(d.reports.review_backlog),'peach')}{metric('Active members',valueText(d.accounts.active),'blue')}{metric('Open support',valueText(d.support.open_problems),'lilac')}</div>
+      <div className="ap-columns"><section className="ap-panel"><h2>Cooling centre readiness</h2>{bars([['Published',d.centres.published,'mint'],['Not published',d.centres.unpublished,'slate']],d.centres.total)}<div className="ap-inline"><span>No purchase needed <b>{d.centres.no_purchase}</b></span><span>Purchase expected <b>{d.centres.purchase_expected}</b></span></div></section><section className="ap-panel"><h2>AI verification workload</h2>{bars([['Checking',d.queue.checking,'blue'],['Queued',d.queue.queued,'lilac'],['Completed',d.queue.completed,'mint'],['Needs attention',d.queue.attention,'peach']],d.centres.total)}</section></div>
+      <h2 className="ap-label">Community activity / selected period</h2><section className="ap-panel"><div className="ap-panel-head"><h2>Report submissions</h2><b>{d.reports.total} submitted</b></div><PdfChart type="bar" data={reportChart} label="Daily submitted and currently published reports"/></section>
+      <div className="ap-columns"><section className="ap-panel"><h2>Report outcomes</h2>{bars(statuses.filter(([key])=>key!=='unpublished').map(([key,label,tone])=>[label,d.reports[key],{teal:'mint',amber:'lilac',slate:'slate',rose:'rose'}[tone]]),d.reports.total)}</section><section className="ap-panel"><h2>Membership and support</h2><dl className="ap-list">{[['New members',d.accounts.new_members],['Support received',d.support.received],['Support resolved',d.support.resolved],['Active account warnings',d.accounts.warned]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{valueText(value)}</dd></div>)}</dl></section></div>
+      <section className="ap-panel ap-areas"><h2>Published reports by area</h2>{d.areas.length?<table><thead><tr><th>Area</th><th>Reports</th><th>Cooling centre issues</th></tr></thead><tbody>{d.areas.map(r=><tr key={r.area}><td>{r.area}</td><td>{r.reports}</td><td>{r.cooling_issues}</td></tr>)}</tbody></table>:<p>No published reports in this period.</p>}</section>{footer(1)}
+    </section>
+    <section className="ap-page ap-heat-page"><header className="ap-header"><div><span className="ap-brand">HEATSAFE KL</span><h1>Heat conditions</h1></div><div><b>Last {d.days} days</b><span>Kuala Lumpur / MYT</span></div></header>
+      <div className="ap-metrics">{metric('Average heat index',valueText(d.weather.average,'°C'),'blue')}{metric('Peak heat index',valueText(d.weather.peak,'°C'),'peach')}{metric('Saved readings',valueText(d.weather.readings),'slate')}{metric('Forecast peak / next 24h',valueText(d.forecast.next24.peak,'°C'),'lilac')}</div>
+      <section className="ap-panel"><h2>Daily average and peak heat index</h2>{d.weather.readings?<PdfChart data={weatherChart} label="Daily average and peak heat index in degrees Celsius"/>:<p>No weather readings recorded in this period.</p>}</section>
+      <div className="ap-forecast"><span>Next 24 hours</span><b>{d.forecast.next24.moderate} moderate risk hours</b><b>{d.forecast.next24.high} high risk hours</b><span>{d.forecast.next24.hours} forecast hours available</span></div>
+      <section className="ap-panel ap-readings"><div className="ap-panel-head"><h2>Daily weather records</h2><span>MYT calendar dates</span></div>{d.daily.length?<table><thead><tr><th>Date</th><th>Average °C</th><th>Peak °C</th><th>Readings</th></tr></thead><tbody>{d.daily.map(r=><tr key={r.day}><td>{shortDay(r.day)}</td><td>{r.average??'—'}</td><td>{r.peak??'—'}</td><td>{r.readings}</td></tr>)}</tbody></table>:<p>No readings recorded.</p>}</section>{footer(2)}
+    </section>
+  </div>;
+}
+
 function exportCsv(d){
   const rows=[['HeatSafe KL operational analytics'],['Selected period (MYT calendar days)',d.days],['Generated',formatTime(d.generatedAt)],[],['Current snapshot','Count'],['Published centres',d.centres.published],['Unpublished centres',d.centres.unpublished],['No purchase needed (published)',d.centres.no_purchase],['Purchase expected (published)',d.centres.purchase_expected],['AI checking',d.queue.checking],['AI queued',d.queue.queued],['AI needs attention',d.queue.attention],['Review backlog (all dates)',d.reports.review_backlog],['Active members',d.accounts.active],['Members warned at 15–19',d.accounts.warned],['Deactivated members',d.accounts.deactivated],['Open support problems',d.support.open_problems],[],['Reports submitted in selected period','Current status count'],...statuses.map(([key,label])=>[label,d.reports[key]]),['Total submitted',d.reports.total],['Flag-removed',d.reports.flag_removed],[],['Daily report submissions (MYT)','Submitted','Currently published','Currently rejected or removed'],...dates(d).map(day=>{const r=d.reportDaily.find(x=>x.day===day);return [day,r?.submitted||0,r?.published||0,r?.excluded||0];}),[],['Daily recorded weather (MYT)','Average heat index °C','Peak heat index °C','Readings'],...d.daily.map(r=>[r.day,r.average,r.peak,r.readings]),[],['Upcoming saved forecast (MYT)','Predicted heat index °C','Risk'],...d.forecast.points.map(r=>[formatTime(r.target_at),r.feels_like_c,r.risk_level])];
   const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}));
@@ -97,25 +135,25 @@ export default function Analytics({ctx}){
   const dateLabels=d?dates(d):[];
   const reportChart=d?{labels:dateLabels.map(shortDay),datasets:[{label:'Submitted',data:dateLabels.map(day=>d.reportDaily.find(x=>x.day===day)?.submitted||0),backgroundColor:'#278375',borderRadius:4},{label:'Currently published',data:dateLabels.map(day=>d.reportDaily.find(x=>x.day===day)?.published||0),backgroundColor:'#95c6b3',borderRadius:4}]}:null;
   const weatherChart=d?{labels:dateLabels.map(shortDay),datasets:[{label:'Average heat index °C',data:dateLabels.map(day=>d.daily.find(x=>x.day===day)?.average??null),borderColor:'#278375',backgroundColor:'#27837514',fill:true,tension:.3,pointRadius:2},{label:'Peak heat index °C',data:dateLabels.map(day=>d.daily.find(x=>x.day===day)?.peak??null),borderColor:'#c88c44',borderDash:[4,4],tension:.3,pointRadius:2}]}:null;
-  return <section className="admin-workspace analytics-report insights-page" aria-busy={loading}>
-    <header className="insight-hero"><div><span className="insight-eyebrow"><BarChart3 size={16}/> THE BIGGER PICTURE</span><h2>City insights.<br/><em>Purposeful decisions.</em></h2><p>Follow the heat. Understand the workload. See where your attention makes a difference.</p></div><div className="insight-hero-visual"><AdminSkyline/></div><div className="insight-hero-stamp"><span>YOUR VIEW</span><strong>{days}<small>days of activity</small></strong><span>KUALA LUMPUR · MYT</span></div></header>
-    <div className="insight-toolbar no-print"><label>Activity period<select aria-label="Analysis period" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,30,90].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></label><span>{loading?'Updating insights…':d?'Updated '+formatTime(d.generatedAt):'Kuala Lumpur · MYT'}</span><div><button type="button" className="btn secondary" disabled={loading} onClick={reload} aria-label="Refresh analytics"><RefreshCw size={16}/></button><button type="button" className="btn secondary" disabled={!current} onClick={()=>exportCsv(d)}><Download size={16}/>CSV</button><button type="button" className="btn secondary" disabled={!current} onClick={()=>window.print()}><Printer size={16}/>PDF</button></div></div>
-    <div className="analytics-print-heading print-only"><h2>HeatSafe KL · Operational analytics</h2><p>Last {d?.days} days · {formatTime(d?.generatedAt)}</p></div>
+  return <section className="admin-workspace analytics-report insights-page" aria-busy={loading}><div className="analytics-screen">
+    <header className="insight-hero"><div><span className="insight-eyebrow"><BarChart3 size={16}/> THE BIGGER PICTURE</span><h2>City insights.<br/><em>Purposeful decisions.</em></h2></div><div className="insight-hero-visual"><AdminSkyline/></div><div className="insight-hero-stamp"><span>YOUR VIEW</span><strong>{days}<small>days of activity</small></strong><span>KUALA LUMPUR · MYT</span></div></header>
+    <div className="insight-toolbar no-print"><label>Activity period<select aria-label="Analysis period" value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,14,30].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></label><span>{loading?'Updating insights…':d?'Updated '+formatTime(d.generatedAt):'Kuala Lumpur · MYT'}</span><div><button type="button" className="btn secondary" disabled={loading} onClick={reload} aria-label="Refresh analytics"><RefreshCw size={16}/></button><button type="button" className="btn secondary" disabled={!current} onClick={()=>exportCsv(d)}><Download size={16}/>CSV</button><button type="button" className="btn secondary" disabled={!current} onClick={()=>printAnalytics(d)}><Printer size={16}/>PDF</button></div></div>
+
     {error&&<p className="insight-error" role="alert">{error}<button type="button" onClick={reload}>Try again</button></p>}
     {!d?<InsightLoadState error={error} loading={loading} reload={reload}/>:<>
-      <div className="insight-section-heading"><div><h3>Right now, across your platform</h3><p>Current totals · these counts do not change with the activity period</p></div></div>
+      <div className="insight-section-heading"><div><h3>Right now, across your platform</h3></div></div>
       <div className="insight-metrics"><InsightMetric icon={Building2} label="Published cooling centres" value={d.centres.published} note={`${d.centres.unpublished} not published`} onClick={()=>ctx.P('centres')}/><InsightMetric icon={ClipboardList} label="Review requests waiting" value={d.reports.review_backlog} note="All dates · administrator decision needed" tone="amber" onClick={()=>ctx.P('reports')}/><InsightMetric icon={Users} label="Active community members" value={d.accounts.active} note={`${d.accounts.warned} warned · ${d.accounts.deactivated} deactivated`} tone="blue" onClick={()=>ctx.P('users')}/><InsightMetric icon={MessageSquare} label="Open support problems" value={d.support.open_problems} note={`${d.support.new} new messages · ${d.support.in_progress} in progress`} tone="rose" onClick={()=>ctx.P('support')}/></div>
       <div className="insight-grid"><InsightPanel title="Cooling spaces ready to discover" subtitle="Published centres by purchase category">
         <div className="insight-big-number">{d.centres.published}<span>of {d.centres.total} centres published</span></div><Distribution total={d.centres.total} rows={[{label:'Published',count:d.centres.published},{label:'Not published',count:d.centres.unpublished,tone:'slate'}]}/><div className="insight-pair"><div><strong>{d.centres.no_purchase}</strong><span>No purchase needed</span></div><div><strong>{d.centres.purchase_expected}</strong><span>Purchase expected</span></div></div>
       </InsightPanel><InsightPanel title="AI verification workload" subtitle="Current check queue · separate from publication status"><Distribution total={d.centres.total} rows={[{label:'Checking',count:d.queue.checking,tone:'blue'},{label:'Queued',count:d.queue.queued,tone:'slate'},{label:'Completed',count:d.queue.completed},{label:'Needs attention',count:d.queue.attention,tone:'amber'}]}/><button type="button" className="insight-text-button" onClick={()=>ctx.P('centres')}>Open cooling centres <ArrowUpRight size={16}/></button></InsightPanel></div>
-      <div className="insight-section-heading"><div><h3>Community activity · last {d.days} days</h3><p>Reports submitted during this period, grouped by their current status</p></div></div>
+      <div className="insight-section-heading"><div><h3>Community activity · last {d.days} days</h3></div></div>
       <div className="insight-grid"><InsightPanel title="Report submissions" subtitle={`${d.reports.total} submitted · ${d.reports.total?percent(d.reports.published,d.reports.total)+'% currently published':'no submissions in this period'}`}>
         <Plot type="bar" integer data={reportChart} label="Daily report submissions and current published counts"/>
       </InsightPanel><InsightPanel title="Where those reports stand" subtitle="Current outcome of this period’s submissions"><Distribution total={d.reports.total} rows={statuses.filter(([key])=>key!=='unpublished').map(([key,label,tone])=>({label,count:d.reports[key],tone}))}/></InsightPanel></div>
       <div className="insight-grid"><InsightPanel title="Where published concerns were reported" subtitle="Top reported areas · reports submitted in this period">
         {d.areas.length?<div className="insight-area-list">{d.areas.map((r,i)=><div key={r.area}><span>{String(i+1).padStart(2,'0')}</span><div><strong>{r.area}</strong><small>{r.cooling_issues} cooling centre {r.cooling_issues===1?'issue':'issues'}</small></div><b>{r.reports}</b></div>)}</div>:<p className="insight-empty">No published reports in this period.</p>}
       </InsightPanel><InsightPanel title="Membership and support" subtitle={`Activity during the last ${d.days} days`}><div className="insight-pair"><div><strong>{d.accounts.new_members}</strong><span>New community members</span></div><div><strong>{d.support.received}</strong><span>Support messages received</span></div></div><div className="insight-fact"><MessageSquare size={18}/><span><b>{d.support.resolved}</b> support messages marked resolved in this period.</span></div><div className="insight-policy"><Users size={20}/><p><b>{d.accounts.warned} active accounts have a warning.</b><br/>Warning at 15 rejected or removed reports. Automatic deactivation at 20.</p></div></InsightPanel></div>
-      <div className="insight-section-heading"><div><h3>Heat conditions and forecast readiness</h3><p>Saved weather records and upcoming predictions are shown separately</p></div></div>
+      <div className="insight-section-heading"><div><h3>Heat conditions and forecast readiness</h3></div></div>
       <div className="insight-grid"><InsightPanel title="Recorded heat conditions" subtitle={`Last ${d.days} days · ${d.weather.readings} saved weather readings`}>
         {d.weather.readings?<><div className="insight-pair"><div><strong>{valueText(d.weather.average,'°C')}</strong><span>Average heat index</span></div><div><strong>{valueText(d.weather.peak,'°C')}</strong><span>Peak heat index</span></div></div><Plot data={weatherChart} label="Daily average and peak recorded heat index"/><details className="insight-data-table"><summary>View daily readings</summary><table><thead><tr><th>Date (MYT)</th><th>Average °C</th><th>Peak °C</th><th>Readings</th></tr></thead><tbody>{d.daily.map(r=><tr key={r.day}><td>{shortDay(r.day)}</td><td>{r.average}</td><td>{r.peak}</td><td>{r.readings}</td></tr>)}</tbody></table></details></>:<p className="insight-empty">No weather readings recorded in this period.</p>}
       </InsightPanel><InsightPanel title="Upcoming heat outlook" subtitle="Latest saved model forecast · next 24 hours">
@@ -123,5 +161,5 @@ export default function Analytics({ctx}){
       </InsightPanel></div>
       <InsightPanel title="Turn insights into action" subtitle="Current priorities across every date" className="no-print"><QueueLinks data={d} P={ctx.P}/></InsightPanel>
     </>}
-  </section>;
+  </div>{current&&<AnalyticsPdf data={d} reportChart={reportChart} weatherChart={weatherChart}/>}</section>;
 }

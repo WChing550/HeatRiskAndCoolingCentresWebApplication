@@ -220,7 +220,7 @@ export function registerAdminFeatures(app, {auth, admin, ar, upload, str, file})
 
   /* ================= 5. ADVANCED ANALYTICS ================= */
   app.get('/api/admin/analytics', auth, admin, ar(async (q, s) => {
-    const days = [7, 30, 90].includes(Number(q.query.days)) ? Number(q.query.days) : 7, p = [days];
+    const days = [7, 14, 30].includes(Number(q.query.days)) ? Number(q.query.days) : 7, p = [days];
     const [cur, prev, daily, hourly, peak, loc, rep] = await Promise.all([
       pool.query(SUMMARY_SQL(periodWhere.current), p),
       pool.query(SUMMARY_SQL(periodWhere.previous), p),
@@ -361,7 +361,7 @@ const publishedCentre = `COALESCE(c.verified AND c.verification_status='verified
 
 // Counts are database records, never estimates of residents, visits or cooling capacity.
 export async function loadAdminInsights(db, requestedDays) {
-  const days = [7,30,90].includes(Number(requestedDays)) ? Number(requestedDays) : 30;
+  const days = [7,14,30].includes(Number(requestedDays)) ? Number(requestedDays) : 30;
   const params = [days];
   const [centres,queue,reports,reportDaily,accounts,support,weather,daily,forecast,forecastPoints,job,alerts,reviewQueue,areas] = await Promise.all([
     db.query(`SELECT COUNT(*)::int total,COUNT(*) FILTER(WHERE ${publishedCentre})::int published,
