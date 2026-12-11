@@ -2,7 +2,7 @@ import React from 'react';
 import {Line} from 'react-chartjs-2';
 import {
   Sun, ClipboardList, Building2, Users, ArrowUpRight, RefreshCw,
-  BellRing, Clock3, ThermometerSun, Activity, CheckCircle2, LifeBuoy,
+  BellRing, Clock3, ThermometerSun, Activity, CheckCircle2, LifeBuoy, MapPin, LocateFixed, Thermometer, Droplets, Cloud, CloudRain, Wind, AlertTriangle,
 } from 'lucide-react';
 import {
   useInsights, InsightMetric, InsightLoadState, AdminSkyline,
@@ -11,6 +11,23 @@ import {
 
 const dayLabel = value => new Date(value+'T00:00:00').toLocaleDateString('en-MY',{day:'numeric',month:'short'});
 const hourLabel = value => new Date(value).toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'numeric',minute:'2-digit',hour12:true});
+
+export function AdminCurrentWeather({ctx}){
+  const {weather,weatherLoading,weatherScope,setWeatherScope,refreshWeather,getWeather,locate,userCoords}=ctx;
+  const personal=weatherScope==='location',risk=weather?.risk_level;
+  const temperature=value=>value!=null&&Number.isFinite(Number(value))?Number(value).toFixed(1):'—';
+  const place=personal?(weather?.location_name||'My current location'):'Kuala Lumpur';
+  const condition=weather?.weather_description||'Unavailable',rain=/rain|storm|drizzle/i.test(condition),clear=/clear|sunny/i.test(condition);
+  return <section className="admin-current-weather" aria-label="Current weather" aria-busy={weatherLoading}>
+    <div className="acw-controls"><button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>{setWeatherScope('city');refreshWeather();}}><RefreshCw size={15}/>Refresh KL weather</button>{personal&&userCoords&&<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>getWeather(userCoords)}><RefreshCw size={15}/>Refresh my location</button>}<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>locate(()=>setWeatherScope('location'))}><LocateFixed size={15}/>{personal?'Detect location again':'Use my location'}</button></div>
+    <div className="acw-hero"><header><span><MapPin size={17}/>{place}</span><time dateTime={weather?.observed_at}>{weather?.observed_at?formatTime(weather.observed_at):'Reading unavailable'}</time></header>
+      <div className="acw-reading"><span>Feels like</span><strong>{temperature(weather?.feels_like_c)}<small>°C</small></strong><span className={'acw-risk '+(risk||'unknown')}>{risk==='Low'?<CheckCircle2 size={16}/>:<AlertTriangle size={16}/>} {risk?risk+' heat risk':'Reading unavailable'}</span></div>
+      <div className="acw-art" aria-hidden="true"><div className="acw-glow"/>{clear?<Sun className="acw-sun"/>:<><Cloud className="acw-cloud-back"/>{rain?<CloudRain className="acw-cloud-front"/>:<Cloud className="acw-cloud-front"/>}<Wind className="acw-wind"/></>}</div>
+      <div className="acw-facts"><div className="acw-condition">{rain?<CloudRain size={20}/>:clear?<Sun size={20}/>:<Cloud size={20}/>}<b>{condition}</b></div><div className="acw-fact"><span><Thermometer/></span><div><small>Air temperature</small><b>{temperature(weather?.temperature_c)}°C</b></div></div><div className="acw-fact"><span><Droplets/></span><div><small>Humidity</small><b>{weather?.humidity!=null?weather.humidity+'%':'—'}</b></div></div></div>
+    </div>
+    {ctx.weatherError&&<p className="notice" role="alert">{ctx.weatherError}</p>}{ctx.locationError&&ctx.locationError!==ctx.weatherError&&<p className="notice" role="alert">{ctx.locationError}</p>}
+  </section>;
+}
 const chartOptions = {
   responsive:true, maintainAspectRatio:false,
   plugins:{legend:{display:false},tooltip:{displayColors:false}},

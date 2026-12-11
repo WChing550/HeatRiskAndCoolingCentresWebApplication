@@ -5,7 +5,7 @@ import { api, asset, dt, status } from './lib/api.js';
 import Auth from './pages/auth/Auth.jsx';
 import Landing from './pages/Landing.jsx';
 import WorkspaceNav from './components/WorkspaceNav.jsx';
-import AdminOverview from './modules/admin/AdminOverview.jsx';
+import AdminOverview,{AdminCurrentWeather} from './modules/admin/AdminOverview.jsx';
 import { AlertTriangle, Sun, Activity, MapPin, ThermometerSun, Users, ClipboardList, Building2, LogOut, Menu, X, Plus, Search, CheckCircle2, XCircle, Clock3, FileText, Eye, RefreshCw, LayoutDashboard, UserRound, HeartPulse, LocateFixed, ShieldCheck, BellRing, LifeBuoy, ArrowUpRight, Check, CheckCheck, ChevronLeft, ChevronRight, Inbox, Lightbulb, MessageSquare, Wrench } from 'lucide-react';
 import { Field, Photo, Metric, Panel, Empty, ReportTable, ReportCard, PasswordPanel, ViewportModal } from './components/Shared.jsx';
 import UserCoolingCentres from './modules/user/CoolingCentres.jsx';
@@ -417,9 +417,9 @@ function App() {
     ? [
       ['overview', 'Overview', LayoutDashboard],
       ['heat', 'Heat Risk', ThermometerSun],
+      ['alerts', 'Heat Alerts', BellRing],
       ['centres', 'Cooling Centres', Building2],
       ['reports', 'Report Review', ClipboardList],
-      ['alerts', 'Heat Alerts', BellRing],
       ['users', 'User Management', Users],
       ['trends', 'Analytics', Activity],
       ['support', 'User Support', LifeBuoy],
@@ -663,7 +663,7 @@ function App() {
             isAdmin ? <AdminOverview ctx={ctx} /> : <Overview ctx={ctx} />
           )}
 
-          {page === 'heat' && <HeatRisk ctx={ctx} />}
+          {page === 'heat' && (isAdmin?<section className="admin-heat-focused"><AdminCurrentWeather ctx={ctx}/><div className="admin-heat-retained"><HeatRisk ctx={ctx}/></div></section>:<HeatRisk ctx={ctx}/>)}
           {!isAdmin && authReady && page==='heat' && <UserAlertCards alerts={alerts}/>}
 
           {page === 'centres' && isAdmin && <CentreVerification ctx={ctx} />}

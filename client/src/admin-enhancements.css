@@ -543,3 +543,140 @@ html[data-theme="dark"] .od-week-pulse small {color:#a1b78a;}
 .od-review-items>button {height:66px;min-height:66px;box-sizing:border-box;padding:8px 0;}
 .od-review-items strong {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-line-clamp:unset;line-height:1.6;}
 .od-review-items small {line-height:1.5;}
+/* Focused admin update: current weather, control strips and summary cards only. */
+.shell.admin-shell .admin-heat-retained .weather-scope,
+.shell.admin-shell .admin-heat-retained .admin-heat-reading,
+.shell.admin-shell .admin-heat-retained>div>.notice{display:none!important}
+.shell.admin-shell .admin-current-weather{margin-bottom:24px}
+.shell.admin-shell .acw-controls{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-bottom:13px}
+.shell.admin-shell .acw-controls .btn{padding:10px 14px;border:1px solid #d7e4ee;background:#fff;color:#5d829e;border-radius:10px;box-shadow:none;font:600 12px Manrope,sans-serif;display:inline-flex;align-items:center;gap:7px}
+.shell.admin-shell .acw-controls .btn:disabled{opacity:.5}
+.shell.admin-shell .acw-hero{display:grid;grid-template-columns:1.1fr 1fr 235px;gap:22px;align-items:center;position:relative;isolation:isolate;overflow:hidden;border:1px solid #d4e6ee;border-radius:26px;background:linear-gradient(115deg,#e4f0fa,#eef8f3);padding:26px 30px 30px;box-shadow:0 10px 30px #527d9607;min-height:310px;color:#426d80}
+.shell.admin-shell .acw-hero:after{content:'';position:absolute;z-index:-1;pointer-events:none;right:-6%;bottom:-70%;width:70%;height:150%;border-radius:50%;background:#ffffff7a;transform:rotate(-18deg)}
+.shell.admin-shell .acw-hero>header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:12px;color:#6c95a8}
+.shell.admin-shell .acw-hero>header>span{display:flex;align-items:center;gap:8px;font-weight:750;font-size:15px;color:#4e7a8e}
+.shell.admin-shell .acw-hero time{font-size:11px}
+.shell.admin-shell .acw-reading>span:first-child{display:block;font-size:13px;color:#6a8e9f}
+.shell.admin-shell .acw-reading>strong{display:block;font:800 76px/1.2 Manrope,sans-serif;letter-spacing:-4px;color:#34667d;margin:12px 0}
+.shell.admin-shell .acw-reading>strong small{font-size:26px;letter-spacing:-1px;color:#86adbd;font-weight:600}
+.shell.admin-shell .acw-risk{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:650;padding:9px 12px;border:1px solid #e9d7a9;border-radius:10px;background:#fff3d9;color:#a28245}
+.shell.admin-shell .acw-risk.Low{color:#54856b;background:#e3f2e9;border-color:#c7e2d3}
+.shell.admin-shell .acw-risk.High{color:#a76972;background:#fae9ed;border-color:#ecced6}
+.shell.admin-shell .acw-art{position:relative;width:230px;height:190px;justify-self:center}
+.shell.admin-shell .acw-glow{position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse,#f7dfae80,transparent 70%)}
+.shell.admin-shell .acw-art svg{position:absolute;stroke-width:1;filter:drop-shadow(0 6px 12px #5785a018)}
+.shell.admin-shell .acw-cloud-back{width:122px;height:100px;left:89px;top:15px;fill:#e4f0f8;color:#b3cfdc;animation:admin-cloud-drift 7s ease-in-out infinite}
+.shell.admin-shell .acw-cloud-front{width:150px;height:125px;left:25px;top:44px;fill:#fff;color:#98bdcf;animation:admin-cloud-drift 6s ease-in-out infinite reverse}
+.shell.admin-shell .acw-wind{width:45px;height:40px;left:97px;top:144px;color:#8ebbd0;animation:admin-wind-drift 5s ease-in-out infinite}
+.shell.admin-shell .acw-sun{width:150px;height:150px;left:40px;top:20px;fill:#f9e7b9;color:#d6b76c;animation:solar-spin 90s linear infinite}
+.shell.admin-shell .acw-facts{position:relative;background:#ffffffcb;border:1px solid #fff;border-radius:21px;padding:20px;display:grid;gap:18px}
+.shell.admin-shell .acw-condition{display:flex;align-items:center;gap:8px;padding-bottom:15px;border-bottom:1px solid #d6e6ee;font-size:13px;color:#50788f}
+.shell.admin-shell .acw-fact{display:flex;align-items:center;gap:12px}
+.shell.admin-shell .acw-fact>span{display:grid;place-items:center;width:35px;height:35px;border-radius:10px;background:#eaf3fc;color:#85aece;flex-shrink:0}
+.shell.admin-shell .acw-fact:last-child>span{background:#e5f2ec;color:#85b5a2}
+.shell.admin-shell .acw-fact svg{width:21px;height:21px;stroke-width:1.5}
+.shell.admin-shell .acw-fact small{display:block;color:#8299a9;font-size:11px;margin-bottom:5px}
+.shell.admin-shell .acw-fact b{font-size:18px;color:#49738a}
+.shell.admin-shell .admin-soft-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin-bottom:25px}
+.shell.admin-shell .admin-soft-stats.alert-soft-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shell.admin-shell .admin-soft-stat{--soft-bg:#e9edef;--soft-ink:#5b6971;display:flex;align-items:center;justify-content:space-between;gap:16px;position:relative;isolation:isolate;overflow:hidden;min-height:112px;padding:25px 24px;border:1px solid #d5dfd0;border-radius:15px;background:var(--soft-bg);color:var(--soft-ink);box-shadow:none;text-align:left;transition:transform .2s,border-color .2s}
+.shell.admin-shell .admin-soft-stat:after{content:'';position:absolute;z-index:-1;pointer-events:none;right:-8px;bottom:-24px;width:96px;height:96px;border:12px solid currentColor;border-radius:50%;opacity:.04}
+.shell.admin-shell .admin-soft-stat.mint{--soft-bg:#e5eee3;--soft-ink:#43664e}
+.shell.admin-shell .admin-soft-stat.lilac{--soft-bg:#eee9f3;--soft-ink:#655b78}
+.shell.admin-shell .admin-soft-stat.rose{--soft-bg:#f2e6e2;--soft-ink:#885e53}
+.shell.admin-shell .admin-soft-stat>span{display:flex;align-items:center;gap:10px;font:700 15px/1.5 Manrope,sans-serif}
+.shell.admin-shell .admin-soft-stat i{width:9px;height:9px;background:currentColor;border-radius:50%;flex-shrink:0}
+.shell.admin-shell .admin-soft-stat strong{font:750 36px/1 Manrope,sans-serif;letter-spacing:-1px}
+.shell.admin-shell .admin-soft-stat:hover{transform:translateY(-2px);border-color:#aabdaf}
+.shell.admin-shell .admin-soft-stat[aria-pressed=true]{border-color:#7d9d91;box-shadow:inset 0 0 0 1px #7d9d9166}
+.shell.admin-shell .alert-filter-label{display:flex;align-items:center;gap:12px;color:#587584;font-size:13px;font-weight:650}
+.shell.admin-shell .centre-review-page>.toolbar{border:1px solid #dce7ec;border-radius:17px;background:#fff;padding:17px 20px;gap:12px;box-shadow:0 6px 20px #50738805}
+.shell.admin-shell .centre-review-page>.toolbar .search{flex:1;min-width:180px;max-width:none;border:1px solid #d9e6ee;border-radius:11px;box-shadow:none}
+.shell.admin-shell .centre-review-page>.toolbar select{border:1px solid #d9e6ee;border-radius:11px;box-shadow:none;background:#fbfdff;color:#658399}
+.shell.admin-shell .admin-centre-more{position:relative;align-self:center;color:#698692;font-size:12px}
+.shell.admin-shell .admin-centre-more summary{cursor:pointer;padding:10px 12px;white-space:nowrap;border:1px solid #dce7ee;border-radius:10px;list-style:none}
+.shell.admin-shell .admin-centre-more[open]{display:grid;gap:8px}
+.shell.admin-shell .admin-centre-more .btn{box-shadow:none;font-size:12px;padding:10px 12px}
+.shell.admin-shell .centre-review-page>.ai-filter-panel{padding:20px;border-color:#dce7ec;border-radius:18px;background:#fff;box-shadow:none}
+.shell.admin-shell .centre-review-page>.ai-filter-panel header{margin-bottom:16px}
+.shell.admin-shell .centre-review-page>.ai-filter-panel h3{font-size:19px;color:#405f70}
+.shell.admin-shell .centre-review-page .ai-filter-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.shell.admin-shell .centre-review-page .ai-filter{min-width:0;padding:17px 15px;border:1px solid #dce6ed;border-radius:13px;background:#f9fcff;color:#5b7d95;font-size:13px;box-shadow:none;justify-content:space-between}
+.shell.admin-shell .centre-review-page .ai-filter[aria-pressed=true]{border-color:#7eabc7;background:#eaf3fb;box-shadow:inset 0 0 0 1px #a9c7dd}
+.shell.admin-shell .centre-review-page>.centre-selection-toolbar{padding:12px 18px;background:#f1f7fc;border:1px solid #dce9f3;border-radius:13px;gap:10px;box-shadow:none;min-height:55px}
+.shell.admin-shell .centre-selection-toolbar>strong{font-size:13px;color:#6c8a9f;margin-right:auto}
+.shell.admin-shell .centre-selection-toolbar .btn{font-size:12px;padding:8px 12px;box-shadow:none;border-radius:9px}
+.shell.admin-shell .centre-selection-toolbar .btn.secondary{border-color:transparent;background:transparent;color:#578d81}
+@keyframes admin-cloud-drift{50%{transform:translate(4px,-6px)}}
+@keyframes admin-wind-drift{50%{transform:translateX(7px);opacity:.55}}
+html.motion-paused .admin-current-weather *{animation:none!important}
+@media(prefers-reduced-motion:reduce){.shell.admin-shell .admin-current-weather *{animation:none!important}.shell.admin-shell .admin-soft-stat{transition:none}}
+@media(max-width:1000px){.shell.admin-shell .acw-hero{grid-template-columns:1fr 170px;gap:17px;padding:24px}.shell.admin-shell .acw-art{grid-column:2;grid-row:2;transform:scale(.8);transform-origin:center;justify-self:center}.shell.admin-shell .acw-facts{grid-column:1/-1;grid-template-columns:1fr 1fr 1fr;gap:15px;align-items:center}.shell.admin-shell .acw-condition{padding:0;border:0}.shell.admin-shell .admin-soft-stat{padding:20px 16px}.shell.admin-shell .admin-soft-stat>span{font-size:13px}.shell.admin-shell .centre-review-page .ai-filter-options{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.shell.admin-shell .acw-controls .btn{flex:1;font-size:11px;justify-content:center;padding:10px}.shell.admin-shell .acw-hero{padding:20px;gap:14px;grid-template-columns:1fr 125px}.shell.admin-shell .acw-hero>header{align-items:flex-start}.shell.admin-shell .acw-hero time{font-size:10px;text-align:right}.shell.admin-shell .acw-reading>strong{font-size:57px;letter-spacing:-3px}.shell.admin-shell .acw-art{transform:scale(.58);transform-origin:center;width:220px;margin-left:-20px}.shell.admin-shell .acw-facts{padding:15px;grid-template-columns:1fr 1fr;gap:12px}.shell.admin-shell .acw-condition{grid-column:1/-1;border-bottom:1px solid #dbe8ef;padding-bottom:12px}.shell.admin-shell .acw-fact{gap:8px}.shell.admin-shell .acw-fact b{font-size:16px}.shell.admin-shell .admin-soft-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.shell.admin-shell .admin-soft-stat{padding:20px 14px;min-height:100px}.shell.admin-shell .admin-soft-stat>span{font-size:12px;gap:7px}.shell.admin-shell .admin-soft-stat strong{font-size:29px}.shell.admin-shell .centre-review-page .ai-filter-options{grid-template-columns:repeat(2,minmax(0,1fr))}.shell.admin-shell .centre-review-page>.toolbar{padding:14px}.shell.admin-shell .admin-centre-more summary{font-size:11px}.shell.admin-shell .centre-review-page .ai-filter{font-size:12px;padding:14px 12px}}
+/* Remove decorative headings only on the admin sections updated in this request. */
+.shell.admin-shell .content:has(.admin-current-weather,.centre-review-page,.user-management,.shared-reminder-panel,.insights-page)>.heading .eyebrow,
+.shell.admin-shell .content:has(.admin-current-weather,.centre-review-page,.user-management,.shared-reminder-panel,.insights-page)>.heading p{display:none}
+/* Cooling centre register: four status cards and one complete working surface. */
+.shell.admin-shell .centre-register-layout .centre-status-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:0 0 24px}
+.shell.admin-shell .centre-register-layout .centre-status-card{--centre-tint:#e8eef3;--centre-ink:#55768b;position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:24px;min-height:145px;padding:20px 22px;border:1px solid #d5dfd6;border-radius:18px;background:var(--centre-tint);color:var(--centre-ink);text-align:left;box-shadow:0 7px 20px #3d625907;transition:transform .2s,border-color .2s,box-shadow .2s}
+.shell.admin-shell .centre-register-layout .centre-status-card.mint{--centre-tint:#e5eee3;--centre-ink:#43664e}
+.shell.admin-shell .centre-register-layout .centre-status-card.lilac{--centre-tint:#eee9f3;--centre-ink:#79688e}
+.shell.admin-shell .centre-register-layout .centre-status-card.peach{--centre-tint:#faf0df;--centre-ink:#a17f49}
+.shell.admin-shell .centre-register-layout .centre-status-card:after{content:'';position:absolute;z-index:-1;pointer-events:none;right:-15px;bottom:-30px;width:95px;height:95px;border:11px solid currentColor;border-radius:50%;opacity:.035}
+.shell.admin-shell .centre-register-layout .centre-status-top{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;font:700 14px/1.4 Manrope,sans-serif}
+.shell.admin-shell .centre-register-layout .centre-status-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:12px;background:#ffffff8f;transition:transform .25s}
+.shell.admin-shell .centre-register-layout .centre-status-card>strong{font:800 38px/1.1 Manrope,sans-serif;letter-spacing:-1px}
+.shell.admin-shell .centre-register-layout .centre-status-arrow{position:absolute;right:21px;bottom:22px;opacity:.28;stroke-width:1.4;transition:transform .25s}
+.shell.admin-shell .centre-register-layout .centre-status-card[aria-pressed=true]{border-color:var(--centre-ink);box-shadow:inset 0 0 0 1px #6c8f8d35,0 7px 20px #3d625907}
+.shell.admin-shell .centre-register-layout .centre-status-card:hover{transform:translateY(-3px);border-color:var(--centre-ink)}
+.shell.admin-shell .centre-register-layout .centre-status-card:hover .centre-status-icon{transform:rotate(-5deg)}
+.shell.admin-shell .centre-register-layout .centre-status-card:hover .centre-status-arrow{transform:translateX(3px)}
+.shell.admin-shell .centre-register-layout .centre-register-card{width:100%;padding:25px 26px;border:1px solid #d9e4df;border-radius:24px;background:#fff;box-shadow:0 9px 26px #42687906}
+.shell.admin-shell .centre-register-layout .centre-register-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+.shell.admin-shell .centre-register-layout .centre-register-heading h3{font:800 23px/1.3 Manrope,sans-serif;letter-spacing:-.5px;color:#365768;margin:0}
+.shell.admin-shell .centre-register-layout .admin-centre-more{position:relative;flex-shrink:0}
+.shell.admin-shell .centre-register-layout .admin-centre-more summary{display:grid;place-items:center;width:34px;height:34px;padding:5px;border:1px solid #dce7e9;border-radius:10px;list-style:none;color:#78918e}
+.shell.admin-shell .centre-register-layout .admin-centre-more[open]{display:block}
+.shell.admin-shell .centre-register-layout .centre-more-menu{position:absolute;z-index:25;right:0;top:43px;min-width:225px;padding:14px;background:#fff;border:1px solid #dce8e4;border-radius:13px;box-shadow:0 12px 32px #3759661c;display:grid;gap:10px}
+.shell.admin-shell .centre-register-layout .centre-more-menu label{display:grid;gap:7px;font-size:12px;color:#64847d}
+.shell.admin-shell .centre-register-layout .centre-more-menu select{width:100%;min-width:0;padding:10px;background:#fbfdfc;border:1px solid #dce7e3;border-radius:9px;color:#4f7065;font:12px Manrope,sans-serif}
+.shell.admin-shell .centre-register-layout .centre-more-menu .btn{justify-content:flex-start;border:1px solid #dce7e3;border-radius:9px;color:#52796d;font-size:12px;background:#fff;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-auto-state{font-size:11px;color:#7f9c8d;display:flex;align-items:center;gap:7px;padding:3px}
+.shell.admin-shell .centre-register-layout .centre-auto-state i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.shell.admin-shell .centre-register-layout .centre-register-search{display:flex;align-items:stretch;gap:12px;padding:0;margin:0 0 17px;border:0;background:transparent;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-register-search .search{display:flex;align-items:center;flex:1;min-width:0;max-width:none;padding:0 13px;border:1px solid #dbe6e6;background:#fbfdfd;border-radius:12px;color:#8da6ad;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-register-search input{flex:1;min-width:0;width:100%;padding:14px 10px;border:0;background:transparent;color:#597680;font:13px Manrope,sans-serif;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-register-search select{flex:0 0 175px;min-width:0;max-width:100%;padding:12px 14px;border:1px solid #dbe6e6;border-radius:12px;background:#fbfdfd;color:#638081;font:13px Manrope,sans-serif;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-selection-toolbar{display:flex;align-items:center;gap:10px;min-height:49px;padding:10px 15px;margin:0 0 18px;border:1px solid #dce8ec;border-radius:12px;background:#f0f6f8;box-shadow:none}
+.shell.admin-shell .centre-register-layout .centre-selection-toolbar>strong{font-size:12px;font-weight:500;color:#77939c;margin-right:auto;flex-basis:auto}
+.shell.admin-shell .centre-register-layout .centre-selection-toolbar .btn{padding:7px 10px;font-size:12px;box-shadow:none}
+.shell.admin-shell .centre-register-layout .review-register-wrap{border:0;border-radius:0;box-shadow:none;overflow:visible}
+.shell.admin-shell .centre-register-layout .review-register{border-collapse:separate;border-spacing:0;width:100%;table-layout:fixed;border:0;background:transparent}
+.shell.admin-shell .centre-register-layout .review-col-select{width:40px}
+.shell.admin-shell .centre-register-layout .review-col-centre{width:42%}
+.shell.admin-shell .centre-register-layout .review-register th{padding:15px 12px;font:650 11px/1.5 Manrope,sans-serif;text-transform:none;letter-spacing:0;background:#edf4f7;color:#65818c;border:0}
+.shell.admin-shell .centre-register-layout .review-register th:first-child{border-radius:11px 0 0 11px}
+.shell.admin-shell .centre-register-layout .review-register th:last-child{border-radius:0 11px 11px 0}
+.shell.admin-shell .centre-register-layout .review-register td{padding:20px 12px;border:0;border-bottom:1px solid #e6edec;background:transparent;font-size:12px;color:#597982}
+.shell.admin-shell .centre-register-layout .review-register tbody tr:last-child td{border-bottom:0}
+.shell.admin-shell .centre-register-layout .review-register tbody tr:hover{background:#f8fbfa}
+.shell.admin-shell .centre-register-layout .review-register tr.centre-row-selected{background:#ecf5ee}
+.shell.admin-shell .centre-register-layout .review-register :is(th,td).centre-select-cell{width:40px;min-width:40px;padding:14px 7px}
+.shell.admin-shell .centre-register-layout .review-register td[data-label="Cooling centre"] :is(b,small){white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.shell.admin-shell .centre-register-layout .review-register td[data-label="Cooling centre"] b{font:700 12px/1.5 Manrope,sans-serif;color:#466a71}
+.shell.admin-shell .centre-register-layout .review-register td[data-label="Cooling centre"] small{font-size:11px;line-height:1.7;color:#8a9f9f;margin-top:5px}
+.shell.admin-shell .centre-register-layout .centre-check-progress{height:4px;width:85px;max-width:100%;border-radius:4px;background:#ebf1ed;overflow:hidden;margin-top:9px}
+.shell.admin-shell .centre-register-layout .centre-check-progress>span{display:block;height:100%;background:#91b29d;border-radius:4px;transition:width .25s}
+.shell.admin-shell .centre-register-layout .review-register td[data-label="Actions"]>.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #d9e5e3;background:#fff;color:#63897e;border-radius:10px;padding:9px 11px;font:700 11px Manrope,sans-serif;box-shadow:none;white-space:nowrap}
+@media(max-width:1100px){.shell.admin-shell .centre-register-layout .centre-status-card{padding:18px;min-height:140px}.shell.admin-shell .centre-register-layout .centre-status-top{font-size:12px;gap:8px}.shell.admin-shell .centre-register-layout .centre-status-icon{flex-basis:31px;width:31px;height:31px}}
+@media(max-width:760px){.shell.admin-shell .centre-register-layout .centre-status-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.shell.admin-shell .centre-register-layout .centre-register-card{padding:18px 16px;border-radius:20px}.shell.admin-shell .centre-register-layout .centre-register-heading h3{font-size:20px}.shell.admin-shell .centre-register-layout .centre-register-search{flex-wrap:wrap}.shell.admin-shell .centre-register-layout .centre-register-search .search{flex-basis:100%}.shell.admin-shell .centre-register-layout .centre-register-search select{flex:1;flex-basis:100%;padding:12px}.shell.admin-shell .centre-register-layout .review-register{table-layout:auto}.shell.admin-shell .centre-register-layout .review-register td,.shell.admin-shell .centre-register-layout .review-register td.centre-select-cell{width:100%;padding:8px 0;border:0}.shell.admin-shell .centre-register-layout .review-register tr{padding:14px 0;border-bottom:1px solid #e6edec}.shell.admin-shell .centre-register-layout .centre-status-card>strong{font-size:33px}.shell.admin-shell .centre-register-layout .centre-selection-toolbar{flex-wrap:wrap}.shell.admin-shell .centre-register-layout .centre-selection-toolbar .btn{padding:7px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.shell.admin-shell .centre-register-layout *{transition:none!important}}
+/* Alert statuses and live icon previews for editable admin reminders. */
+.shell.admin-shell .admin-soft-stats.alert-soft-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shell.admin-shell .alert-soft-stats .admin-soft-stat.blue{--soft-bg:#e6eff6;--soft-ink:#577f9a}
+.shell.admin-shell .shared-reminder-list.admin-icon-reminders li{gap:10px;align-items:flex-start}
+.shell.admin-shell .admin-reminder-symbol{display:grid;place-items:center;flex:0 0 26px;width:26px;min-height:29px;color:#76927d;font-weight:400;line-height:1}
+.shell.admin-shell .admin-reminder-copy{flex:1;min-width:0;padding-top:1px}
+.shell.admin-shell .reminder-editor-grid .admin-reminder-editor-label{display:flex;align-items:center;gap:8px;color:#5b7d70}
+.shell.admin-shell .admin-reminder-symbol svg{stroke-width:1.8}
+@media(max-width:650px){.shell.admin-shell .admin-soft-stats.alert-soft-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.shell.admin-shell .alert-soft-stats>.admin-soft-stat:first-child{grid-column:1/-1;min-height:84px}.shell.admin-shell .shared-reminder-list.admin-icon-reminders li{font-size:14px;gap:8px}.shell.admin-shell .admin-reminder-symbol{flex-basis:24px;width:24px}}
