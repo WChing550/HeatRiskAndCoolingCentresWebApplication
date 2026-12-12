@@ -1,8 +1,10 @@
-import React from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import HeatModelEvaluation from './HeatModelEvaluation.jsx';
+import {api} from '../../lib/api.js';
 import {Line} from 'react-chartjs-2';
 import {
   Sun, ClipboardList, Building2, Users, ArrowUpRight, RefreshCw,
-  BellRing, Clock3, ThermometerSun, Activity, CheckCircle2, LifeBuoy, MapPin, LocateFixed, Thermometer, Droplets, Cloud, CloudRain, Wind, AlertTriangle,
+  CloudSun, ChartNoAxesCombined, FlaskConical, GitCompareArrows, BellRing, Clock3, ThermometerSun, Activity, CheckCircle2, LifeBuoy, MapPin, LocateFixed, Thermometer, Droplets, Cloud, CloudRain, Wind, AlertTriangle,
 } from 'lucide-react';
 import {
   useInsights, InsightMetric, InsightLoadState, AdminSkyline,
@@ -19,7 +21,7 @@ export function AdminCurrentWeather({ctx}){
   const place=personal?(weather?.location_name||'My current location'):'Kuala Lumpur';
   const condition=weather?.weather_description||'Unavailable',rain=/rain|storm|drizzle/i.test(condition),clear=/clear|sunny/i.test(condition);
   return <section className="admin-current-weather" aria-label="Current weather" aria-busy={weatherLoading}>
-    <div className="acw-controls"><button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>{setWeatherScope('city');refreshWeather();}}><RefreshCw size={15}/>Refresh KL weather</button>{personal&&userCoords&&<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>getWeather(userCoords)}><RefreshCw size={15}/>Refresh my location</button>}<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>locate(()=>setWeatherScope('location'))}><LocateFixed size={15}/>{personal?'Detect location again':'Use my location'}</button></div>
+    <div className="acw-controls"><h3>Current conditions</h3><button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>{setWeatherScope('city');refreshWeather();}}><RefreshCw size={15}/>Refresh KL weather</button>{personal&&userCoords&&<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>getWeather(userCoords)}><RefreshCw size={15}/>Refresh my location</button>}<button type="button" className="btn secondary" disabled={weatherLoading} onClick={()=>locate(()=>setWeatherScope('location'))}><LocateFixed size={15}/>{personal?'Detect location again':'Use my location'}</button></div>
     <div className="acw-hero"><header><span><MapPin size={17}/>{place}</span><time dateTime={weather?.observed_at}>{weather?.observed_at?formatTime(weather.observed_at):'Reading unavailable'}</time></header>
       <div className="acw-reading"><span>Feels like</span><strong>{temperature(weather?.feels_like_c)}<small>°C</small></strong><span className={'acw-risk '+(risk||'unknown')}>{risk==='Low'?<CheckCircle2 size={16}/>:<AlertTriangle size={16}/>} {risk?risk+' heat risk':'Reading unavailable'}</span></div>
       <div className="acw-art" aria-hidden="true"><div className="acw-glow"/>{clear?<Sun className="acw-sun"/>:<><Cloud className="acw-cloud-back"/>{rain?<CloudRain className="acw-cloud-front"/>:<Cloud className="acw-cloud-front"/>}<Wind className="acw-wind"/></>}</div>
@@ -127,6 +129,128 @@ export default function AdminOverview({ctx}){
         </section>
       </div>
       <p className="od-updated">Snapshot updated {formatTime(data.generatedAt)}</p>
+    </>}
+  </section>;
+}
+
+
+const forecastTime = value => new Date(value).toLocaleString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true });
+const number = value => value != null && value !== '' && Number.isFinite(Number(value)) ? Number(value).toFixed(1) : '—';
+
+function useAdminHeatTheme(){
+  const [dark,setDark]=useState(document.documentElement.dataset.theme==='dark');
+  useEffect(()=>{const observer=new MutationObserver(()=>setDark(document.documentElement.dataset.theme==='dark'));observer.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});return()=>observer.disconnect();},[]);
+  return dark;
+}
+
+export function AdminHeatRisk({ctx}){
+  const [tab,setTab]=useState('current');
+  const tabs=[['current','Current Weather',CloudSun],['prediction','Prediction',ChartNoAxesCombined],['evaluation','Model Evaluation',FlaskConical],['comparison','Prediction vs Real Temperature',GitCompareArrows]];
+  const keys=tabs.map(t=>t[0]);
+  const moveTab=(event,index)=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();const next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+    setTab(keys[next]);document.getElementById('admin-heat-tab-'+keys[next])?.focus();
+  };
+  return <section className="admin-heat-focused admin-heat-tabs">
+    <div className="hrt-tabs" role="tablist" aria-label="Heat Risk sections">{tabs.map(([key,label,Icon],index)=><button key={key} type="button" role="tab" id={'admin-heat-tab-'+key} aria-controls={'admin-heat-panel-'+key} aria-selected={tab===key} tabIndex={tab===key?0:-1} onClick={()=>setTab(key)} onKeyDown={event=>moveTab(event,index)}><Icon size={18}/><span>{label}</span></button>)}</div>
+    {tabs.map(([key])=><section key={key} id={'admin-heat-panel-'+key} role="tabpanel" aria-labelledby={'admin-heat-tab-'+key} hidden={tab!==key}>
+      {tab===key&&(key==='current'?<><AdminCurrentWeather ctx={ctx}/><AdminRiskReference risk={ctx.weather?.risk_level}/></>:key==='prediction'?<AdminHeatForecast/>:key==='evaluation'?<HeatModelEvaluation/>:<ForecastComparison observedAt={ctx.weather?.observed_at}/>)}
+    </section>)}
+  </section>;
+}
+
+function AdminRiskReference({risk}){
+  const levels=[['Low','≤ 32°C','Stay hydrated and use sensible precautions.'],['Moderate','> 32°C – 40°C','Take shade breaks and limit strenuous activity.'],['High','> 40°C','Reduce exposure and move to a cooler place.']];
+  return <section className="hrt-risk-reference" aria-label="Risk level reference"><h3>Risk level reference</h3><div className="hrt-risk-grid">{levels.map(([label,range,advice])=><article key={label} className={'hrt-risk '+label.toLowerCase()+(risk===label?' current':'')}><div><h4><i aria-hidden="true"/>{label}</h4>{risk===label&&<small>Current level</small>}</div><strong>{range}</strong><p>{advice}</p></article>)}</div></section>;
+}
+
+function AdminHeatForecast() {
+  const isAdmin = true;
+  const [data, setData] = useState(null), [error, setError] = useState('');
+  const [windowHours, setWindowHours] = useState(72), [dark, setDark] = useState(document.documentElement.dataset.theme === 'dark');
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = async () => {
+      if (document.hidden) return;
+      try {
+        const result = await api('/weather/forecast', { signal: controller.signal });
+        setData(result); setError('');
+
+      } catch (e) { if (e.name !== 'AbortError') { setData(null); setError(e.message); } }
+    };
+    load(); const timer = setInterval(load, 60000);
+    const observer = new MutationObserver(() => setDark(document.documentElement.dataset.theme === 'dark'));
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => { controller.abort(); clearInterval(timer); observer.disconnect(); };
+  }, [isAdmin]);
+  const points = data?.forecasts || [];
+  const visible = points.filter(p => Number(p.horizon_hours) <= windowHours);
+  const peak = visible.reduce((a, p) => !a || Number(p.feels_like_c) > Number(a.feels_like_c) ? p : a, null);
+  const chart = useMemo(() => ({
+    labels: visible.map(p => forecastTime(p.target_at)),
+    datasets: [
+      { label: 'Predicted feels-like temperature °C', data: visible.map(p => Number(p.feels_like_c)), borderColor: dark ? '#ffba83' : '#ce6a34', backgroundColor: dark ? '#ffba831c' : '#e9a16820', fill: true, tension: .25, pointRadius: windowHours > 24 ? 1.5 : 3 },
+      { label: 'Predicted air temperature °C', data: visible.map(p => Number(p.temperature_c)), borderColor: dark ? '#88dcd2' : '#6488a8', tension: .25, pointRadius: windowHours > 24 ? 1 : 2 },
+    ],
+  }), [data, windowHours, dark]);
+  const color = dark ? '#dce5f4' : '#506675', grid = dark ? '#3c465a' : '#e1e7eb';
+  return <section className={"panel heat-forecast"+(isAdmin?"":" hp-modern-forecast")} aria-label="Kuala Lumpur feels-like temperature forecast">
+    <header className="panelhead"><div><h3>Upcoming heat forecast</h3><p>Kuala Lumpur · Hourly predictions</p></div><span className="pill draft" title={data?.batch ? `Generated ${forecastTime(data.batch.issued_at)} MYT${data.stale ? '; awaiting a new update' : ''}` : undefined} aria-label={data?.stale ? `Previous forecast, generated ${forecastTime(data.batch.issued_at)} MYT; awaiting a new update` : undefined}>{data?.stale ? 'Previous forecast' : 'ML forecast estimate'}</span></header>
+    {points.length ? <>
+      <div className="forecast-choices" role="group" aria-label="Forecast window">{[24, 48, 72].map(h => {
+        const p = points.filter(p => Number(p.horizon_hours) <= h && p.feels_like_c != null).reduce((a,p)=>!a || Number(p.feels_like_c)>Number(a.feels_like_c)?p:a,null);
+        return <button key={h} type="button" className={'forecast-choice' + (windowHours === h ? ' selected' : '')} aria-pressed={windowHours === h} onClick={() => setWindowHours(h)}>
+          <span>{isAdmin?`Next ${h} hours`:`${h} hours`}</span><strong>{p ? number(p.feels_like_c) + '°C' : '—'}</strong><small>{p ? 'Peak: ' + forecastTime(p.target_at) + ' MYT' : 'Estimate unavailable'}</small>{p && <span className={'pill ' + p.risk_level} aria-label={`${p.risk_level} Heat Risk within ${h} hours`}>{p.risk_level} Heat Risk</span>}
+        </button>;
+      })}</div>
+      {peak && <div className="forecast-peak"><div><small>PEAK FEELS LIKE</small><b>{number(peak.feels_like_c)}°C · {forecastTime(peak.target_at)} MYT</b></div><span className={'pill ' + peak.risk_level}>{peak.risk_level} Heat Risk</span></div>}
+      <div className="forecast-plot"><Line data={chart} aria-label="Predicted feels-like temperature and air temperature by hour" role="img" options={{ responsive: true, maintainAspectRatio: false, animation: false,
+        plugins: { legend: { position: 'bottom', labels: { color, boxWidth: 14, padding: 18 } }, tooltip: { callbacks: { afterBody: items => visible[items[0]?.dataIndex] ? visible[items[0].dataIndex].risk_level + ' Heat Risk' : '' } } },
+        scales: { x: { grid: { display: false }, ticks: { color, maxTicksLimit: 4, maxRotation: 0, callback: (_value, i) => visible[i] ? [new Date(visible[i].target_at).toLocaleDateString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short' }), new Date(visible[i].target_at).toLocaleTimeString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', hour12: true })] : '' }, title: { display: true, text: 'Malaysia time', color } }, y: { grid: { color: grid }, ticks: { color }, title: { display: true, text: '°C', color } } } }} /></div>
+      <details className="forecast-hour-details"><summary>View all {visible.length} hourly estimates</summary><div className={isAdmin?"forecast-hour-grid":"hp-hour-table"}>{visible.map(p => <article key={p.horizon_hours}><time dateTime={p.target_at}>{forecastTime(p.target_at)} MYT</time><b>{number(p.feels_like_c)}°C <span className={'pill ' + p.risk_level}>{p.risk_level} Heat Risk</span></b><small>Air {number(p.temperature_c)}°C · Humidity {Math.round(Number(p.humidity))}%</small></article>)}</div></details>
+    </> : <p role="status">{error ? isAdmin ? error : 'Forecasts are temporarily unavailable.' : data?.message || 'Loading hourly forecasts…'}</p>}
+  </section>;
+}
+
+function ForecastComparison({observedAt}) {
+  const [days,setDays]=useState(7),[lead,setLead]=useState(1),[metric,setMetric]=useState('temperature_c'),[page,setPage]=useState(0);
+  const [data,setData]=useState(null),[error,setError]=useState(''),[loading,setLoading]=useState(true),[updating,setUpdating]=useState(false),[revision,setRevision]=useState(0);
+  const dark=useAdminHeatTheme(),manualRequest=useRef(null);
+  useEffect(()=>()=>manualRequest.current?.abort(),[]);
+  useEffect(()=>{
+    const controller=new AbortController();let active=true;
+    setLoading(true);setData(null);setError('');setPage(0);
+    const path='/admin/forecast/comparison?days='+days+'&lead='+lead;
+    const load=()=>api(path,{signal:controller.signal}).then(result=>{if(active){setData(result);setError('');}}).catch(e=>{if(active&&e.name!=='AbortError')setError(e.message);}).finally(()=>{if(active)setLoading(false);});
+    load();const timer=setInterval(()=>{if(!document.hidden)load();},60000);
+    return()=>{active=false;controller.abort();clearInterval(timer);};
+  },[days,lead,observedAt,revision]);
+  async function updateReferences(){
+    const controller=new AbortController();manualRequest.current=controller;setUpdating(true);setError('');
+    try {await api('/admin/forecast/comparison/refresh?days='+days+'&lead='+lead,{method:'POST',signal:controller.signal});if(!controller.signal.aborted)setRevision(v=>v+1);}
+    catch(e){if(e.name!=='AbortError')setError(e.message);}finally{if(!controller.signal.aborted)setUpdating(false);}
+  }
+  const rows=data?.rows||[],stats=metric==='feels_like_c'?data?.feels_like:data?.temperature;
+  const value=v=>v==null?'—':Number(v).toFixed(2),disabled=loading||updating;
+  const currentPage=Math.min(page,Math.max(0,Math.ceil(rows.length/6)-1)),start=currentPage*6;
+  const chartRows=[...rows].reverse(),ink=dark?'#c6d7d0':'#708984',grid=dark?'#3c514c':'#e2ebe6';
+  return <section className="hrt-surface hrt-comparison" aria-label="Prediction vs Real Temperature" aria-busy={disabled}>
+    <header className="hrt-panel-head"><div><h3>Prediction vs Real Temperature</h3><p>Earlier predictions matched to retrieved hourly readings</p></div><button type="button" className="btn secondary" disabled={disabled} onClick={updateReferences}><RefreshCw size={15}/>{updating?'Retrieving…':'Update comparison'}</button></header>
+    <div className="hrt-controls">
+      <label>Temperature<select value={metric} onChange={e=>setMetric(e.target.value)}><option value="temperature_c">Air temperature</option><option value="feels_like_c">Feels like</option></select></label>
+      <label>Activity period<select disabled={disabled} value={days} onChange={e=>setDays(Number(e.target.value))}>{[7,14,30].map(n=><option key={n} value={n}>Last {n} days</option>)}</select></label>
+      <label>Forecast lead time<select disabled={disabled} value={lead} onChange={e=>setLead(Number(e.target.value))}>{[1,24,48,72].map(n=><option key={n} value={n}>{n}-hour forecast</option>)}</select></label>
+    </div>
+    {error&&<p role="alert" className="notice">{error}</p>}
+    {loading?<p role="status" className="hrt-empty">Loading comparisons…</p>:!rows.length?<p role="status" className="hrt-empty">No matched hours yet. Use Update comparison after a saved forecast reaches its target hour.</p>:<>
+      <div className="hrt-stat-grid">{[['Matched hours',stats?.samples?.toLocaleString()||'0',''],['Average error · MAE',value(stats?.mae_c),'°C'],['RMSE',value(stats?.rmse_c),'°C'],['Bias',value(stats?.bias_c),'°C']].map(([label,v,unit])=><div className="hrt-stat" key={label}><small>{label}</small><strong>{v}<span>{unit}</span></strong></div>)}</div>
+      <div className="hrt-comparison-plot"><Line data={{datasets:[
+        {label:'Predicted temperature °C',data:chartRows.map(r=>({x:+new Date(r.target_at),y:Number(r['predicted_'+metric])})),borderColor:dark?'#bba1dc':'#9175b2',backgroundColor:'#9175b222',borderDash:[5,3],pointRadius:chartRows.length>72?0:2,tension:.2},
+        {label:'Retrieved temperature °C',data:chartRows.map(r=>({x:+new Date(r.target_at),y:Number(r['reference_'+metric])})),borderColor:dark?'#8dcbb5':'#389b83',backgroundColor:'#389b8322',pointRadius:chartRows.length>72?0:2,tension:.2},
+      ]}} options={{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{color:ink,boxWidth:18,padding:18}},tooltip:{callbacks:{title:items=>items[0]?formatTime(items[0].parsed.x):''}}},scales:{x:{type:'linear',grid:{display:false},ticks:{color:ink,maxTicksLimit:5,maxRotation:0,callback:value=>formatTime(value)},title:{display:true,text:'Malaysia time',color:ink}},y:{grid:{color:grid},ticks:{color:ink},title:{display:true,text:'°C',color:ink}}}}} role="img" aria-label="Earlier predictions compared with retrieved hourly temperatures"/></div>
+      <div className="hrt-table-wrap" role="region" aria-label="Hourly forecast comparison records" tabIndex={0}><table><thead><tr>{['Target hour · MYT','Forecast saved · MYT','Predicted','Retrieved','Absolute error'].map(t=><th key={t}>{t}</th>)}</tr></thead><tbody>{rows.slice(start,start+6).map(r=><tr key={r.id}><td>{formatTime(r.target_at).replace(/ MYT$/,'')}</td><td>{formatTime(r.issued_at).replace(/ MYT$/,'')}</td><td><b>{value(r['predicted_'+metric])}°C</b></td><td>{value(r['reference_'+metric])}°C</td><td>{value(Math.abs(r['predicted_'+metric]-r['reference_'+metric]))}°C</td></tr>)}</tbody></table></div>
+      <div className="hrt-pagination"><small>{start+1}–{Math.min(start+6,rows.length)} of {rows.length} matched hours</small><div><button type="button" className="btn secondary" disabled={currentPage===0} onClick={()=>setPage(currentPage-1)}>Previous</button><button type="button" className="btn secondary" disabled={start+6>=rows.length} onClick={()=>setPage(currentPage+1)}>Next</button></div></div>
     </>}
   </section>;
 }

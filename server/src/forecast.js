@@ -179,6 +179,11 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
     }
     const inputClock = now();
     const hourly = await recentWeather(fetchImpl, inputClock);
+    // Reference collection must not prevent the existing prediction job from running.
+    if (!dryRun) {
+      try { await saveForecastReferences(db, hourly, now()); }
+      catch (cause) { console.warn('Forecast comparison references not saved:', cause.message); }
+    }
     const raw = await predictImpl({ hourly, source_model: 'gfs_seamless', as_of: inputClock.toISOString() });
     const clock = now();
     const points = validatePrediction(raw, clock), plans = advisoryPlans(points, clock, minimumRisk());
@@ -189,11 +194,11 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
     try {
       await c.query('BEGIN');
       const reminderSettings=await readReminderSettings(c,{lock:true});
-      const batch = (await c.query("INSERT INTO weather_forecast_batches(area,issued_at,input_at,model_version,source_model,reference) VALUES('Kuala Lumpur',$1,$2,$3,$4,$5) ON CONFLICT(area,input_at,model_version) DO UPDATE SET issued_at=EXCLUDED.issued_at RETURNING *",
+      const batch = (await c.query("INSERT INTO weather_forecast_batches(area,issued_at,input_at,model_version,source_model,reference) VALUES('Kuala Lumpur',$1,$2,$3,$4,$5) ON CONFLICT(area,input_at,model_version) DO UPDATE SET input_at=weather_forecast_batches.input_at RETURNING *",
         [clock, raw.input_at, raw.model_version, raw.source_model, raw.reference || 'Modelled GFS weather'])).rows[0];
       for (const p of points) {
         const e = p.evaluation || {};
-        await c.query('INSERT INTO weather_forecast_points(batch_id,horizon_hours,target_at,temperature_c,humidity,feels_like_c,risk_level,selected_model,evaluation) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(batch_id,horizon_hours) DO UPDATE SET temperature_c=EXCLUDED.temperature_c,humidity=EXCLUDED.humidity,feels_like_c=EXCLUDED.feels_like_c,risk_level=EXCLUDED.risk_level,selected_model=EXCLUDED.selected_model,evaluation=EXCLUDED.evaluation',
+        await c.query('INSERT INTO weather_forecast_points(batch_id,horizon_hours,target_at,temperature_c,humidity,feels_like_c,risk_level,selected_model,evaluation) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(batch_id,horizon_hours) DO NOTHING',
           [batch.id, p.horizon_hours, p.target_at, p.temperature_c, p.humidity, p.feels_like_c, p.risk_level, p.selected_model,
             JSON.stringify({ test: e.test, persistence_mae_c: e.persistence?.feels_like_mae_c, seasonal_naive_mae_c: e.seasonal_naive?.feels_like_mae_c, beats_best_baseline: e.beats_best_baseline })]);
       }
@@ -251,11 +256,67 @@ export function createForecastService({ db = pool, fetchImpl = fetch, predictImp
   return { latest, run, scheduled };
 }
 
+// Preserve the first provider value retrieved after each target hour. The API
+// may revise past model data; retaining the first value makes scores auditable.
+export async function saveForecastReferences(db, hourly, retrievedAt = new Date()) {
+  const rows = [];
+  for (let i = 0; i < (hourly?.time?.length || 0); i++) {
+    const raw = hourly.time[i];
+    const at = new Date(/(?:Z|[+-]\d{2}:\d{2})$/.test(raw) ? raw : raw + 'Z');
+    const t = hourly.temperature_2m?.[i], f = hourly.apparent_temperature?.[i], h = hourly.relative_humidity_2m?.[i];
+    if (!Number.isFinite(+at) || +at > +retrievedAt || at.getUTCMinutes() || at.getUTCSeconds() || at.getUTCMilliseconds() ||
+        ![t, f, h].every(finite) || t < -100 || t > 100 || f < -100 || f > 100 || h < 0 || h > 100) continue;
+    rows.push({target_at: at.toISOString(), temperature_c: t, feels_like_c: feelsLikeC(f), humidity: h});
+  }
+  if (!rows.length) return 0;
+  const result = await db.query(`INSERT INTO weather_forecast_references(target_at,temperature_c,feels_like_c,humidity,retrieved_at)
+    SELECT target_at,temperature_c,feels_like_c,humidity,$2::timestamptz
+    FROM jsonb_to_recordset($1::jsonb) AS r(target_at timestamptz,temperature_c float8,feels_like_c float8,humidity float8)
+    ON CONFLICT(target_at) DO NOTHING`, [JSON.stringify(rows), retrievedAt]);
+  return result.rowCount;
+}
+
+export function forecastComparisonMetrics(rows, metric) {
+  if (!rows.length) return {samples: 0, mae_c: null, rmse_c: null, bias_c: null};
+  const errors = rows.map(row => Number(row['predicted_' + metric]) - Number(row['reference_' + metric]));
+  return {samples: rows.length, mae_c: errors.reduce((sum, e) => sum + Math.abs(e), 0) / errors.length,
+    rmse_c: Math.sqrt(errors.reduce((sum, e) => sum + e * e, 0) / errors.length),
+    bias_c: errors.reduce((sum, e) => sum + e, 0) / errors.length};
+}
+
+export async function readForecastComparison(db, days = 7, lead = 1) {
+  if (![7, 14, 30].includes(days) || ![1, 24, 48, 72].includes(lead)) throw error('Choose 7, 14 or 30 days and a 1, 24, 48 or 72-hour lead.', 400);
+  const rows = (await db.query(`SELECT DISTINCT ON(p.target_at) p.id,p.target_at,b.issued_at,p.horizon_hours,
+      EXTRACT(EPOCH FROM (p.target_at-b.issued_at))/3600 AS actual_lead_hours,
+      p.temperature_c AS predicted_temperature_c,r.temperature_c AS reference_temperature_c,
+      p.feels_like_c AS predicted_feels_like_c,r.feels_like_c AS reference_feels_like_c,
+      r.retrieved_at AS reference_retrieved_at,p.selected_model
+    FROM weather_forecast_points p JOIN weather_forecast_batches b ON b.id=p.batch_id
+    JOIN weather_forecast_references r ON r.target_at=p.target_at
+    WHERE b.area='Kuala Lumpur' AND b.source_model='gfs_seamless' AND b.metric='feels_like'
+      AND p.horizon_hours=$2 AND b.input_at < p.target_at AND b.issued_at < p.target_at
+      AND p.target_at<=NOW() AND r.retrieved_at<=NOW()
+      AND p.target_at>=NOW()-($1::int*INTERVAL '1 day')
+    ORDER BY p.target_at DESC,b.issued_at DESC,b.id DESC,p.id DESC`, [days, lead])).rows;
+  return {days, lead_hours: lead, location: 'Kuala Lumpur', source: 'Open-Meteo GFS hourly reference',
+    temperature: forecastComparisonMetrics(rows, 'temperature_c'), feels_like: forecastComparisonMetrics(rows, 'feels_like_c'), rows};
+}
+
 export function registerForecastRoutes(app, { auth, admin, ar, db = pool, service = createForecastService({ db }) }) {
   const route = handler => ar(async (q, s) => { try { await handler(q, s); } catch (cause) {
     if (['42P01', '42703'].includes(cause.code)) throw error('Run server/sql/heat-risk-forecast.sql in the API database, then restart the server.');
     throw cause;
   } });
+  app.get('/api/admin/forecast/comparison', auth, admin, route(async (q, s) => {
+    s.set('Cache-Control', 'no-store').json(await readForecastComparison(db, Number(q.query.days ?? 7), Number(q.query.lead ?? 1)));
+  }));
+  app.post('/api/admin/forecast/comparison/refresh', auth, admin, route(async (q, s) => {
+    const days = Number(q.query.days ?? 7), lead = Number(q.query.lead ?? 1);
+    if (![7,14,30].includes(days) || ![1,24,48,72].includes(lead)) throw error('Invalid comparison period or lead.', 400);
+    const clock = new Date(), hourly = await recentWeather(fetch, clock);
+    await saveForecastReferences(db, hourly, new Date());
+    s.set('Cache-Control', 'no-store').json(await readForecastComparison(db, days, lead));
+  }));
   app.get('/api/weather/forecast', route(async (_q, s) => { s.set('Cache-Control', 'no-store').json(await service.latest()); }));
   app.get('/api/admin/forecast/status', auth, admin, route(async (_q, s) => {
     let model = null, ready = false;

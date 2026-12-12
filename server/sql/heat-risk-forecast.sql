@@ -65,4 +65,18 @@ UPDATE heat_alerts SET status='deactivated',
   forecast_revision_note='Retired automatic forecast from the previous risk metric',updated_at=NOW()
 WHERE origin='forecast' AND automation_managed AND forecast_metric<>'feels_like' AND status IN('draft','published');
 
+-- First retrieved hourly provider reference; never a ground-station observation.
+CREATE TABLE IF NOT EXISTS weather_forecast_references (
+  target_at TIMESTAMPTZ PRIMARY KEY,
+  temperature_c DOUBLE PRECISION NOT NULL CHECK(temperature_c BETWEEN -100 AND 100),
+  feels_like_c DOUBLE PRECISION NOT NULL CHECK(feels_like_c BETWEEN -100 AND 100),
+  humidity DOUBLE PRECISION NOT NULL CHECK(humidity BETWEEN 0 AND 100),
+  retrieved_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  latitude DOUBLE PRECISION NOT NULL DEFAULT 3.139 CHECK(latitude=3.139),
+  longitude DOUBLE PRECISION NOT NULL DEFAULT 101.6869 CHECK(longitude=101.6869),
+  source TEXT NOT NULL DEFAULT 'Open-Meteo GFS hourly reference',
+  CHECK(target_at <= retrieved_at),
+  CHECK(target_at = date_trunc('hour', target_at AT TIME ZONE 'UTC') AT TIME ZONE 'UTC')
+);
+
 COMMIT;

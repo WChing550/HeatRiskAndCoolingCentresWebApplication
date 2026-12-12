@@ -6580,3 +6580,115 @@ html.motion-paused .admin-current-weather * {
   margin-top: 0;
   margin-bottom: 10px;
 }
+/* Admin Heat Risk: four focused sections. User pages are unaffected. */
+.shell.admin-shell .content:has(.admin-heat-tabs)>.heading .eyebrow,
+.shell.admin-shell .content:has(.admin-heat-tabs)>.heading p{display:none}
+.shell.admin-shell .admin-heat-tabs {
+  --hrt-paper:#fffefa;--hrt-ink:#2e4e4a;--hrt-muted:#708984;--hrt-border:#dce7e1;
+  --hrt-green:#427c6c;--hrt-mint:#e8f3ed;--hrt-sky:#e8f3f9;--hrt-blue:#5085a1;
+  --hrt-lilac:#f0eafa;--hrt-sand:#fff3dc;--hrt-amber:#a77835;
+  display:block;min-width:0;color:var(--hrt-ink);
+}
+html[data-theme=dark] .shell.admin-shell .admin-heat-tabs {
+  --hrt-paper:#213230;--hrt-ink:#e1eeea;--hrt-muted:#a5bab4;--hrt-border:#3c514c;
+  --hrt-green:#8dcbb5;--hrt-mint:#29483e;--hrt-sky:#263f4a;--hrt-blue:#98c3dc;
+  --hrt-lilac:#3e334e;--hrt-sand:#4e4027;--hrt-amber:#e8bd78;
+}
+.shell.admin-shell .admin-heat-tabs [hidden]{display:none!important}
+.shell.admin-shell .admin-heat-tabs .hrt-tabs{display:grid;grid-template-columns:1fr 1fr 1fr 1.35fr;gap:5px;padding:6px;margin:0 0 22px;border:1px solid var(--hrt-border);border-radius:15px;background:var(--hrt-paper)}
+.shell.admin-shell .admin-heat-tabs .hrt-tabs button{min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px 9px;border:0;border-radius:10px;background:transparent;color:var(--hrt-muted);font:inherit;font-size:14px;font-weight:550;box-shadow:none;transform:none;white-space:normal;text-align:center;cursor:pointer}
+.shell.admin-shell .admin-heat-tabs .hrt-tabs button[aria-selected=true]{background:var(--hrt-mint);color:var(--hrt-green);box-shadow:0 2px 5px #263f3b08}
+.shell.admin-shell .admin-heat-tabs .hrt-tabs svg{flex-shrink:0}
+.shell.admin-shell .admin-heat-tabs button:focus-visible,.shell.admin-shell .admin-heat-tabs select:focus-visible{outline:3px solid var(--hrt-blue);outline-offset:3px}
+.shell.admin-shell .admin-heat-tabs .acw-controls{flex-wrap:wrap;gap:10px;margin:0 0 14px}
+.shell.admin-shell .admin-heat-tabs .acw-controls h3{margin:0 auto 0 0;font-size:20px;font-weight:650;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .acw-hero{margin:0;min-height:300px;border-radius:24px}
+.shell.admin-shell .admin-heat-tabs .acw-reading>strong{font-size:clamp(58px,6vw,86px)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk-reference{margin-top:26px}
+.shell.admin-shell .admin-heat-tabs .hrt-risk-reference>h3{margin:0 0 14px;font-size:20px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.shell.admin-shell .admin-heat-tabs .hrt-risk{padding:17px;border:1px solid var(--hrt-border);border-radius:15px;background:var(--hrt-paper);min-width:0}
+.shell.admin-shell .admin-heat-tabs .hrt-risk>div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shell.admin-shell .admin-heat-tabs .hrt-risk h4{display:flex;gap:8px;align-items:center;margin:0;font-size:14px;font-weight:650;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk h4 i{width:8px;height:8px;border-radius:50%;background:var(--hrt-green)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk.moderate h4 i{background:var(--hrt-amber)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk.high h4 i{background:#bf6b73}
+.shell.admin-shell .admin-heat-tabs .hrt-risk.current{background:var(--hrt-mint);border-color:var(--hrt-green)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk.moderate.current{background:var(--hrt-sand);border-color:var(--hrt-amber)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk.high.current{background:color-mix(in srgb,var(--hrt-paper) 90%,#bf6b73);border-color:#bf6b73}
+.shell.admin-shell .admin-heat-tabs .hrt-risk strong{display:block;margin:8px 0 4px;font-size:23px;font-weight:650;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-risk p,.shell.admin-shell .admin-heat-tabs .hrt-risk small{margin:0;color:var(--hrt-muted);font-size:13px;line-height:1.5}
+.shell.admin-shell .admin-heat-tabs .hrt-surface,.shell.admin-shell .admin-heat-tabs .heat-forecast,.shell.admin-shell .admin-heat-tabs .model-evaluation{margin:0;padding:23px;border:1px solid var(--hrt-border);border-radius:20px;background:var(--hrt-paper);box-shadow:none;min-width:0;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-panel-head,.shell.admin-shell .admin-heat-tabs .heat-forecast>.panelhead,.shell.admin-shell .admin-heat-tabs .me-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin:0;padding:0;border:0}
+.shell.admin-shell .admin-heat-tabs .hrt-panel-head h3,.shell.admin-shell .admin-heat-tabs .heat-forecast h3,.shell.admin-shell .admin-heat-tabs .me-heading h3{margin:0;font-size:21px;letter-spacing:-.3px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-panel-head p,.shell.admin-shell .admin-heat-tabs .heat-forecast>.panelhead p,.shell.admin-shell .admin-heat-tabs .me-heading p{margin:5px 0 0;color:var(--hrt-muted);font-size:13px;line-height:1.5}
+.shell.admin-shell .admin-heat-tabs .me-heading .eyebrow{display:none}
+.shell.admin-shell .admin-heat-tabs .forecast-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0;background:transparent;padding:0}
+.shell.admin-shell .admin-heat-tabs .forecast-choice{border:1px solid var(--hrt-border);border-radius:15px;background:var(--hrt-paper);padding:18px;box-shadow:none;text-align:left;color:var(--hrt-ink);transform:none}
+.shell.admin-shell .admin-heat-tabs .forecast-choice.selected{border-color:var(--hrt-green);background:var(--hrt-mint);box-shadow:inset 0 2px var(--hrt-green)}
+.shell.admin-shell .admin-heat-tabs .forecast-choice>span:first-child{font-size:15px;font-weight:650;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .forecast-choice strong{display:block;font-size:33px;letter-spacing:-1px;font-weight:650;color:var(--hrt-ink);margin:8px 0}
+.shell.admin-shell .admin-heat-tabs .forecast-choice small{color:var(--hrt-muted);font-size:13px}
+.shell.admin-shell .admin-heat-tabs .forecast-peak{margin:18px 0 6px;padding:13px 16px;border:0;border-radius:12px;background:var(--hrt-sand);color:var(--hrt-amber);box-shadow:none}
+.shell.admin-shell .admin-heat-tabs .forecast-peak b{font-size:15px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .forecast-plot{height:300px;margin:18px 0 0}
+.shell.admin-shell .admin-heat-tabs .forecast-hour-details{margin:20px 0 0;border:0;padding:0}
+.shell.admin-shell .admin-heat-tabs .forecast-hour-details summary{padding:8px 0;font-size:14px;color:var(--hrt-green);font-weight:600;cursor:pointer}
+.shell.admin-shell .admin-heat-tabs .forecast-hour-grid{gap:12px;margin-top:12px}
+.shell.admin-shell .admin-heat-tabs .forecast-hour-grid article{border:1px solid var(--hrt-border);border-radius:12px;background:var(--hrt-paper);box-shadow:none}
+.shell.admin-shell .admin-heat-tabs .forecast-hour-grid article time,.shell.admin-shell .admin-heat-tabs .forecast-hour-grid article small{color:var(--hrt-muted)}
+.shell.admin-shell .admin-heat-tabs .me-context{border-color:var(--hrt-border);margin:16px 0 20px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .me-context small,.shell.admin-shell .admin-heat-tabs .me-context label{color:var(--hrt-muted)}
+.shell.admin-shell .admin-heat-tabs .me-models{gap:13px}
+.shell.admin-shell .admin-heat-tabs .me-model{padding:18px;border:1px solid var(--hrt-border);border-radius:15px;box-shadow:none;background:var(--hrt-paper);color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .me-model.selected{border-color:var(--hrt-green);background:var(--hrt-mint);box-shadow:inset 0 2px var(--hrt-green)}
+.shell.admin-shell .admin-heat-tabs .me-model strong{color:var(--hrt-ink);font-size:34px;letter-spacing:-1px}
+.shell.admin-shell .admin-heat-tabs .me-model>small{color:var(--hrt-ink);font-size:14px;font-weight:650}
+.shell.admin-shell .admin-heat-tabs .me-model>span,.shell.admin-shell .admin-heat-tabs .me-model>div>span{color:var(--hrt-muted)}
+.shell.admin-shell .admin-heat-tabs .me-model>div{border-color:var(--hrt-border)}
+.shell.admin-shell .admin-heat-tabs .me-private{background:var(--hrt-lilac);color:var(--hrt-muted);border:0;border-radius:20px}
+.shell.admin-shell .admin-heat-tabs .me-detail{gap:22px;margin-top:24px;min-width:0}
+.shell.admin-shell .admin-heat-tabs .me-detail>div{min-width:0}
+.shell.admin-shell .admin-heat-tabs .me-detail h4{font-size:15px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .tablewrap,.shell.admin-shell .admin-heat-tabs .hrt-table-wrap{max-width:100%;overflow-x:auto;border:0;border-radius:10px;margin-top:16px;box-shadow:none}
+.shell.admin-shell .admin-heat-tabs table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;font-variant-numeric:tabular-nums;background:var(--hrt-paper);color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs table th,.shell.admin-shell .admin-heat-tabs table td{padding:12px 14px;border:0;border-bottom:1px solid var(--hrt-border);white-space:nowrap;background:transparent;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs table thead th{background:var(--hrt-sky);color:var(--hrt-muted);font-weight:600}
+.shell.admin-shell .admin-heat-tabs table tbody th{font-weight:550}
+.shell.admin-shell .admin-heat-tabs table tr:last-child td,.shell.admin-shell .admin-heat-tabs table tr:last-child th{border-bottom:0}
+.shell.admin-shell .admin-heat-tabs .me-confusion td.correct{background:var(--hrt-mint);font-weight:650}
+.shell.admin-shell .admin-heat-tabs .hrt-controls{display:flex;gap:12px;flex-wrap:wrap;margin-top:20px}
+.shell.admin-shell .admin-heat-tabs .hrt-controls label{display:grid;gap:6px;font-size:13px;color:var(--hrt-muted)}
+.shell.admin-shell .admin-heat-tabs select{background:var(--hrt-paper);border:1px solid var(--hrt-border);border-radius:9px;padding:9px 32px 9px 11px;font-size:13px;color:var(--hrt-ink);min-height:40px;box-shadow:none}
+.shell.admin-shell .admin-heat-tabs .hrt-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:20px 0}
+.shell.admin-shell .admin-heat-tabs .hrt-stat{padding:16px;border-radius:14px;background:var(--hrt-sky);min-width:0}
+.shell.admin-shell .admin-heat-tabs .hrt-stat:nth-child(2){background:var(--hrt-mint)}
+.shell.admin-shell .admin-heat-tabs .hrt-stat:nth-child(3){background:var(--hrt-lilac)}
+.shell.admin-shell .admin-heat-tabs .hrt-stat:nth-child(4){background:var(--hrt-sand)}
+.shell.admin-shell .admin-heat-tabs .hrt-stat small{font-size:13px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-stat strong{display:block;font-size:28px;letter-spacing:-.7px;font-weight:650;margin-top:6px;color:var(--hrt-ink)}
+.shell.admin-shell .admin-heat-tabs .hrt-stat strong span{font-size:14px;letter-spacing:0;margin-left:3px}
+.shell.admin-shell .admin-heat-tabs .hrt-comparison-plot{height:290px;min-width:0;margin-top:14px}
+.shell.admin-shell .admin-heat-tabs .hrt-pagination{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.shell.admin-shell .admin-heat-tabs .hrt-pagination>div{display:flex;gap:9px}
+.shell.admin-shell .admin-heat-tabs .hrt-pagination small{color:var(--hrt-muted);font-size:13px}
+.shell.admin-shell .admin-heat-tabs .hrt-empty{padding:25px 0;margin:0;color:var(--hrt-muted)}
+.shell.admin-shell .admin-heat-tabs .btn.secondary{padding:10px 14px;border:1px solid var(--hrt-border);border-radius:10px;background:var(--hrt-paper);box-shadow:none;color:var(--hrt-green);font-size:13px}
+.shell.admin-shell .admin-heat-tabs .btn.secondary:hover:not(:disabled){background:var(--hrt-mint);transform:none}
+@media(max-width:850px){
+  .shell.admin-shell .admin-heat-tabs .hrt-tabs{grid-template-columns:1fr 1fr}
+  .shell.admin-shell .admin-heat-tabs .hrt-stat-grid{grid-template-columns:1fr 1fr}
+  .shell.admin-shell .admin-heat-tabs .me-detail{grid-template-columns:1fr}
+  .shell.admin-shell .admin-heat-tabs .hrt-tabs button{padding:12px 8px;font-size:13px}
+}
+@media(max-width:560px){
+  .shell.admin-shell .admin-heat-tabs .hrt-surface,.shell.admin-shell .admin-heat-tabs .heat-forecast,.shell.admin-shell .admin-heat-tabs .model-evaluation{padding:16px}
+  .shell.admin-shell .admin-heat-tabs .hrt-risk-grid,.shell.admin-shell .admin-heat-tabs .forecast-choices,.shell.admin-shell .admin-heat-tabs .me-models{grid-template-columns:1fr}
+  .shell.admin-shell .admin-heat-tabs .acw-controls h3{width:100%;margin:0 0 5px}
+  .shell.admin-shell .admin-heat-tabs .acw-controls .btn{flex:1;font-size:12px}
+  .shell.admin-shell .admin-heat-tabs .hrt-controls label{flex:1;min-width:130px}
+  .shell.admin-shell .admin-heat-tabs .hrt-controls select{width:100%;font-size:16px}
+  .shell.admin-shell .admin-heat-tabs .hrt-tabs button{font-size:12px;gap:5px}
+  .shell.admin-shell .admin-heat-tabs .hrt-comparison-plot,.shell.admin-shell .admin-heat-tabs .forecast-plot{height:255px}
+  .shell.admin-shell .admin-heat-tabs .hrt-panel-head h3{font-size:20px}
+}

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { FlaskConical, ShieldCheck, Info } from 'lucide-react';
+import { FlaskConical, ShieldCheck } from 'lucide-react';
 import { api } from '../../lib/api.js';
 
 const names = {
@@ -64,7 +64,7 @@ export default function HeatModelEvaluation() {
             <FlaskConical size={16} /> MODEL EVALUATION
           </small>
           <h3>Heat risk model performance</h3>
-          <p>Compare all three models on the same held-out weather data.</p>
+          <p>Historical held-out test results</p>
         </div>
 
         <span className="me-private">
@@ -245,7 +245,7 @@ export default function HeatModelEvaluation() {
             <div>
               <h4>Confusion matrix</h4>
 
-              <table className="me-confusion">
+              <div className="tablewrap"><table className="me-confusion">
                 <thead>
                   <tr>
                     <th>Actual / predicted</th>
@@ -268,43 +268,9 @@ export default function HeatModelEvaluation() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             </div>
           </div>
-
-          <details className="me-explainer">
-            <summary>
-              <Info size={16} />How to read these results
-            </summary>
-
-            <p>
-              Each model predicts numerical weather values. Predicted heat index
-              is converted into Low (≤32°C), Moderate (&gt;32–40°C) and High
-              (&gt;40°C) risk before classification scoring.
-            </p>
-
-            <p>
-              Accuracy measures correct labels. Precision measures how often a
-              predicted label is correct. Recall measures how many actual cases
-              are detected. F1 balances precision and recall. Macro scores weight
-              all three bands equally, using zero for undefined divisions.
-              Weighted F1 accounts for sample counts. Balanced accuracy averages
-              recall over bands present in the test data.
-            </p>
-
-            <p>
-              MAE and RMSE measure heat index error in °C; lower is better. R²
-              compares predictions with a mean-value baseline. N/A means there
-              are no actual test samples for that band. All-lead-time results
-              pool repeated origin/lead-time pairs, not independent observations.
-            </p>
-
-            <p>
-              Testing follows training in time with a 72-hour embargo. The
-              reference is archived Open-Meteo modelled weather. Inspect class
-              support before drawing conclusions about rare High Risk conditions.
-            </p>
-          </details>
         </>
       )}
     </section>
