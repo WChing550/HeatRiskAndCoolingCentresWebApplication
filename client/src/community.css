@@ -196,3 +196,13 @@ html[data-theme="dark"] .rd-dialog .cf-photo-assessment-unrelated{background:#4c
 .rd-dialog .cf-photo-assessment-category_mismatch{background:#ffedd5;color:#9a3412;}
 html[data-theme="dark"] .rd-dialog .cf-photo-assessment-partially_relevant{background:#453d20;color:#fde68a;}
 html[data-theme="dark"] .rd-dialog .cf-photo-assessment-category_mismatch{background:#4b3022;color:#fdba74;}
+
+/* Compact report filter toolbar */
+.cf-filter-panel .cf-filters {display:grid;grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;}
+.cf-filter-panel .cf-filters > * {min-width:0;}
+.cf-filter-results {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--cc-line);color:var(--cc-muted);font-size:13px;}
+.cf-filter-results button {display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--cc-teal);font:inherit;padding:5px 0;cursor:pointer;white-space:nowrap;}
+.cf-filter-results button:disabled {opacity:.45;cursor:default;}
+.cf-filter-results button:not(:disabled):hover {text-decoration:underline;}
+@media(max-width:850px){.cf-filter-panel .cf-filters {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.cf-filter-panel .cf-filters {grid-template-columns:1fr;}}

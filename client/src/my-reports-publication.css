@@ -67,3 +67,55 @@ html[data-theme="dark"] .rd-dialog .mr-photo-assessment-unrelated{background:#4c
 .rd-dialog .mr-photo-assessment-category_mismatch{background:#ffedd5;color:#9a3412;}
 html[data-theme="dark"] .rd-dialog .mr-photo-assessment-partially_relevant{background:#453d20;color:#fde68a;}
 html[data-theme="dark"] .rd-dialog .mr-photo-assessment-category_mismatch{background:#4b3022;color:#fdba74;}
+
+/* Private moderation notices — My Reports only. */
+:is(.mr-dashboard,.mr-dialog){--mr-gray:#4b5563;--mr-gray-bg:#e5e7eb;--mr-gray-line:#737b87;}
+html[data-theme="dark"] :is(.mr-dashboard,.mr-dialog){--mr-gray:#d1d5db;--mr-gray-bg:#343b44;--mr-gray-line:#9ca3af;}
+.mr-dashboard .mr-stat.removed{--stat-color:var(--mr-gray);--stat-bg:var(--mr-gray-bg);}
+:is(.mr-dashboard,.mr-dialog) .pill.mr-status-removed{background:var(--mr-gray-bg);color:var(--mr-gray);}
+:is(.mr-dashboard,.mr-dialog) .mr-moderation{--notice-ink:var(--mr-gray);--notice-bg:var(--mr-gray-bg);--notice-line:var(--mr-gray-line);display:grid;gap:6px;padding:12px;border-radius:8px;border-left:4px solid var(--notice-line);background:var(--notice-bg);color:var(--notice-ink);font-size:13px;overflow-wrap:anywhere;}
+:is(.mr-dashboard,.mr-dialog) .mr-moderation-rejected{--notice-ink:var(--mr-red);--notice-bg:var(--mr-red-bg);--notice-line:var(--mr-red);}
+.mr-moderation-heading{display:flex;align-items:center;gap:8px;font-size:13px;}
+.mr-moderation-heading svg{flex:none;}
+.mr-moderation p{margin:0;line-height:1.5;}
+.mr-dashboard .mr-moderation-reason{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+/* Flat moderation details, aligned with the existing report sections. */
+.mr-dialog .mr-moderation-details{--detail-ink:var(--mr-gray);--detail-bg:var(--mr-gray-bg);gap:9px;}
+.mr-dialog .mr-moderation-details-rejected{--detail-ink:var(--mr-red);--detail-bg:var(--mr-red-bg);}
+.mr-dialog .mr-moderation-details h3 svg{color:var(--detail-ink);flex:none;}
+.mr-dialog .mr-moderation-detail-reason{padding:10px 12px;border-radius:8px;background:var(--detail-bg);color:var(--detail-ink);font-size:13px;}
+.mr-dialog .mr-moderation-guidance{font-size:13px;color:var(--mr-muted);}
+.mr-dialog .mr-moderation-detail-impact{display:flex;align-items:flex-start;gap:7px;color:var(--mr-muted);font-size:12px;}
+.mr-dialog .mr-moderation-detail-impact svg{flex:none;margin-top:2px;}
+
+/* Compact account moderation policy below the summary cards. */
+.mr-dashboard .mr-policy-note { display:flex; align-items:flex-start; gap:7px; margin:-8px 0 0; color:var(--mr-muted); font-size:12px; line-height:1.5; }
+.mr-dashboard .mr-policy-note svg { flex:none; margin-top:2px; }
+
+/* Compact report filter toolbar */
+.mr-dashboard .mr-toolbar {display:grid;grid-template-columns:minmax(0,1.65fr) repeat(3,minmax(0,1fr));gap:10px;align-items:stretch;}
+.mr-dashboard .mr-toolbar > * {min-width:0;}
+.mr-dashboard .mr-results {display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--mr-line);color:var(--mr-muted);font-size:13px;}
+.mr-dashboard .mr-results button {display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--mr-accent);font:inherit;padding:5px 0;cursor:pointer;white-space:nowrap;}
+.mr-dashboard .mr-results button:disabled {opacity:.45;cursor:default;}
+.mr-dashboard .mr-results button:not(:disabled):hover {text-decoration:underline;}
+@media(max-width:850px){.mr-dashboard .mr-toolbar {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.mr-dashboard .mr-toolbar {grid-template-columns:1fr;}}
+
+.mr-dashboard .mr-policy-note {display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:#f3f5f6;color:#596575;font-size:13px;line-height:1.55;margin:0;}
+.mr-dashboard .mr-policy-icon {display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:50%;background:#e3e7eb;}
+.mr-dashboard .mr-policy-icon svg {margin:0;}
+html[data-theme="dark"] .mr-dashboard .mr-policy-note {background:#29353c;color:#c4d0d8;}
+html[data-theme="dark"] .mr-dashboard .mr-policy-icon {background:#394850;}
+
+/* Refined account policy strip */
+.mr-dashboard .mr-policy-note{padding:10px 14px;gap:12px;background:#f4f6f6;color:#405b55;}
+.mr-dashboard .mr-policy-icon{background:transparent;flex-basis:26px;height:26px;}
+.mr-policy-copy,.mr-policy-limit{display:flex;flex-direction:column;gap:2px;line-height:1.4;}
+.mr-policy-copy{flex:1;min-width:0;}
+.mr-policy-limit{border-left:1px solid #dce3e1;padding-left:16px;}
+.mr-policy-copy>span,.mr-policy-limit>span{font-size:12px;color:#667570;}
+html[data-theme="dark"] .mr-dashboard .mr-policy-note{background:#29353c;color:#d4e5df;}
+html[data-theme="dark"] :is(.mr-policy-copy,.mr-policy-limit)>span{color:#b0c8c2;}
+html[data-theme="dark"] .mr-policy-limit{border-color:#465a59;}
+@media(max-width:560px){.mr-dashboard .mr-policy-note{flex-wrap:wrap;align-items:flex-start;}.mr-policy-copy{flex-basis:calc(100% - 38px);}.mr-policy-limit{margin-left:38px;border-left:0;padding-left:0;}}

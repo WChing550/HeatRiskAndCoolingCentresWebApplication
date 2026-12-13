@@ -1,8 +1,8 @@
+import '../../community.css';
 import React, { useEffect, useState } from 'react';
-import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, Undo2, ClipboardList } from 'lucide-react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList, FilterX } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
-import './community-actions.css';
 import { api, asset, dt } from '../../lib/api.js';
 
 const AREAS = ['Bangsar','Brickfields','Bukit Bintang','Bukit Jalil','Cheras','Chow Kit','Damansara','Desa ParkCity','Jinjang','Kepong','Kuala Lumpur City Centre','Kuchai Lama','Mont Kiara','Pudu','Segambut','Sentul','Seputeh','Setapak','Setiawangsa','Sri Hartamas','Sri Petaling','Taman Tun Dr Ismail','Titiwangsa','Wangsa Maju','Other areas'];
@@ -39,7 +39,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   const [flagError,setFlagError] = useState('');
   async function submitFlag(event) {
     event.preventDefault();
-    if (!reason || flagBusy || busy || report.is_own_report || report.confirmed_by_me || report.flagged_by_me) return;
+    if (!reason || flagBusy || busy) return;
     setFlagBusy(true); setFlagError('');
     try {
       const result = await api(`/reports/${report.id}/flag`,{method:'POST',body:JSON.stringify({reason,details})});
@@ -49,30 +49,22 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function changeAction(undo = false) {
+  async function confirm() {
     if (busy || flagBusy || report.is_own_report) return;
-    if (!undo && (report.confirmed_by_me || report.flagged_by_me)) return;
-    if (undo && !report.confirmed_by_me && !report.flagged_by_me) return;
+    if (!report.confirmed_by_me && !window.confirm(report.flagged_by_me ? 'Confirm only if you have personally observed this reported issue. Your existing flag will be withdrawn. Continue?' : 'Confirm only if you have personally observed this reported issue. Continue?')) return;
     setBusy(true); setError('');
     try {
-      const endpoint = undo && report.flagged_by_me ? 'flag' : 'confirmation';
-      const result = await api(`/reports/${report.id}/${endpoint}`, { method: undo ? 'DELETE' : 'PUT' });
+      const result = await api(`/reports/${report.id}/confirmation`, { method: report.confirmed_by_me ? 'DELETE' : 'PUT' });
       onConfirmation(report.id, result);
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
   const isHeat = report.category === CATEGORIES[0];
   const CategoryIcon = isHeat ? Sun : Snowflake;
-  function renderFeedbackSummary() { return <div className="cf-feedback-summary">
-    <span>{report.confirmation_count ?? 0} community {(report.confirmation_count ?? 0) === 1 ? "confirmation" : "confirmations"}</span>
-    {!report.is_own_report && (report.confirmed_by_me || report.flagged_by_me) && <button type="button" className={`cf-feedback-undo ${report.flagged_by_me ? 'cf-undo-flag' : 'cf-undo-confirm'}`} aria-label={report.flagged_by_me ? 'Undo flag' : 'Undo confirmation'} disabled={busy || flagBusy} onClick={()=>changeAction(true)}><Undo2 size={14}/>{busy?'Updating…':'Undo'}</button>}
-  </div>; }
   function renderActions() { return <>
-        <div className="cf-card-actions cf-feedback-actions">
-          <button type="button" className="cf-feedback-confirm" aria-pressed={!!report.confirmed_by_me} disabled={busy || flagBusy || report.is_own_report || report.confirmed_by_me || report.flagged_by_me} onClick={()=>changeAction()}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : report.confirmed_by_me ? 'Confirmed' : 'Confirm report'}</button>
-          {!report.is_own_report && <button type="button" className="cf-feedback-flag" aria-pressed={!!report.flagged_by_me} disabled={busy || flagBusy || report.confirmed_by_me || report.flagged_by_me} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flagged':'Flag report'}</button>}
+        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || flagBusy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
+        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy || flagBusy} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
         </div>
-
         {error && <small role="alert">{error}</small>}
   </>; }
   return <article className={`cf-card ${isHeat ? "cf-heat" : "cf-cooling"}`}>
@@ -87,14 +79,14 @@ function FeedCard({ report, onConfirmation, onFlag }) {
       <button type="button" className="cf-details" aria-haspopup="dialog" onClick={()=>setDetailOpen(true)}>View details</button>
       <div className="cf-footer"><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
       <div className="cf-confirmation">
-        {renderFeedbackSummary()}
+        <span>{report.confirmation_count ?? 0} community {(report.confirmation_count ?? 0) === 1 ? "confirmation" : "confirmations"}</span>
         {renderActions()}
         {detailOpen && !flagOpen && <ViewportModal wide labelledBy={`cf-detail-${report.id}`} onClose={()=>setDetailOpen(false)}><div className={`rd-dialog cf-report-dialog ${isHeat ? "rd-theme-heat" : "rd-theme-cooling"}`}>
           <header className="rd-header"><div><small>COMMUNITY REPORT</small><h2 id={`cf-detail-${report.id}`}>Report details</h2></div><button type="button" className="rd-close" aria-label="Close report details" onClick={()=>setDetailOpen(false)}><X size={22}/></button></header>
           <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence</h3><ReportPhoto images={report.images} assessments={report.image_assessments} showAssessment/></section><section className="rd-info">
           <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
           <div className="cf-labels"><span className="cf-category">{report.area || 'Kuala Lumpur'}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div><h3 className={`rd-category ${isHeat?'rd-heat':'rd-cooling'}`}><CategoryIcon size={18}/>{report.category}</h3>
-          <div className="rd-section"><h3>Description</h3><p>{report.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p>{typeof report.location_has_coordinates === "boolean" && <p className="rd-note">{report.location_has_coordinates ? "Location coordinates recorded" : "User-provided location (not automatically verified)"}</p>}</div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p>{renderFeedbackSummary()}</div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}
+          <div className="rd-section"><h3>Description</h3><p>{report.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p>{typeof report.location_has_coordinates === "boolean" && <p className="rd-note">{report.location_has_coordinates ? "Location coordinates recorded" : "User-provided location (not automatically verified)"}</p>}</div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{report.confirmation_count ?? 0} community confirmations</p></div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}
         {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}>
           <form className="cf-flag-form" onSubmit={submitFlag}>
             <header className="cf-flag-header">
@@ -114,9 +106,10 @@ function FeedCard({ report, onConfirmation, onFlag }) {
               <textarea id={`flag-details-${report.id}`} rows={3} maxLength={500} placeholder="Tell us more about the issue..." value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/>
               <span className="cf-flag-counter">{details.length}/500</span>
             </div>
+            {report.confirmed_by_me && <p role="status">Submitting this flag will remove your existing confirmation.</p>}
             <div className="cf-flag-privacy"><ShieldCheck size={20}/><div><strong>Your privacy is protected</strong><p>Your identity is not shown to the report author.</p></div></div>
             {flagError && <p className="cf-flag-error" role="alert">{flagError}</p>}
-            <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy || busy || report.confirmed_by_me || report.flagged_by_me}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
+            <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
           </form>
         </ViewportModal>}
       </div></div>
@@ -147,7 +140,7 @@ export default function CommunityFeed() {
       finally{if(active&&id===request)setLoading(false);}
     };
     load(true);
-    const refresh=()=>load(false),timer=setInterval(refresh,30000);
+    const refresh=()=>load(false),timer=setInterval(refresh,5000);
     document.addEventListener('visibilitychange',refresh);
     return()=>{active=false;controller?.abort();clearInterval(timer);document.removeEventListener('visibilitychange',refresh);};
   }, [revision]);
@@ -162,6 +155,8 @@ export default function CommunityFeed() {
   const onConfirmation = (id, result) => setReports(old => old.map(r => r.id === id ? {...r, ...result} : r));
   const [notice,setNotice] = useState('');
   const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,...result}:r));setNotice('Thank you. Your flag has been submitted.');};
+  const hasFilters = Boolean(search || area || category || sort !== 'latest');
+  const resetFilters = () => { setSearch(''); setArea(''); setCategory(''); setSort('latest'); setPage(1); };
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
   return <section className="cf-feed">
     <div className="cf-summary-heading"><strong>Report summary</strong><span>{area || 'All Kuala Lumpur'}{query || category ? ' · Filtered results' : ''}</span></div>
@@ -175,11 +170,11 @@ export default function CommunityFeed() {
       <select aria-label="Filter by category" value={category} onChange={update(setCategory)}><option value="">All categories</option>{CATEGORIES.map(c => <option key={c}>{c}</option>)}</select>
       <select aria-label="Sort reports" value={sort} onChange={update(setSort)}><option value="latest">Newest first</option><option value="oldest">Oldest first</option><option value="confirmed">Most confirmed</option></select>
     </div>
+    <div className="cf-filter-results"><span aria-live="polite">{loading ? 'Loading reports…' : error ? 'Reports unavailable' : `Showing ${filtered.length} of ${reports.length} ${reports.length === 1 ? 'report' : 'reports'}`}</span><button type="button" onClick={resetFilters} disabled={!hasFilters}><FilterX size={14}/> Clear filters</button></div>
     </div>
     {notice && <p role="status" className="cf-note">{notice}</p>}
     <p className="cf-note">AI photo relevance assesses the match to the report category, not whether the incident is genuine.</p>
     {loading ? <div className="empty" role="status">Loading community reports…</div> : error ? <div className="empty" role="alert"><p>{error}</p><button type="button" onClick={refresh}>Try again</button></div> : <>
-      <p className="cf-count">Showing {filtered.length} of {reports.length} reports</p>
       {visible.length ? <div className="cf-grid">{visible.map(report => <FeedCard key={report.id} report={report} onConfirmation={onConfirmation} onFlag={onFlag}/>)}</div> : <div className="empty"><Users size={32}/><b>{reports.length ? 'No matching reports' : 'No published reports yet'}</b><p>{reports.length ? 'Try changing your search or filters.' : 'Published community reports will appear here.'}</p></div>}
       {totalPages > 1 && <nav className="cf-pagination" aria-label="Report pages"><button type="button" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>Previous</button><span>Page {currentPage} of {totalPages}</span><button type="button" disabled={currentPage === totalPages} onClick={() => setPage(currentPage + 1)}>Next</button></nav>}
     </>}
