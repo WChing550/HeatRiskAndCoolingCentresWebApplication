@@ -1,5 +1,5 @@
-import {registerCentreDeletionRoutes} from './centreDeletion.js';
-import {resolveWeatherLocation} from './weatherLocation.js';
+import { registerCentreDeletionRoutes } from './centreDeletion.js';
+import { resolveWeatherLocation } from './weatherLocation.js';
 import 'dotenv/config';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ import { createCentreSyncService, registerCentreSyncRoutes } from './centreSync.
 import { registerVenueAIRoutes, startVenueAutomation } from './centreAI.js';
 
 import { translateToEnglish } from './translation.js';
-import {registerReportModeration,createFlagService,reportAccountStatus} from './reportModeration.js';
+import { registerReportModeration, createFlagService, reportAccountStatus } from './reportModeration.js';
 /* ==========================================================================
    App setup
    ========================================================================== */
@@ -119,18 +119,18 @@ const userSafe = (u) => ({
   createdAt: u.created_at,
 });
 
-const endLogin = async (req,res) => {
-  res.clearCookie?.('heat.sid',{path:'/'});
-  if(typeof req.session?.destroy==='function')await new Promise(resolve=>req.session.destroy(()=>resolve()));
-  else if(req.session)req.session.user=null;
+const endLogin = async (req, res) => {
+  res.clearCookie?.('heat.sid', { path: '/' });
+  if (typeof req.session?.destroy === 'function') await new Promise(resolve => req.session.destroy(() => resolve()));
+  else if (req.session) req.session.user = null;
 };
-const auth = ar(async (req,res,next) => {
-  if(!req.session?.user)return res.status(401).json({error:'Please sign in first.'});
-  const row=(await pool.query('SELECT * FROM users WHERE id=$1::bigint',[req.session.user.id])).rows[0];
-  if(!row||row.account_status!=='active'){
-    await endLogin(req,res);return res.status(403).json({error:'Your account has been deactivated. You may continue as a public visitor.',code:'ACCOUNT_DEACTIVATED'});
+const auth = ar(async (req, res, next) => {
+  if (!req.session?.user) return res.status(401).json({ error: 'Please sign in first.' });
+  const row = (await pool.query('SELECT * FROM users WHERE id=$1::bigint', [req.session.user.id])).rows[0];
+  if (!row || row.account_status !== 'active') {
+    await endLogin(req, res); return res.status(403).json({ error: 'Your account has been deactivated. You may continue as a public visitor.', code: 'ACCOUNT_DEACTIVATED' });
   }
-  req.session.user=userSafe(row);next();
+  req.session.user = userSafe(row); next();
 });
 const admin = (req, res, next) =>
   req.session.user?.role === 'admin' ? next() : res.status(403).json({ error: 'Administrator access required.' });
@@ -139,10 +139,10 @@ const admin = (req, res, next) =>
    Health + authentication
    ========================================================================== */
 
-app.get('/api/assets/admin-avatar', (_q,s) => s.sendFile(path.resolve(here,'../assets/heatsafe-admin.png'),{maxAge:'7d'}));
+app.get('/api/assets/admin-avatar', (_q, s) => s.sendFile(path.resolve(here, '../assets/heatsafe-admin.png'), { maxAge: '7d' }));
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
-app.get('/api/account/report-status',auth,ar(async(req,res)=>{
-  res.set('Cache-Control','no-store').json(await reportAccountStatus(pool,req.session.user.id));
+app.get('/api/account/report-status', auth, ar(async (req, res) => {
+  res.set('Cache-Control', 'no-store').json(await reportAccountStatus(pool, req.session.user.id));
 }));
 app.get(
   '/api/auth/me',
@@ -150,7 +150,7 @@ app.get(
     if (!req.session.user) return res.json({ user: null });
     // Refresh from the database so avatar / preference changes always show
     const r = await pool.query('SELECT * FROM users WHERE id=$1', [req.session.user.id]);
-    if(!r.rowCount||r.rows[0].account_status!=='active'){await endLogin(req,res);return res.json({user:null});}
+    if (!r.rowCount || r.rows[0].account_status !== 'active') { await endLogin(req, res); return res.json({ user: null }); }
     req.session.user = userSafe(r.rows[0]);
     res.json({ user: req.session.user });
   })
@@ -250,8 +250,8 @@ app.patch(
   '/api/account/profile',
   auth,
   ar(async (req, res) => {
-    if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({error:'Full name must contain 2–60 characters: letters, spaces and slash (/) only.'});
-    if (!USERNAME_REGEX.test(str(req.body.username))) return res.status(400).json({error:'Username must contain 3–20 letters, numbers or underscores.'});
+    if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({ error: 'Full name must contain 2–60 characters: letters, spaces and slash (/) only.' });
+    if (!USERNAME_REGEX.test(str(req.body.username))) return res.status(400).json({ error: 'Username must contain 3–20 letters, numbers or underscores.' });
     try {
       const result = await pool.query(
         'UPDATE users SET full_name=$1,username=$2,updated_at=NOW() WHERE id=$3 RETURNING *',
@@ -277,7 +277,7 @@ app.patch(
     if (!(await bcrypt.compare(String(req.body.currentPassword || ''), result.rows[0].password_hash))) {
       return res.status(400).json({ error: 'Current password is incorrect.' });
     }
-    if (await bcrypt.compare(req.body.newPassword, result.rows[0].password_hash)) return res.status(400).json({error:'New password must differ from current password.'});
+    if (await bcrypt.compare(req.body.newPassword, result.rows[0].password_hash)) return res.status(400).json({ error: 'New password must differ from current password.' });
     await pool.query('UPDATE users SET password_hash=$1 WHERE id=$2', [
       await bcrypt.hash(req.body.newPassword, 12),
       req.session.user.id,
@@ -318,9 +318,9 @@ async function weather(lat, lon) {
     77: 'Snow grains', 80: 'Slight rain showers', 81: 'Rain showers', 82: 'Heavy rain showers', 85: 'Snow showers', 86: 'Heavy snow showers',
     95: 'Thunderstorm', 96: 'Thunderstorm with hail', 99: 'Thunderstorm with heavy hail'
   };
-  const locationName=lat!=null?await resolveWeatherLocation(latitude,longitude):'Kuala Lumpur';
+  const locationName = lat != null ? await resolveWeatherLocation(latitude, longitude) : 'Kuala Lumpur';
   const reading = {
-    city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude, location_name:locationName,
+    city: lat != null ? 'My location' : 'Kuala Lumpur', latitude, longitude, location_name: locationName,
     temperature_c: temperature, humidity, feels_like_c: feels, metric: 'feels_like', risk_level: level,
     weather_description: conditions[current.weather_code] || 'Weather conditions unavailable',
     observed_at: observed.toISOString(), fetched_at: new Date().toISOString(),
@@ -444,7 +444,7 @@ app.patch(
   })
 );
 
-registerCentreDeletionRoutes(app,{auth,admin,ar});
+registerCentreDeletionRoutes(app, { auth, admin, ar });
 
 /* ==========================================================================
    Community reports
@@ -497,38 +497,38 @@ async function reportGeocode(params) {
     if (!response.ok) throw new Error('Location service unavailable');
     const data = await response.json();
     if (locationCache.size >= 500) locationCache.delete(locationCache.keys().next().value);
-    locationCache.set(key, {data, time: Date.now()});
+    locationCache.set(key, { data, time: Date.now() });
     return data;
   });
-  locationQueue = job.catch(() => {});
+  locationQueue = job.catch(() => { });
   return job;
 }
 function reportLocationResult(row, userId) {
   const a = row.address || {};
   const lat = Number(row.lat), lon = Number(row.lon);
   const normalize = x => String(x || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  if (!inKL(lat, lon) || a.country_code !== 'my' || ![a.state, a.city, a.state_district].some(x => ['kuala lumpur','federal territory of kuala lumpur','wilayah persekutuan kuala lumpur'].includes(normalize(x))) || !row.display_name) return null;
-  if (['city','state','country','administrative'].includes(row.addresstype) && !a.suburb && !a.neighbourhood) return null;
-  const aliases = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x),x]), ['klcc','Kuala Lumpur City Centre'], ['ttdi','Taman Tun Dr Ismail'], ['maluri','Cheras'], ['taman maluri','Cheras']];
+  if (!inKL(lat, lon) || a.country_code !== 'my' || ![a.state, a.city, a.state_district].some(x => ['kuala lumpur', 'federal territory of kuala lumpur', 'wilayah persekutuan kuala lumpur'].includes(normalize(x))) || !row.display_name) return null;
+  if (['city', 'state', 'country', 'administrative'].includes(row.addresstype) && !a.suburb && !a.neighbourhood) return null;
+  const aliases = [...REPORT_AREAS.filter(x => x !== 'Other areas').map(x => [normalize(x), x]), ['klcc', 'Kuala Lumpur City Centre'], ['ttdi', 'Taman Tun Dr Ismail'], ['maluri', 'Cheras'], ['taman maluri', 'Cheras']];
   const matches = new Set();
-  for (const value of [a.neighbourhood,a.suburb,a.quarter,a.city_district,a.town,a.village]) {
-    for (const [name,area] of aliases) if (normalize(value) === name) matches.add(area);
+  for (const value of [a.neighbourhood, a.suburb, a.quarter, a.city_district, a.town, a.village]) {
+    for (const [name, area] of aliases) if (normalize(value) === name) matches.add(area);
   }
   // Only use complete address components, not arbitrary substring matches.
   if (!matches.size) for (const part of row.display_name.split(',')) {
-    for (const [name,area] of aliases) if (normalize(part) === name) matches.add(area);
+    for (const [name, area] of aliases) if (normalize(part) === name) matches.add(area);
   }
   const area = matches.size === 1 ? [...matches][0] : '';
-  const result = {location:row.display_name,latitude:String(lat),longitude:String(lon),area};
-  const payload = Buffer.from(JSON.stringify({...result,userId:String(userId),expires:Date.now()+3600000})).toString('base64url');
-  return {...result,locationProof:payload+'.'+crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex')};
+  const result = { location: row.display_name, latitude: String(lat), longitude: String(lon), area };
+  const payload = Buffer.from(JSON.stringify({ ...result, userId: String(userId), expires: Date.now() + 3600000 })).toString('base64url');
+  return { ...result, locationProof: payload + '.' + crypto.createHmac('sha256', locationProofKey).update(payload).digest('hex') };
 }
-function verifyReportLocation(b,userId) {
+function verifyReportLocation(b, userId) {
   try {
-    const [payload,signature] = str(b.locationProof).split('.');
-    const expected = crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
-    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected))) return false;
-    const v = JSON.parse(Buffer.from(payload,'base64url').toString());
+    const [payload, signature] = str(b.locationProof).split('.');
+    const expected = crypto.createHmac('sha256', locationProofKey).update(payload).digest('hex');
+    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false;
+    const v = JSON.parse(Buffer.from(payload, 'base64url').toString());
     return v.userId === String(userId) && v.expires > Date.now() && v.location === str(b.location) && v.latitude === str(b.latitude) && v.longitude === str(b.longitude) && (!v.area || v.area === str(b.area));
   } catch { return false; }
 }
@@ -538,47 +538,47 @@ function detailedReportAddress(value) {
   return text.length >= 1 && text.length <= 250 && /[\p{L}\p{N}]/u.test(text);
 }
 function fallbackLocationProof(location, userId) {
-  const payload = Buffer.from(JSON.stringify({kind:'unverified',location,userId:String(userId),expires:Date.now()+3600000})).toString('base64url');
-  return payload+'.'+crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
+  const payload = Buffer.from(JSON.stringify({ kind: 'unverified', location, userId: String(userId), expires: Date.now() + 3600000 })).toString('base64url');
+  return payload + '.' + crypto.createHmac('sha256', locationProofKey).update(payload).digest('hex');
 }
-function verifyFallbackLocation(b,userId) {
+function verifyFallbackLocation(b, userId) {
   try {
-    const [payload,signature] = str(b.locationFallbackProof).split('.');
-    const expected = crypto.createHmac('sha256',locationProofKey).update(payload).digest('hex');
-    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature),Buffer.from(expected))) return false;
-    const v = JSON.parse(Buffer.from(payload,'base64url').toString());
+    const [payload, signature] = str(b.locationFallbackProof).split('.');
+    const expected = crypto.createHmac('sha256', locationProofKey).update(payload).digest('hex');
+    if (!signature || signature.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))) return false;
+    const v = JSON.parse(Buffer.from(payload, 'base64url').toString());
     return v.kind === 'unverified' && v.userId === String(userId) && v.expires > Date.now() && v.location === str(b.location) && detailedReportAddress(v.location);
   } catch { return false; }
 }
-const reportLocationLimiter = rateLimit({windowMs:60000,limit:8,standardHeaders:true,legacyHeaders:false,message:{error:'Too many location checks. Please wait a minute.'}});
-app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async(req,res)=>{
-  const {latitude,longitude,query} = req.body || {};
+const reportLocationLimiter = rateLimit({ windowMs: 60000, limit: 8, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many location checks. Please wait a minute.' } });
+app.post('/api/reports/validate-location', auth, reportLocationLimiter, ar(async (req, res) => {
+  const { latitude, longitude, query } = req.body || {};
   const reverse = latitude != null || longitude != null;
-  if (reverse && (latitude == null || longitude == null || !inKL(latitude,longitude))) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
-  if (!reverse && (!detailedReportAddress(query))) return res.status(400).json({error:'Enter an address or place name (up to 250 characters).'});
+  if (reverse && (latitude == null || longitude == null || !inKL(latitude, longitude))) return res.status(400).json({ error: 'Location is outside the supported Kuala Lumpur region.' });
+  if (!reverse && (!detailedReportAddress(query))) return res.status(400).json({ error: 'Enter an address or place name (up to 250 characters).' });
   try {
-    const data = await reportGeocode({format:'jsonv2',addressdetails:'1','accept-language':'en',...(reverse ? {lat:String(latitude),lon:String(longitude)} : {q:str(query),countrycodes:'my',viewbox:'101.55,3.3,101.8,3',bounded:'0',limit:'5'})});
-    const matches = (Array.isArray(data)?data:[data]).filter(Boolean).map(row=>reportLocationResult(row,req.session.user.id)).filter(Boolean);
+    const data = await reportGeocode({ format: 'jsonv2', addressdetails: '1', 'accept-language': 'en', ...(reverse ? { lat: String(latitude), lon: String(longitude) } : { q: str(query), countrycodes: 'my', viewbox: '101.55,3.3,101.8,3', bounded: '0', limit: '5' }) });
+    const matches = (Array.isArray(data) ? data : [data]).filter(Boolean).map(row => reportLocationResult(row, req.session.user.id)).filter(Boolean);
     if (!matches.length) {
       const rows = (Array.isArray(data) ? data : [data]).filter(row => row?.lat && row?.lon);
-      const outside = row => !inKL(row.lat,row.lon) || (row.address?.state && !/kuala lumpur/i.test(row.address.state));
+      const outside = row => !inKL(row.lat, row.lon) || (row.address?.state && !/kuala lumpur/i.test(row.address.state));
       const allOutside = rows.length > 0 && rows.every(outside);
       // A search result outside KL does not prove that an ambiguous query refers to it.
-      const normalize = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+      const normalize = value => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
       const queryText = ' ' + normalize(query) + ' ';
       const explicitlyOutside = allOutside && rows.every(row => {
         const a = row.address || {};
-        return [a.state,a.city,a.town,a.municipality,a.state_district,a.county,a.village].some(value => {
+        return [a.state, a.city, a.town, a.municipality, a.state_district, a.county, a.village].some(value => {
           const name = normalize(value);
-          return name.length >= 3 && !/kuala lumpur|malaysia/.test(name) && queryText.includes(' '+name+' ');
+          return name.length >= 3 && !/kuala lumpur|malaysia/.test(name) && queryText.includes(' ' + name + ' ');
         });
       });
-      if ((reverse && allOutside) || (!reverse && explicitlyOutside)) return res.status(400).json({error:'Location is outside the supported Kuala Lumpur region.'});
+      if ((reverse && allOutside) || (!reverse && explicitlyOutside)) return res.status(400).json({ error: 'Location is outside the supported Kuala Lumpur region.' });
       const allowManual = !reverse && detailedReportAddress(query);
-      return res.json({matches:[],allowManual,locationFallbackProof:allowManual ? fallbackLocationProof(str(query),req.session.user.id) : '',message:allowManual ? 'Unable to automatically verify this address. You may enter the location manually.' : 'Location could not be detected. Please retry or enter an address.'});
+      return res.json({ matches: [], allowManual, locationFallbackProof: allowManual ? fallbackLocationProof(str(query), req.session.user.id) : '', message: allowManual ? 'Unable to automatically verify this address. You may enter the location manually.' : 'Location could not be detected. Please retry or enter an address.' });
     }
-    res.set('Cache-Control','no-store').json({matches});
-  } catch { res.status(503).json({error:'Location validation is temporarily unavailable. Please retry.'}); }
+    res.set('Cache-Control', 'no-store').json({ matches });
+  } catch { res.status(503).json({ error: 'Location validation is temporarily unavailable. Please retry.' }); }
 }));
 
 // Automatic report category classification
@@ -890,7 +890,7 @@ app.post(
     }
 
     // 2. Validate coordinates and server-issued location proof
-    if (unverifiedLocation ? (!verifyFallbackLocation(b, req.session.user.id) || str(b.latitude) || str(b.longitude) || str(b.locationProof)) : !verifyReportLocation(b, req.session.user.id)) return res.status(400).json({error:'Please validate the incident location again before submitting.'});
+    if (unverifiedLocation ? (!verifyFallbackLocation(b, req.session.user.id) || str(b.latitude) || str(b.longitude) || str(b.locationProof)) : !verifyReportLocation(b, req.session.user.id)) return res.status(400).json({ error: 'Please validate the incident location again before submitting.' });
     const lat = toNum(b.latitude);
     const lon = toNum(b.longitude);
 
@@ -973,7 +973,7 @@ app.post(
     const publicationStatus = manualReview
       ? 'under_review'
       : 'published';
-      
+
     const generatedTitle = `${category} - ${location}`.slice(0, 200);
 
 
@@ -1163,7 +1163,19 @@ app.get('/api/reports/community', auth, ar(async (req, res) => {
            COALESCE((SELECT array_agg(ri.image_url::text ORDER BY ri.id)
                      FROM report_images ri WHERE ri.report_id = r.id),
                     CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text]
-                         ELSE ARRAY[]::text[] END) AS images
+                         ELSE ARRAY[]::text[] END) AS images,
+COALESCE(
+    (SELECT jsonb_agg(
+        jsonb_build_object(
+            'image_url', ri.image_url,
+            'relevance', ri.ai_relevance,
+            'reason', ri.ai_reason
+        ) ORDER BY ri.id
+    )
+    FROM report_images ri
+    WHERE ri.report_id = r.id),
+    '[]'::jsonb
+) AS image_assessments
     FROM user_reports r JOIN users u ON u.id = r.user_id
     WHERE r.publication_status = 'published' AND (r.ai_relevance IN('relevant','partially_relevant') OR r.admin_review_override=TRUE)
     ORDER BY r.published_at DESC NULLS LAST, r.id DESC
@@ -1218,18 +1230,18 @@ for (const method of ['put', 'delete']) {
       await client.query('BEGIN');
       const report = await client.query('SELECT user_id, publication_status FROM user_reports WHERE id=$1 FOR UPDATE', [id]);
       const row = report.rows[0];
-      if (!row || row.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), {status:404});
-      if (String(row.user_id) === String(userId)) throw Object.assign(new Error('You cannot confirm your own report.'), {status:403});
+      if (!row || row.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), { status: 404 });
+      if (String(row.user_id) === String(userId)) throw Object.assign(new Error('You cannot confirm your own report.'), { status: 403 });
       if (method === 'put') {
-        const existing = await client.query('SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id,userId]);
-        if (existing.rowCount) throw Object.assign(new Error('Undo your flag before confirming this report.'), {status:409});
-        await client.query('INSERT INTO report_confirmations(report_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id,userId]);
+        const existing = await client.query('SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id, userId]);
+        if (existing.rowCount) throw Object.assign(new Error('Undo your flag before confirming this report.'), { status: 409 });
+        await client.query('INSERT INTO report_confirmations(report_id,user_id) VALUES($1,$2) ON CONFLICT DO NOTHING', [id, userId]);
       } else {
-        await client.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [id,userId]);
+        await client.query('DELETE FROM report_confirmations WHERE report_id=$1 AND user_id=$2', [id, userId]);
       }
-      const result = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE) AS flagged_by_me', [id,userId]);
+      const result = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_flags WHERE report_id=$1 AND user_id=$2 AND active=TRUE) AS flagged_by_me', [id, userId]);
       await client.query('COMMIT');
-      res.set('Cache-Control','no-store').json({...result.rows[0], confirmed_by_me: method === 'put'});
+      res.set('Cache-Control', 'no-store').json({ ...result.rows[0], confirmed_by_me: method === 'put' });
     } catch (error) {
       await client.query('ROLLBACK');
       throw error;
@@ -1242,43 +1254,43 @@ app.post('/api/reports/:id/flag', auth, ar(async (req, res) => {
   const id = req.params.id;
   const userId = req.session.user.id;
   const reason = str(req.body?.reason), details = str(req.body?.details);
-  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id)>9223372036854775807n)
-    return res.status(400).json({error:'Invalid report ID.'});
-  if (!['false_information','incorrect_location','outdated_information','misleading_photo','spam_inappropriate'].includes(reason) || details.length>500)
-    return res.status(400).json({error:'Select a valid reason and use at most 500 characters.'});
-  res.status(201).json(await createFlagService(pool)({reportId:id,userId,reason,details}));
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n)
+    return res.status(400).json({ error: 'Invalid report ID.' });
+  if (!['false_information', 'incorrect_location', 'outdated_information', 'misleading_photo', 'spam_inappropriate'].includes(reason) || details.length > 500)
+    return res.status(400).json({ error: 'Select a valid reason and use at most 500 characters.' });
+  res.status(201).json(await createFlagService(pool)({ reportId: id, userId, reason, details }));
 }));
 
 // Withdraw an active flag only while the report is published.
-app.delete('/api/reports/:id/flag', auth, ar(async (req,res) => {
+app.delete('/api/reports/:id/flag', auth, ar(async (req, res) => {
   const id = req.params.id, userId = req.session.user.id;
-  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id)>9223372036854775807n)
-    return res.status(400).json({error:'Invalid report ID.'});
+  if (!/^[1-9]\d{0,18}$/.test(id) || BigInt(id) > 9223372036854775807n)
+    return res.status(400).json({ error: 'Invalid report ID.' });
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    const {rows:[report]} = await client.query('SELECT user_id,publication_status FROM user_reports WHERE id=$1 FOR UPDATE',[id]);
-    if (!report || report.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'),{status:404});
-    if (String(report.user_id) === String(userId)) throw Object.assign(new Error('You cannot flag your own report.'),{status:403});
-    await client.query('UPDATE report_flags SET active=FALSE,resolved_at=NOW() WHERE report_id=$1 AND user_id=$2 AND active=TRUE',[id,userId]);
-    const {rows:[result]} = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_confirmations WHERE report_id=$1 AND user_id=$2) AS confirmed_by_me',[id,userId]);
+    const { rows: [report] } = await client.query('SELECT user_id,publication_status FROM user_reports WHERE id=$1 FOR UPDATE', [id]);
+    if (!report || report.publication_status !== 'published') throw Object.assign(new Error('Published report not found.'), { status: 404 });
+    if (String(report.user_id) === String(userId)) throw Object.assign(new Error('You cannot flag your own report.'), { status: 403 });
+    await client.query('UPDATE report_flags SET active=FALSE,resolved_at=NOW() WHERE report_id=$1 AND user_id=$2 AND active=TRUE', [id, userId]);
+    const { rows: [result] } = await client.query('SELECT (SELECT COUNT(*)::int FROM report_confirmations WHERE report_id=$1) AS confirmation_count, EXISTS(SELECT 1 FROM report_confirmations WHERE report_id=$1 AND user_id=$2) AS confirmed_by_me', [id, userId]);
     await client.query('COMMIT');
-    res.set('Cache-Control','no-store').json({...result,flagged_by_me:false});
-  } catch(error) { await client.query('ROLLBACK'); throw error; }
+    res.set('Cache-Control', 'no-store').json({ ...result, flagged_by_me: false });
+  } catch (error) { await client.query('ROLLBACK'); throw error; }
   finally { client.release(); }
 }));
 
 // Admin-only queue: the teammate can poll this endpoint for notifications.
-app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req,res) => {
+app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req, res) => {
   const result = await pool.query(`SELECT r.id,r.title,r.category,r.description,r.location_text,r.area,r.image_url,r.updated_at,
     (SELECT COUNT(*)::int FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flag_count,
     (SELECT json_agg(json_build_object('reason',f.reason,'details',f.details,'created_at',f.created_at) ORDER BY f.created_at) FROM report_flags f WHERE f.report_id=r.id AND f.active) AS flags,
     COALESCE((SELECT array_agg(i.image_url::text ORDER BY i.id) FROM report_images i WHERE i.report_id=r.id),CASE WHEN r.image_url IS NOT NULL THEN ARRAY[r.image_url::text] ELSE ARRAY[]::text[] END) AS images
     FROM user_reports r WHERE r.publication_status='removed' AND r.removal_reason='community_flags' ORDER BY r.updated_at DESC`);
-  res.set('Cache-Control','no-store').json(result.rows);
+  res.set('Cache-Control', 'no-store').json(result.rows);
 }));
 
-registerReportModeration(app,{auth,admin,ar,upload,str,file});
+registerReportModeration(app, { auth, admin, ar, upload, str, file });
 
 app.post(
   '/api/admin/reports/:id/translate',
