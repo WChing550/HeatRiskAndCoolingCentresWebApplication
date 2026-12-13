@@ -27,7 +27,8 @@ function HeatForecast({ isAdmin }) {
     return () => { controller.abort(); clearInterval(timer); observer.disconnect(); };
   }, [isAdmin]);
   const points = data?.forecasts || [];
-  const visible = points.filter(p => Number(p.horizon_hours) <= windowHours);
+  // The API returns only future hourly targets, in chronological order.
+  const visible = points.slice(0, windowHours);
   const peak = visible.reduce((a, p) => !a || Number(p.feels_like_c) > Number(a.feels_like_c) ? p : a, null);
   const chart = useMemo(() => ({
     labels: visible.map(p => forecastTime(p.target_at)),
@@ -38,15 +39,15 @@ function HeatForecast({ isAdmin }) {
   }), [data, windowHours, dark]);
   const color = dark ? '#dce5f4' : '#506675', grid = dark ? '#3c465a' : '#e1e7eb';
   return <section className={"panel heat-forecast"+(isAdmin?"":" hp-modern-forecast")} aria-label="Kuala Lumpur heat index forecast">
-    <header className="panelhead"><div><small className="eyebrow">LOOK AHEAD · KUALA LUMPUR</small><h3>Upcoming heat forecast</h3><p>{data?.stale ? `${points.length} upcoming hourly estimates from the previous forecast.` : 'Hourly heat index estimates for the next 72 hours.'}</p></div><span className="pill draft" title={data?.batch ? `Generated ${forecastTime(data.batch.issued_at)} MYT${data.stale ? '; awaiting a new update' : ''}` : undefined} aria-label={data?.stale ? `Previous forecast, generated ${forecastTime(data.batch.issued_at)} MYT; awaiting a new update` : undefined}>{data?.stale ? 'Previous forecast' : 'ML forecast estimate'}</span></header>
+    <header className="panelhead"><div><small className="eyebrow">LOOK AHEAD · KUALA LUMPUR</small><h3>Upcoming heat forecast</h3><p>{data?.stale ? `${points.length} upcoming hourly estimates from the previous forecast.` : data && points.length < 72 ? `${points.length} upcoming hourly estimates available.` : 'Hourly heat index estimates for the next 72 hours.'}</p></div><span className="pill draft" title={data?.batch ? `Generated ${forecastTime(data.batch.issued_at)} MYT${data.stale ? '; awaiting a new update' : ''}` : undefined} aria-label={data?.stale ? `Previous forecast, generated ${forecastTime(data.batch.issued_at)} MYT; awaiting a new update` : undefined}>{data?.stale ? 'Previous forecast' : 'ML forecast estimate'}</span></header>
     {points.length ? <>
       <div className="forecast-choices" role="group" aria-label="Forecast window">{[24, 48, 72].map(h => {
-        const p = points.filter(p => Number(p.horizon_hours) <= h && p.feels_like_c != null).reduce((a,p)=>!a || Number(p.feels_like_c)>Number(a.feels_like_c)?p:a,null);
+        const p = points.slice(0, h).filter(p => p.feels_like_c != null).reduce((a,p)=>!a || Number(p.feels_like_c)>Number(a.feels_like_c)?p:a,null);
         return <button key={h} type="button" className={'forecast-choice' + (windowHours === h ? ' selected' : '')} aria-pressed={windowHours === h} onClick={() => setWindowHours(h)}>
           <span>{isAdmin?`Next ${h} hours`:`${h} hours`}</span><strong>{p ? number(p.feels_like_c) + '°C' : '—'}</strong><small>{p ? 'Peak: ' + forecastTime(p.target_at) + ' MYT' : 'Estimate unavailable'}</small>{p && <span className={'pill ' + p.risk_level} aria-label={`${p.risk_level} Heat Risk within ${h} hours`}>{p.risk_level} Heat Risk</span>}
         </button>;
       })}</div>
-      {peak && <div className="forecast-peak"><div><small>HIGHEST IN THIS {windowHours}-HOUR WINDOW</small><b>{number(peak.feels_like_c)}°C · {forecastTime(peak.target_at)} MYT</b></div><span className={'pill ' + peak.risk_level}>{peak.risk_level} Heat Risk</span></div>}
+      {peak && <div className="forecast-peak"><div><small>{visible.length < windowHours ? `HIGHEST IN ${visible.length} AVAILABLE HOURS` : `HIGHEST IN THIS ${windowHours}-HOUR WINDOW`}</small><b>{number(peak.feels_like_c)}°C · {forecastTime(peak.target_at)} MYT</b></div><span className={'pill ' + peak.risk_level}>{peak.risk_level} Heat Risk</span></div>}
       <div className="forecast-plot"><Line data={chart} aria-label="Predicted heat index and air temperature by hour" role="img" options={{ responsive: true, maintainAspectRatio: false, animation: false,
         plugins: { legend: { position: 'bottom', labels: { color, boxWidth: 14, padding: 18 } }, tooltip: { callbacks: { afterBody: items => visible[items[0]?.dataIndex] ? visible[items[0].dataIndex].risk_level + ' Heat Risk' : '' } } },
         scales: { x: { grid: { display: false }, ticks: { color, maxTicksLimit: 4, maxRotation: 0, callback: (_value, i) => visible[i] ? [new Date(visible[i].target_at).toLocaleDateString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', day: 'numeric', month: 'short' }), new Date(visible[i].target_at).toLocaleTimeString('en-MY', { timeZone: 'Asia/Kuala_Lumpur', hour: 'numeric', hour12: true })] : '' }, title: { display: true, text: 'Malaysia time', color } }, y: { grid: { color: grid }, ticks: { color }, title: { display: true, text: '°C', color } } } }} /></div>
