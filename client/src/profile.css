@@ -213,3 +213,20 @@ html[data-theme="dark"] .profile-page { --profile-error: #ffaaa3; }
 
 .resident-profile .saved-heading{display:flex;align-items:center;gap:8px}.resident-profile .saved-count{font-size:12px;font-weight:600;line-height:1.4;padding:2px 8px;border-radius:20px;background:color-mix(in srgb,#4a91c3 15%,var(--surface));color:var(--pr-accent,#286d9c)}
 @media(min-width:1000px){.resident-profile .saved-list{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
+/* Resident help: keep the FAQ header fixed and scroll only the answers. */
+.resident-profile .profile-help { align-items: stretch; }
+.resident-profile .profile-help > .panel { min-width: 0; }
+.resident-profile .profile-faq-panel { display: flex; flex-direction: column; min-height: 0; }
+.resident-profile .profile-faq-panel .panelhead { flex-shrink: 0; }
+.resident-profile .profile-faq-panel .faq {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overflow-x: hidden;
+  padding-right: 10px; scrollbar-width: thin;
+  scrollbar-color: var(--pr-muted) transparent;
+  overflow-wrap: anywhere;
+}
+.resident-profile .profile-faq-panel .faq:focus-visible { outline: 2px solid var(--pr-accent); outline-offset: 3px; border-radius: 4px; }
+@media (max-width: 860px) {
+  .resident-profile .profile-faq-panel .faq { flex: 0 1 auto; max-height: 380px; }
+}

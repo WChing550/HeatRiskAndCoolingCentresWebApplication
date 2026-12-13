@@ -28,6 +28,10 @@ const FAQ = [
   ['Why is "Locate me" not working?', 'Your browser needs permission to share your location, and the site must be opened over HTTPS (or localhost). Allow location access in your browser settings and try again.'],
   ['How are cooling centres verified?', 'Only centres that administrators have verified, and whose inspection is still current, are listed on the portal.'],
   ['What is the difference between a report and feedback?', 'Use Submit report to tell us about a heat-related situation in the community. Use this page to give feedback about the HeatSafe KL app itself or to report a problem with it.'],
+  ['Why is my report awaiting review?', 'Reports that require manual verification remain under review until an administrator approves or rejects them. You can check the status under My Reports.'],
+  ['Is my personal identity visible to other community members?', 'Community reports display your system-generated community username and preset avatar instead of your personal account identity. Avoid sharing personal details in descriptions or photos to protect your privacy and safety.'],
+  ['Why was my report removed?', 'A published report is automatically removed when it receives five active flags from different users. Check My Reports for its status.'],
+  ['Why are fewer than 72 forecast hours available?', 'When a forecast update is delayed, some estimates from the previous forecast may have already passed. Only the remaining upcoming estimates are displayed until a new forecast is available.'],
 ];
 
 function validateProfile({ fullName, username }) {
@@ -342,9 +346,9 @@ function HelpTab() {
         </form>
       </section>
 
-      <section className="panel">
-        <header className="panelhead"><div><h3>Quick answers</h3><p>Common questions</p></div></header>
-        <div className="faq">
+      <section className="panel profile-faq-panel">
+        <header className="panelhead"><div><h3>Quick answers</h3><p>Common questions about HeatSafe KL</p></div></header>
+        <div className="faq" role="region" aria-label="Frequently asked questions" tabIndex={0}>
           {FAQ.map(([question, answer]) => (
             <details key={question}>
               <summary>{question}</summary>
