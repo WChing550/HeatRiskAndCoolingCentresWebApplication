@@ -206,3 +206,20 @@ html[data-theme="dark"] .rd-dialog .cf-photo-assessment-category_mismatch{backgr
 .cf-filter-results button:not(:disabled):hover {text-decoration:underline;}
 @media(max-width:850px){.cf-filter-panel .cf-filters {grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:480px){.cf-filter-panel .cf-filters {grid-template-columns:1fr;}}
+
+/* Keep feed card photo frames aligned without cropping evidence. */
+.cf-feed .cf-card > .cf-photo {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 260px;
+    flex: 0 0 auto;
+    overflow: hidden;
+}
+.cf-feed .cf-card > .cf-photo > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+}
