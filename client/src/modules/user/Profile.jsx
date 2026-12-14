@@ -6,6 +6,7 @@ import { api } from '../../lib/api.js';
 import { centrePhotos } from '../../lib/centrePhotos.js';
 import { isPublishedCentre } from '../../lib/centreVisibility.js';
 import ActivityLog from '../admin/ActivityLog.jsx';
+import { useAdminTab } from '../../lib/adminNavigation.js';
 
 const MAX_AVATAR_MB = 2;
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -155,7 +156,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
 
   return (
     <section className="panel" role="tabpanel">
-      <header className="panelhead"><div><h3>Account details</h3><p>Manage your personal details and profile photo</p></div></header>
+      <header className="panelhead"><div><h3>Account details</h3>{user.role !== 'admin' && <p>Manage your personal details and profile photo</p>}</div></header>
 
       {user.role==='admin'?<div className="fixed-admin-avatar"><img src={avatarSrc} alt="HeatSafe KL administrator"/><div><b className="admin-profile-title"><ShieldCheck size={20} aria-hidden="true"/>HeatSafe KL Administrator</b></div></div>:<><div className="profile-photo-block">
         <label className="profile-avatar-pick">
@@ -182,7 +183,10 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
         {avatarError && <small className="profile-field-error profile-avatar-error" role="alert">{avatarError}</small>}
       </div></>}
 
-      <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
+      {user.role === 'admin' ? <div className="stack profile-account-form">
+        <Field label="Username"><input value={user.username || ''} readOnly /></Field>
+        <Field label="Email"><input value={user.email || ''} readOnly /></Field>
+      </div> : <form className="stack profile-account-form" onSubmit={saveProfile} noValidate>
         <Field label="Full name">
           <input value={profile.fullName} onChange={e => setField('fullName', e.target.value)} disabled={saving} aria-invalid={!!errors.fullName} aria-describedby={errors.fullName ? "profile-fullName-error" : undefined} />
           {errors.fullName && <small id="profile-fullName-error" className="profile-field-error" role="alert">{errors.fullName}</small>}
@@ -197,7 +201,7 @@ function AccountTab({ ctx, avatarSrc, setAvatarPreviewFile, avatarFile }) {
         </Field>
         {formError && <p className="profile-form-error" role="alert">{formError}</p>}
         <button className="btn primary" disabled={!dirty || saving || !!errors.username || !!errors.fullName || Object.keys(validateProfile(profile)).length > 0}>{saving ? 'Saving…' : 'Save profile'}</button>
-      </form>
+      </form>}
       {toast && <div className="profile-toast" role="status">{toast}<button type="button" aria-label="Dismiss notification" onClick={() => setToast('')}>×</button></div>}
     </section>
   );
@@ -364,7 +368,7 @@ function HelpTab() {
 /* ---------------- Page ---------------- */
 export default function Profile({ ctx }) {
   const { user, isAdmin, PasswordPanel, asset, centres = [], favIds = [] } = ctx;
-  const [tab, setTab] = useState('account');
+  const [tab, setTab] = useAdminTab(isAdmin ? user?.id : null, 'profile', ADMIN_TABS.map(([key]) => key), 'account');
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState('');
 
@@ -400,11 +404,11 @@ export default function Profile({ ctx }) {
           ? <img src={avatarSrc} alt="" className="profile-hero-img" />
           : <div className="bigavatar profile-hero-initial">{user.fullName?.[0]}</div>}
         <div className="profile-hero-main">
-          <h2>{user.fullName}</h2>
+          <h2>{isAdmin ? 'Admin' : user.fullName}</h2>
           <p>{user.email}</p>
           <div className="profile-hero-meta">
             <span className="profile-role">{isAdmin ? 'Administrator' : 'Community member'}</span>
-            {memberSince && <small>Member since {memberSince}</small>}
+            {!isAdmin && memberSince && <small>Member since {memberSince}</small>}
           </div>
         </div>
 

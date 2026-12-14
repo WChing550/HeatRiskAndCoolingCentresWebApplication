@@ -249,6 +249,9 @@ app.post('/api/auth/logout', (req, res) =>
 app.patch(
   '/api/account/profile',
   auth,
+  (req, res, next) => req.session.user.role === 'admin'
+    ? res.status(403).json({ error: 'Administrator account details are read-only.' })
+    : next(),
   ar(async (req, res) => {
     if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({ error: 'Full name must contain 2–60 characters: letters, spaces and slash (/) only.' });
     if (!USERNAME_REGEX.test(str(req.body.username))) return res.status(400).json({ error: 'Username must contain 3–20 letters, numbers or underscores.' });
