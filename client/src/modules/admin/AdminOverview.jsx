@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import { useAdminTab } from '../../lib/adminNavigation.js';
 import HeatModelEvaluation from './HeatModelEvaluation.jsx';
 import {api} from '../../lib/api.js';
 import {Line} from 'react-chartjs-2';
@@ -144,7 +145,7 @@ function useAdminHeatTheme(){
 }
 
 export function AdminHeatRisk({ctx}){
-  const [tab,setTab]=useState('current');
+  const [tab,setTab]=useAdminTab(ctx.user?.id, 'heat', ['current','prediction','evaluation','comparison'], 'current');
   const tabs=[['current','Current Weather',CloudSun],['prediction','Prediction',ChartNoAxesCombined],['evaluation','Model Evaluation',FlaskConical],['comparison','Prediction vs Real Temperature',GitCompareArrows]];
   const keys=tabs.map(t=>t[0]);
   const moveTab=(event,index)=>{

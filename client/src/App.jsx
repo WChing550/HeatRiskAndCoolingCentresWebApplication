@@ -21,6 +21,7 @@ import CentreVerification from './modules/admin/CentreVerification.jsx';
 import AlertManagement from './modules/admin/AlertManagement.jsx';
 import AlertBanner,{UserAlertCards,resetVisitNotice} from './components/AlertBanner.jsx';
 import ThemeToggle from './components/ThemeToggle.jsx';
+import { ADMIN_PAGES, readAdminLocation, saveAdminLocation } from './lib/adminNavigation.js';
 
 // Monitor account status on every authenticated page, even when the warning is hidden.
 function AccountReportWarning({user, page, onDeactivated, onReportsChanged}) {
@@ -183,6 +184,7 @@ function App() {
       window.history.replaceState(null, '', location.pathname + location.search);
     }
 
+    if (isAdmin && ADMIN_PAGES.includes(target)) saveAdminLocation(user.id, 'page', target);
     P(target);
   }
 
@@ -243,6 +245,7 @@ function App() {
       .then(d => {
         if (d.user) {
           U(d.user);
+          if (d.user.role === 'admin') P(readAdminLocation(d.user.id, 'page', ADMIN_PAGES, 'overview'));
           M(d.user.role === 'admin' ? 'admin' : 'user');
         }
       })
@@ -593,7 +596,7 @@ function App() {
                 {isAdmin && page === 'overview' ? 'City Overview' : title}
               </h1>
 
-              {page !== 'heat' && <p>
+              {page !== 'heat' && !(isAdmin && page === 'profile') && <p>
                 {page === 'overview'
                   ? 'A clearer view of heat conditions, public reports and cooling resources.'
                   : page === 'centres'
@@ -613,7 +616,7 @@ function App() {
                                     ? 'Understand heat conditions, centre readiness and community operations.'
                                     : 'Explore historical heat readings and risk patterns in Kuala Lumpur.')
                                   : page === 'profile'
-                                    ? (isAdmin ? 'Manage your account, security and administrator activity.' : 'Manage account details and security.')
+                                    ? (isAdmin ? '' : 'Manage account details and security.')
                                     : ['community', 'myreports', 'submit'].includes(page)
                                       ? 'Share and discover heat-related issues around Kuala Lumpur.'
                                       : 'Manage reports and facility details.'}
