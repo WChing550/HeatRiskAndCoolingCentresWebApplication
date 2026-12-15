@@ -1,0 +1,66 @@
+/* Admin adjustments apply only to narrow viewports; desktop rules stay intact. */
+@media screen and (max-width: 900px) {
+  .shell.admin-shell .content { min-width: 0; width: 100%; }
+  .shell.admin-shell .content > *, .shell.admin-shell .panel, .shell.admin-shell .insight-panel { min-width: 0; max-width: 100%; }
+  .shell.admin-shell .toolbar { flex-wrap: wrap; gap: 10px; }
+  .shell.admin-shell .toolbar .search { min-width: 0; flex: 1 1 100%; }
+  .shell.admin-shell .toolbar select, .shell.admin-shell .toolbar input[type=date] { min-width: 0; max-width: 100%; flex: 1 1 140px; }
+  .shell.admin-shell .tablewrap, .shell.admin-shell .hrt-table-wrap { width: 100%; max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+  .shell.admin-shell .insight-grid, .shell.admin-shell .feedback-workspace { grid-template-columns: minmax(0,1fr); }
+  .shell.admin-shell .profile-hero > div { min-width: 0; }
+  .shell.admin-shell .profile-hero h2, .shell.admin-shell .profile-hero p, .shell.admin-shell .identity-cell { overflow-wrap: anywhere; }
+}
+@media screen and (max-width: 600px) {
+  .shell.admin-shell .content { padding: 22px 16px; }
+  .shell.admin-shell .heading { gap: 10px; margin-bottom: 20px; }
+  .shell.admin-shell .heading > div:first-child { min-width: 0; }
+  .shell.admin-shell .heading h1 { font-size: 27px; line-height: 1.25; letter-spacing: -.6px; }
+  .shell.admin-shell .heading p { font-size: 13px; line-height: 1.6; }
+  .shell.admin-shell .workspace-masthead { gap: 8px; padding: 16px; }
+  .shell.admin-shell .workspace-logo { gap: 8px; }
+  .shell.admin-shell .workspace-logo b { font-size: 21px; }
+  .shell.admin-shell .workspace-logo > span { width: 34px; height: 34px; }
+  .shell.admin-shell .workspace-account { gap: 9px; }
+  .shell.admin-shell .workspace-account .access-label { display: none; }
+  .shell.admin-shell .workspace-menu { width: 34px; height: 34px; }
+  .shell.admin-shell .workspace-links { max-height: 65vh; overflow-y: auto; }
+  .shell.admin-shell .panel, .shell.admin-shell .insight-panel { padding: 16px; border-radius: 14px; }
+  .shell.admin-shell .panelhead { gap: 10px; flex-wrap: wrap; }
+  .shell.admin-shell .panelhead h3, .shell.admin-shell .insight-panel h3 { font-size: 18px; }
+  .shell.admin-shell .centre-register-layout .centre-status-cards { gap: 10px; margin-bottom: 18px; }
+  .shell.admin-shell .centre-register-layout .centre-status-card { min-height: 106px; gap: 10px; padding: 13px; border-radius: 14px; }
+  .shell.admin-shell .centre-register-layout .centre-status-top { gap: 6px; font-size: 11px; }
+  .shell.admin-shell .centre-register-layout .centre-status-icon { flex-basis: 26px; width: 26px; height: 26px; border-radius: 8px; }
+  .shell.admin-shell .centre-register-layout .centre-status-icon svg { width: 17px; }
+  .shell.admin-shell .centre-register-layout .centre-status-card > strong { font-size: 29px; }
+  .shell.admin-shell .centre-register-layout .centre-register-card { padding: 15px; border-radius: 15px; }
+  .shell.admin-shell .centre-register-layout .centre-register-heading h3 { font-size: 18px; }
+  .shell.admin-shell .centre-register-layout .centre-register-search select { padding: 10px; }
+  .shell.admin-shell .admin-soft-stats, .shell.admin-shell .insight-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+  .shell.admin-shell .admin-soft-stat { min-height: 95px; padding: 14px; gap: 8px; flex-wrap: wrap; }
+  .shell.admin-shell .admin-soft-stat > span { font-size: 12px; }
+  .shell.admin-shell .admin-soft-stat > strong { font-size: 28px; }
+  .shell.admin-shell .insight-metric { min-height: 150px; padding: 15px; }
+  .shell.admin-shell .insight-hero { padding: 20px; gap: 15px; }
+  .shell.admin-shell .insight-hero h2 { font-size: 27px; }
+  .shell.admin-shell .profile-hero { gap: 14px; padding: 18px; }
+  .shell.admin-shell .profile-hero h2 { font-size: 22px; }
+  .shell.admin-shell .profile-hero p { font-size: 13px; }
+  .shell.admin-shell .profile-tabs { gap: 4px; flex-wrap: wrap; }
+  .shell.admin-shell .profile-tab { padding: 10px; font-size: 12px; gap: 6px; }
+  .shell.admin-shell .fixed-admin-avatar { gap: 12px; }
+  .shell.admin-shell .fixed-admin-avatar img { width: 64px; height: 64px; }
+  .shell.admin-shell .admin-profile-title { font-size: 15px; }
+  .shell.admin-shell .admin-heat-tabs .hrt-tabs { gap: 4px; }
+  .shell.admin-shell .admin-heat-tabs .hrt-tabs button { padding: 10px 7px; font-size: 11px; gap: 5px; }
+  .shell.admin-shell .admin-heat-tabs .hrt-surface { padding: 16px; }
+  .shell.admin-shell .admin-heat-tabs .hrt-panel-head { flex-wrap: wrap; gap: 12px; }
+  .shell.admin-shell .admin-heat-tabs .hrt-controls { flex-wrap: wrap; }
+  .shell.admin-shell .admin-heat-tabs .hrt-controls label { flex: 1 1 140px; min-width: 0; }
+  .shell.admin-shell .admin-heat-tabs .hrt-controls select { width: 100%; }
+  .shell.admin-shell .pager, .shell.admin-shell .hrt-pagination { flex-wrap: wrap; gap: 12px; }
+  .shell.admin-shell .feedback-hero { padding: 20px; }
+  .shell.admin-shell .feedback-hero h2 { font-size: 28px; }
+  .shell.admin-shell .feedback-hero-art { display: none; }
+  .shell.admin-shell input, .shell.admin-shell select, .shell.admin-shell textarea { max-width: 100%; }
+}

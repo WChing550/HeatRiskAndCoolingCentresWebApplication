@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { Search, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
 import { api, asset, dt, heatIndexLabel } from '../../lib/api.js';
 
+// Historical entries remain searchable; obsolete manual workflows are not offered as filters.
+const CURRENT_ACTIONS = new Set(['approve', 'reject', 'Automatically deactivated user', 'Automatically removed report', 'Checked centre fields', 'Deleted cooling centre', 'Deleted cooling centres', 'Edited centre for AI recheck', 'Refreshed weather', 'Synchronised OSM venues', 'Updated app feedback', 'Updated shared reminders']);
 const EMPTY_FILTERS = { search: '', module: '', action: '', from: '', to: '' };
 
 function Details({ details }) {
@@ -71,7 +73,7 @@ export default function ActivityLog({ ctx }) {
           <option value="">All modules</option>{data.modules.map(m => <option key={m} value={m}>{m}</option>)}
         </select>
         <select value={filters.action} onChange={e => set('action', e.target.value)} aria-label="Filter by action">
-          <option value="">All actions</option>{data.actions.map(a => <option key={a} value={a}>{a}</option>)}
+          <option value="">All actions</option>{data.actions.filter(a => CURRENT_ACTIONS.has(a)).map(a => <option key={a} value={a}>{a}</option>)}
         </select>
         <input type="date" value={filters.from} max={filters.to || undefined} onChange={e => set('from', e.target.value)} aria-label="From date" />
         <input type="date" value={filters.to} min={filters.from || undefined} onChange={e => set('to', e.target.value)} aria-label="To date" />

@@ -10,6 +10,7 @@ import './dark-theme.css';
 import './my-reports.css';
 import './community.css';
 import './admin-enhancements.css';
+import './admin-responsive.css';
 import App from './App.jsx';
 import Motion from './components/Motion.jsx';
 createRoot(document.getElementById('root')).render(<React.StrictMode><Motion><App /></Motion></React.StrictMode>);
