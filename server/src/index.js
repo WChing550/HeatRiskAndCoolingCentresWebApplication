@@ -36,6 +36,9 @@ import { registerVenueAIRoutes, startVenueAutomation } from './centreAI.js';
 
 import { translateToEnglish } from './translation.js';
 import { registerReportModeration, createFlagService, reportAccountStatus } from './reportModeration.js';
+import { registerCommunityTranslation } from './communityTranslation.js';
+
+
 /* ==========================================================================
    App setup
    ========================================================================== */
@@ -1312,6 +1315,9 @@ app.get('/api/admin/reports/flagged', auth, admin, ar(async (_req, res) => {
 
 registerReportModeration(app, { auth, admin, ar, upload, str, file });
 
+registerCommunityTranslation(app, {
+  auth, ar, pool, rateLimit, translateToEnglish
+});
 app.post(
   '/api/admin/reports/:id/translate',
   auth,

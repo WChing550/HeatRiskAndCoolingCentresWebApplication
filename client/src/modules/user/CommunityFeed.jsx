@@ -1,6 +1,6 @@
 import '../../community.css';
 import React, { useEffect, useState } from 'react';
-import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList, FilterX } from 'lucide-react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList, FilterX, Languages } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
 import { api, asset, dt } from '../../lib/api.js';
@@ -9,6 +9,7 @@ const AREAS = ['Bangsar','Brickfields','Bukit Bintang','Bukit Jalil','Cheras','C
 const CATEGORIES = ['Unsafe heat conditions', 'Cooling centre issue'];
 const RELEVANCE = { relevant: 'Relevant', partially_relevant: 'Partially relevant', category_mismatch: 'Category mismatch', unrelated: 'Unrelated' };
 const PAGE_SIZE = 9;
+const TRANSLATION_LANGUAGES = [['en', 'English'], ['ms', 'Bahasa Melayu'], ['zh-CN', '中文 (Chinese)']];
 
 function ReportPhoto({ images, assessments, showAssessment = false }) {
   const [index, setIndex] = useState(0);
@@ -37,6 +38,60 @@ function FeedCard({ report, onConfirmation, onFlag }) {
   const [details,setDetails] = useState('');
   const [flagBusy,setFlagBusy] = useState(false);
   const [flagError,setFlagError] = useState('');
+  // Card and details use the same translation state. Original text stays intact.
+  const [targetLanguage, setTargetLanguage] = useState('');
+  const [sourceLanguage, setSourceLanguage] = useState('auto');
+  const [translations, setTranslations] = useState({});
+  const [translationBusy, setTranslationBusy] = useState(false);
+  const [translationError, setTranslationError] = useState('');
+  const [sourceOptionsOpen, setSourceOptionsOpen] = useState(false);
+  const translationKey = (target, source) => JSON.stringify([report.description, target, source]);
+  const currentTranslation = targetLanguage ? translations[translationKey(targetLanguage, sourceLanguage)] : null;
+  async function selectTranslation(target, source = sourceLanguage) {
+    setTargetLanguage(target);
+    setSourceLanguage(source);
+    setTranslationError('');
+    if (!target || translations[translationKey(target, source)]) return;
+    setTranslationBusy(true);
+    try {
+      const result = await api(`/reports/${report.id}/translate`, {
+        method: 'POST',
+        body: JSON.stringify({ language: source, targetLanguage: target })
+      });
+      if (typeof result.translatedText !== 'string') throw new Error('Translation unavailable. Please try again.');
+      setTranslations(previous => ({ ...previous, [translationKey(target, source)]: result }));
+    } catch (err) {
+      setTranslationError(err.message || 'Translation unavailable. Please try again.');
+    } finally {
+      setTranslationBusy(false);
+    }
+  }
+  function renderDescription(inDetails = false) {
+    return <div className="cf-translation">
+      <p className={inDetails ? 'cf-translation-text' : 'cf-description'} lang={currentTranslation ? targetLanguage : undefined}>{currentTranslation?.translatedText ?? report.description}</p>
+      <div className="cf-translation-controls">
+        <label className="cf-translation-select">
+          <Languages size={15} aria-hidden="true"/>
+          <select aria-label={inDetails ? 'Translate report description in details' : 'Translate report description'} value={targetLanguage} disabled={translationBusy} onChange={event => selectTranslation(event.target.value)}>
+            <option value="" disabled hidden>Translate</option>
+            {TRANSLATION_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+          </select>
+        </label>
+        {targetLanguage && <button type="button" className="cf-translation-link" disabled={translationBusy} onClick={() => selectTranslation('')}>Show original</button>}
+      </div>
+      {translationBusy && <small className="cf-translation-note" role="status">Translating…</small>}
+      {currentTranslation && !translationBusy && <small className="cf-translation-note">{currentTranslation.sameLanguage ? 'Already in selected language' : 'Machine translated'}</small>}
+      {translationError && <div className="cf-translation-error" role="alert">{translationError} <button type="button" className="cf-translation-link" disabled={translationBusy} onClick={() => selectTranslation(targetLanguage)}>Retry</button></div>}
+      {targetLanguage && !translationBusy && <button type="button" className="cf-translation-link cf-translation-source-toggle" aria-expanded={sourceOptionsOpen} onClick={() => setSourceOptionsOpen(value => !value)}>Change source language</button>}
+      {targetLanguage && sourceOptionsOpen && <label className="cf-translation-source">Original language
+        <select value={sourceLanguage} disabled={translationBusy} onChange={event => selectTranslation(targetLanguage, event.target.value)}>
+          <option value="auto">Auto-detect</option>
+          {TRANSLATION_LANGUAGES.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+        </select>
+      </label>}
+    </div>;
+  }
+
   async function submitFlag(event) {
     event.preventDefault();
     if (!reason || flagBusy || busy) return;
@@ -75,7 +130,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
       <h3 className="cf-category-title"><CategoryIcon size={18}/>{report.category}</h3>
       <p className="cf-location"><MapPin size={16}/><span>{report.location_text}</span></p>
       {typeof report.location_has_coordinates === "boolean" && <small className="rd-note">{report.location_has_coordinates ? "Location coordinates recorded" : "User-provided location"}</small>}
-      <p className="cf-description">{report.description}</p>
+      {renderDescription()}
       <button type="button" className="cf-details" aria-haspopup="dialog" onClick={()=>setDetailOpen(true)}>View details</button>
       <div className="cf-footer"><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-relevance cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div>
       <div className="cf-confirmation">
@@ -86,7 +141,7 @@ function FeedCard({ report, onConfirmation, onFlag }) {
           <div className="rd-columns"><section className="rd-evidence"><h3>Supporting evidence</h3><ReportPhoto images={report.images} assessments={report.image_assessments} showAssessment/></section><section className="rd-info">
           <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
           <div className="cf-labels"><span className="cf-category">{report.area || 'Kuala Lumpur'}</span>{report.admin_reviewed && <span className="cf-reviewed">Admin reviewed</span>}</div><h3 className={`rd-category ${isHeat?'rd-heat':'rd-cooling'}`}><CategoryIcon size={18}/>{report.category}</h3>
-          <div className="rd-section"><h3>Description</h3><p>{report.description}</p></div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p>{typeof report.location_has_coordinates === "boolean" && <p className="rd-note">{report.location_has_coordinates ? "Location coordinates recorded" : "User-provided location (not automatically verified)"}</p>}</div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{report.confirmation_count ?? 0} community confirmations</p></div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}
+          <div className="rd-section"><h3>Description</h3>{renderDescription(true)}</div><div className="rd-section"><h3><MapPin size={17}/> Incident location</h3><p>{report.location_text}</p>{typeof report.location_has_coordinates === "boolean" && <p className="rd-note">{report.location_has_coordinates ? "Location coordinates recorded" : "User-provided location (not automatically verified)"}</p>}</div><div className="rd-section"><h3>Report assessment</h3><div className="cf-assessment"><ShieldCheck size={15}/> AI photo relevance: <strong className={`cf-${report.ai_relevance || 'unknown'}`}>{RELEVANCE[report.ai_relevance] || 'Not assessed'}</strong></div><p className="rd-note">AI assesses photo relevance, not whether the incident is genuine.</p><p>{report.confirmation_count ?? 0} community confirmations</p></div>{renderActions()}</section></div><footer className="rd-footer"><button type="button" onClick={()=>setDetailOpen(false)}>Close details</button></footer></div></ViewportModal>}
         {flagOpen && <ViewportModal labelledBy={`flag-title-${report.id}`} onClose={()=>{if(!flagBusy)setFlagOpen(false);}}>
           <form className="cf-flag-form" onSubmit={submitFlag}>
             <header className="cf-flag-header">
