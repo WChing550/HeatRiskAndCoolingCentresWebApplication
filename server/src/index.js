@@ -96,7 +96,7 @@ const upload = multer({
 const ar = (handler) => (req, res, next) => Promise.resolve(handler(req, res, next)).catch(next);
 
 const str = (x) => (typeof x === 'string' ? x.trim() : '');
-const FULL_NAME_REGEX = /^(?=.*\p{L})[\p{L}\p{M} /]{2,60}$/u;
+const FULL_NAME_REGEX = /^(?=.{2,60}$)\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*(?: +[Aa]\/[LlPp] +\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*)?$/u;
 const USERNAME_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const toNum = (x) => (x === '' || x == null ? null : Number(x));
 const file = (req) => (req.file ? '/uploads/' + req.file.filename : null);
@@ -156,15 +156,24 @@ app.get(
   })
 );
 
+// Read-only username availability check, separately rate limited.
+const usernameCheckLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many username checks. Please try again in a minute.' } });
+app.post('/api/auth/check-username', usernameCheckLimiter, ar(async (req, res) => {
+  const username = str(req.body?.username);
+  if (!USERNAME_REGEX.test(username)) return res.status(400).json({ error: 'Use 3–20 characters with letters, numbers or underscores only.' });
+  const result = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username)=LOWER($1)) AS taken', [username]);
+  res.set('Cache-Control', 'no-store').json({ available: !result.rows[0].taken });
+}));
+
 app.post(
   '/api/auth/register',
   limiter,
   ar(async (req, res) => {
     const { fullName, email, username, password } = req.body;
     const fieldErrors = {};
-    if (!FULL_NAME_REGEX.test(str(fullName))) fieldErrors.fullName = 'Use 2–60 characters: letters, spaces and slash (/) only.';
-    if (!USERNAME_REGEX.test(str(username))) fieldErrors.username = 'Use 3–20 letters, numbers or underscores.';
-    if (!EMAIL_REGEX.test(str(email))) fieldErrors.email = 'Please enter a valid email address.';
+    if (!FULL_NAME_REGEX.test(str(fullName))) fieldErrors.fullName = 'Please enter a valid full name (2–60 characters).';
+    if (!USERNAME_REGEX.test(str(username))) fieldErrors.username = 'Use 3–20 characters with letters, numbers or underscores only.';
+    if (!EMAIL_REGEX.test(str(email))) fieldErrors.email = 'Enter a valid email address, e.g. name@example.com.';
     if (typeof password !== 'string' || !PASSWORD_REGEX.test(password)) fieldErrors.password = 'Use at least 8 characters, including uppercase, lowercase and a number.';
     if (Object.keys(fieldErrors).length) return res.status(400).json({ error: 'Please correct the highlighted fields.', fieldErrors });
 
@@ -196,7 +205,7 @@ app.post(
         const existing = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)) AS email, EXISTS(SELECT 1 FROM users WHERE LOWER(username)=LOWER($2)) AS username', [str(email), str(username)]);
         const conflicts = {};
         if (existing.rows[0].email) conflicts.email = 'This email is already registered.';
-        if (existing.rows[0].username) conflicts.username = 'This username is already taken.';
+        if (existing.rows[0].username) conflicts.username = 'This username is already taken. Please choose another.';
         return res.status(409).json({ error: 'Email or username already exists.', fieldErrors: conflicts });
       }
       throw e;
@@ -253,7 +262,7 @@ app.patch(
     ? res.status(403).json({ error: 'Administrator account details are read-only.' })
     : next(),
   ar(async (req, res) => {
-    if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({ error: 'Full name must contain 2–60 characters: letters, spaces and slash (/) only.' });
+    if (!FULL_NAME_REGEX.test(str(req.body.fullName))) return res.status(400).json({ error: 'Please enter a valid full name (2–60 characters).' });
     if (!USERNAME_REGEX.test(str(req.body.username))) return res.status(400).json({ error: 'Username must contain 3–20 letters, numbers or underscores.' });
     try {
       const result = await pool.query(

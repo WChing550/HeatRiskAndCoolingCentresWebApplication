@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sun, ArrowUpRight, Eye, EyeOff, Mail, CheckCircle2, AlertCircle, LoaderCircle } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import ClimateArt from '../../components/ClimateArt.jsx';
@@ -56,6 +56,9 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   // Track field-specific errors
   const [fieldErrors, setFieldErrors] = useState({});
+  const usernameRequest = useRef(0);
+  const usernameConflict = useRef('');
+  const [checkingUsername, setCheckingUsername] = useState(false);
   const [error, setError] = useState(initialError);
   useEffect(() => { if (initialError) setError(initialError); }, [initialError]);
   const [success, setSuccess] = useState('');
@@ -163,6 +166,11 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   function handleChange(event) {
     const { name, value } = event.target;
+    if (name === 'username') {
+      usernameRequest.current += 1;
+      usernameConflict.current = '';
+      setCheckingUsername(false);
+    }
     const next = { ...form, [name]: value };
     setForm(next);
     const errors = getErrors(next);
@@ -172,14 +180,34 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
     }));
   }
 
-  function handleBlur(event) {
+  async function handleBlur(event) {
     const { name } = event.target;
-    if (!isRegister) return;
+    if (!isRegister && !isForgot && !isReset) return;
     const message = getErrors(form)[name];
-    setFieldErrors(prev => ({ ...prev, [name]: message || prev[name] || '' }));
+    setFieldErrors(prev => ({ ...prev, [name]: message || '' }));
+    if (!isRegister || name !== 'username' || message) return;
+    const username = form.username.trim();
+    const request = ++usernameRequest.current;
+    setCheckingUsername(true);
+    try {
+      const data = await api('/auth/check-username', {
+        method: 'POST', body: JSON.stringify({ username })
+      });
+      if (request !== usernameRequest.current) return;
+      usernameConflict.current = data.available === false ? username.toLowerCase() : '';
+      setFieldErrors(prev => ({ ...prev, username: data.available === false
+        ? 'This username is already taken. Please choose another.' : '' }));
+    } catch {
+      // If the preliminary check fails, registration still validates uniqueness.
+    } finally {
+      if (request === usernameRequest.current) setCheckingUsername(false);
+    }
   }
 
   function changeMode(next) {
+    usernameRequest.current += 1;
+    usernameConflict.current = '';
+    setCheckingUsername(false);
     if (next !== 'reset' && resetToken) { setResetToken(''); const url = new URL(window.location.href); url.searchParams.delete('token'); window.history.replaceState({}, '', url.pathname + url.search + url.hash); }
     setMode(next);
     setError('');
@@ -195,26 +223,26 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
     if (isRegister) {
       if (!form.fullName.trim()) {
         errors.fullName = 'Please enter your full name.';
-      } else if (!/^(?=.*\p{L})[\p{L}\p{M} /]{2,60}$/u.test(form.fullName.trim())) {
-        errors.fullName = 'Use 2–60 characters: letters, spaces and slash (/) only.';
+      } else if (!/^(?=.{2,60}$)\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*(?: +[Aa]\/[LlPp] +\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*)?$/u.test(form.fullName.trim())) {
+        errors.fullName = 'Please enter a valid full name (2–60 characters).';
       }
 
       if (!form.username.trim()) {
         errors.username = 'Please enter a username.';
       } else if (!USERNAME_REGEX.test(form.username.trim())) {
-        errors.username = 'Username must be 3–20 characters and contain only letters, numbers or underscores.';
+        errors.username = 'Use 3–20 characters with letters, numbers or underscores only.';
       }
 
       if (!form.email.trim()) {
         errors.email = 'Please enter your email.';
       } else if (!EMAIL_REGEX.test(form.email.trim())) {
-        errors.email = 'Please enter a valid email address.';
+        errors.email = 'Enter a valid email address, e.g. name@example.com.';
       }
 
       if (!form.password) {
         errors.password = 'Please enter a password.';
       } else if (!PASSWORD_REGEX.test(form.password)) {
-        errors.password = 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, and one number.';
+        errors.password = 'Use at least 8 characters, including uppercase, lowercase and a number.';
       }
 
       if (!form.confirmPassword) {
@@ -228,7 +256,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
       if (!form.password) {
         errors.password = 'Please enter a new password.';
       } else if (!PASSWORD_REGEX.test(form.password)) {
-        errors.password = 'Password must be at least 8 characters long and contain at least one uppercase letter, one lowercase letter, and one number.';
+        errors.password = 'Use at least 8 characters, including uppercase, lowercase and a number.';
       }
 
       if (!form.confirmPassword) {
@@ -240,7 +268,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
     if (isForgot) {
       if (!form.email.trim()) errors.email = 'Please enter your email.';
-      else if (!EMAIL_REGEX.test(form.email.trim())) errors.email = 'Please enter a valid email address.';
+      else if (!EMAIL_REGEX.test(form.email.trim())) errors.email = 'Enter a valid email address, e.g. name@example.com.';
     }
 
     if (isRequestVerification && !form.login.trim()) errors.login = 'Please enter your email or username.';
@@ -255,13 +283,16 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   function validateForm() {
     const errors = getErrors(form);
+    if (isRegister && usernameConflict.current && usernameConflict.current === form.username.trim().toLowerCase()) {
+      errors.username = 'This username is already taken. Please choose another.';
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (busy || ((isForgot || isRequestVerification) && remaining) || (isReset && resetState !== 'valid')) return;
+    if (busy || (isRegister && checkingUsername) || ((isForgot || isRequestVerification) && remaining) || (isReset && resetState !== 'valid')) return;
     setError('');
     setSuccess('');
     setResendLogin('');
@@ -318,6 +349,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
       if (isReset && err.code === 'RESET_LINK_INVALID') { setResetState('failed'); setError(err.message); }
       else if ((isForgot || isRequestVerification) && err.status === 429) resendError(err);
       else if (isRegister && err.fieldErrors && Object.keys(err.fieldErrors).length) {
+        if (err.fieldErrors.username && err.status === 409) usernameConflict.current = form.username.trim().toLowerCase();
         setFieldErrors(prev => ({ ...prev, ...err.fieldErrors }));
       } else setError(err.message);
       // Correct password but email not verified yet -> offer to resend the link
@@ -487,6 +519,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
                   disabled={busy}
                   placeholder="e.g. sarah_kl"
                 />
+                {checkingUsername && <span className="auth-password-hint" role="status">Checking username…</span>}
                 {fieldErrors.username && (
                   <span className="field-error" id="auth-error-username" role="alert">{fieldErrors.username}</span>
                 )}
@@ -565,7 +598,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
             </p>
           )}
 
-          <button className="btn primary wide" disabled={busy || ((isForgot || isRequestVerification) && remaining > 0)}>
+          <button className="btn primary wide" disabled={busy || (isRegister && checkingUsername) || ((isForgot || isRequestVerification) && remaining > 0)}>
             {busy ? 'Please wait…' : (isForgot || isRequestVerification) && remaining ? `${copy.button} (${remaining}s)` : copy.button} <ArrowUpRight size={16} />
           </button>
         </form>
