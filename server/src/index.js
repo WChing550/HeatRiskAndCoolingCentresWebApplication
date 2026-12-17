@@ -157,11 +157,19 @@ app.get(
 );
 
 // Read-only username availability check, separately rate limited.
-const usernameCheckLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many username checks. Please try again in a minute.' } });
+const usernameCheckLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many availability checks. Please try again in a minute.' } });
 app.post('/api/auth/check-username', usernameCheckLimiter, ar(async (req, res) => {
   const username = str(req.body?.username);
   if (!USERNAME_REGEX.test(username)) return res.status(400).json({ error: 'Use 3–20 characters with letters, numbers or underscores only.' });
   const result = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(username)=LOWER($1)) AS taken', [username]);
+  res.set('Cache-Control', 'no-store').json({ available: !result.rows[0].taken });
+}));
+
+// Read-only email availability check; share the username check rate limit.
+app.post('/api/auth/check-email', usernameCheckLimiter, ar(async (req, res) => {
+  const email = str(req.body?.email);
+  if (email.length > 254 || !EMAIL_REGEX.test(email)) return res.status(400).json({ error: 'Enter a valid email address, e.g. name@example.com.' });
+  const result = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)) AS taken', [email]);
   res.set('Cache-Control', 'no-store').json({ available: !result.rows[0].taken });
 }));
 
@@ -204,7 +212,7 @@ app.post(
       if (e.code === '23505') {
         const existing = await pool.query('SELECT EXISTS(SELECT 1 FROM users WHERE LOWER(email)=LOWER($1)) AS email, EXISTS(SELECT 1 FROM users WHERE LOWER(username)=LOWER($2)) AS username', [str(email), str(username)]);
         const conflicts = {};
-        if (existing.rows[0].email) conflicts.email = 'This email is already registered.';
+        if (existing.rows[0].email) conflicts.email = 'This email is already registered. Please use another email address.';
         if (existing.rows[0].username) conflicts.username = 'This username is already taken. Please choose another.';
         return res.status(409).json({ error: 'Email or username already exists.', fieldErrors: conflicts });
       }

@@ -56,6 +56,9 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   // Track field-specific errors
   const [fieldErrors, setFieldErrors] = useState({});
+  const emailRequest = useRef(0);
+  const emailConflict = useRef('');
+  const [checkingEmail, setCheckingEmail] = useState(false);
   const usernameRequest = useRef(0);
   const usernameConflict = useRef('');
   const [checkingUsername, setCheckingUsername] = useState(false);
@@ -166,6 +169,11 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
 
   function handleChange(event) {
     const { name, value } = event.target;
+    if (name === 'email') {
+      emailRequest.current += 1;
+      emailConflict.current = '';
+      setCheckingEmail(false);
+    }
     if (name === 'username') {
       usernameRequest.current += 1;
       usernameConflict.current = '';
@@ -185,6 +193,24 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
     if (!isRegister && !isForgot && !isReset) return;
     const message = getErrors(form)[name];
     setFieldErrors(prev => ({ ...prev, [name]: message || '' }));
+    if (isRegister && name === 'email' && !message) {
+      const email = form.email.trim().toLowerCase();
+      const request = ++emailRequest.current;
+      setCheckingEmail(true);
+      try {
+        const data = await api('/auth/check-email', { method: 'POST', body: JSON.stringify({ email }), signal: AbortSignal.timeout(10000) });
+        if (request !== emailRequest.current) return;
+        emailConflict.current = data.available === false ? email : '';
+        setFieldErrors(prev => ({ ...prev, email: data.available === false ? 'This email is already registered. Please use another email address.' : '' }));
+      } catch {
+        // Registration still checks uniqueness if the preliminary request fails.
+        if (request === emailRequest.current && emailConflict.current === email)
+          setFieldErrors(prev => ({ ...prev, email: 'This email is already registered. Please use another email address.' }));
+      } finally {
+        if (request === emailRequest.current) setCheckingEmail(false);
+      }
+      return;
+    }
     if (!isRegister || name !== 'username' || message) return;
     const username = form.username.trim();
     const request = ++usernameRequest.current;
@@ -205,6 +231,9 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
   }
 
   function changeMode(next) {
+    emailRequest.current += 1;
+    emailConflict.current = '';
+    setCheckingEmail(false);
     usernameRequest.current += 1;
     usernameConflict.current = '';
     setCheckingUsername(false);
@@ -286,13 +315,16 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
     if (isRegister && usernameConflict.current && usernameConflict.current === form.username.trim().toLowerCase()) {
       errors.username = 'This username is already taken. Please choose another.';
     }
+    if (isRegister && emailConflict.current && emailConflict.current === form.email.trim().toLowerCase()) {
+      errors.email = 'This email is already registered. Please use another email address.';
+    }
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (busy || (isRegister && checkingUsername) || ((isForgot || isRequestVerification) && remaining) || (isReset && resetState !== 'valid')) return;
+    if (busy || (isRegister && (checkingUsername || checkingEmail)) || ((isForgot || isRequestVerification) && remaining) || (isReset && resetState !== 'valid')) return;
     setError('');
     setSuccess('');
     setResendLogin('');
@@ -540,6 +572,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
                   disabled={busy}
                 placeholder="you@example.com"
               />
+              {isRegister && checkingEmail && <span className="auth-password-hint" role="status">Checking email…</span>}
               {fieldErrors.email && (
                 <span className="field-error" id="auth-error-email" role="alert">{fieldErrors.email}</span>
               )}
@@ -598,7 +631,7 @@ function Auth({ home, mode, setMode, done, guest, initialError = '' }) {
             </p>
           )}
 
-          <button className="btn primary wide" disabled={busy || (isRegister && checkingUsername) || ((isForgot || isRequestVerification) && remaining > 0)}>
+          <button className="btn primary wide" disabled={busy || (isRegister && (checkingUsername || checkingEmail)) || ((isForgot || isRequestVerification) && remaining > 0)}>
             {busy ? 'Please wait…' : (isForgot || isRequestVerification) && remaining ? `${copy.button} (${remaining}s)` : copy.button} <ArrowUpRight size={16} />
           </button>
         </form>
