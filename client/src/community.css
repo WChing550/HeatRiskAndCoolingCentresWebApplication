@@ -244,3 +244,31 @@ html[data-theme="dark"] .rd-dialog .cf-photo-assessment-category_mismatch{backgr
 .cf-translation select:focus-visible,.cf-translation button:focus-visible { outline:2px solid currentColor; outline-offset:3px; }
 html[data-theme="dark"] .cf-translation-select,html[data-theme="dark"] .cf-translation button.cf-translation-link {color:#8bd4c4;}
 html[data-theme="dark"] .cf-translation-error { color:#ffb6bc; }
+
+
+/* Mutually exclusive community actions with an integrated Undo control. */
+.cf-card-actions.cf-exclusive-actions { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; }
+.cf-exclusive-actions .cf-action-group { display:flex; flex:1 1 120px; min-width:0; align-items:stretch; border:1px solid var(--cc-line,var(--rd-line,var(--line,#d8dfe2))); border-radius:8px; overflow:hidden; min-height:40px; }
+.cf-exclusive-actions .cf-action-confirm { --action-ink:#216d69; --action-bg:#edf7f3; --action-selected:#e1f1e8; --action-selected-border:#a4cbb6; }
+.cf-exclusive-actions .cf-action-flag { --action-ink:#a65343; --action-bg:transparent; --action-selected:#fbe9e6; --action-selected-border:#e8b7af; }
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button.cf-action-main,
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button.cf-action-undo {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  min-width:0; min-height:40px; margin:0; padding:8px 7px; border:0; border-radius:0;
+  font-size:12px; font-weight:600; background:var(--action-bg); color:var(--action-ink);
+  box-shadow:none;
+}
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button.cf-action-main { flex:1 1 auto; }
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button.cf-action-main span { line-height:1.25; }
+.cf-exclusive-actions .cf-action-group.is-selected { border-color:var(--action-selected-border); }
+.cf-exclusive-actions.cf-card-actions .cf-action-group.is-selected > button { background:var(--action-selected); color:var(--action-ink); }
+.cf-exclusive-actions.cf-card-actions .cf-action-group.is-selected > button.cf-action-main:disabled { opacity:1; cursor:default; }
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button.cf-action-undo { flex:0 0 36px; width:36px; border-left:1px solid var(--action-selected-border); }
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button:not(:disabled):hover { background:color-mix(in srgb,var(--action-ink) 10%,var(--action-selected)); }
+.cf-exclusive-actions.cf-card-actions .cf-action-group:not(.is-selected) > button:disabled { opacity:.45; background:transparent; cursor:not-allowed; }
+.cf-exclusive-actions.cf-card-actions .cf-action-group > button:focus-visible { outline:2px solid var(--action-ink); outline-offset:-3px; }
+.cf-action-progress,.cf-confirmation .cf-action-progress { color:inherit; opacity:.75; font-size:12px; }
+.cf-action-error,.cf-confirmation .cf-action-error { color:#a63b3b; font-size:12px; }
+html[data-theme="dark"] .cf-exclusive-actions .cf-action-confirm { --action-ink:#9cdcc1; --action-bg:#243f3b; --action-selected:#25463a; --action-selected-border:#4d7767; }
+html[data-theme="dark"] .cf-exclusive-actions .cf-action-flag { --action-ink:#f0a99a; --action-bg:transparent; --action-selected:#4c3036; --action-selected-border:#82515b; }
+html[data-theme="dark"] .cf-action-error,html[data-theme="dark"] .cf-confirmation .cf-action-error { color:#ffb6bc; }

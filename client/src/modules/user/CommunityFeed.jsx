@@ -1,6 +1,6 @@
 import '../../community.css';
-import React, { useEffect, useState } from 'react';
-import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList, FilterX, Languages } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Users, Search, MapPin, RefreshCw, ChevronLeft, ChevronRight, ImageOff, CheckCircle2, Flag, X, ShieldAlert, MapPinOff, Clock, AlertCircle, ShieldCheck, Sun, Snowflake, ClipboardList, FilterX, Languages, Undo2 } from 'lucide-react';
 import SearchableSelect from '../../components/SearchableSelect.jsx';
 import { ViewportModal } from '../../components/Shared.jsx';
 import { api, asset, dt } from '../../lib/api.js';
@@ -92,36 +92,58 @@ function FeedCard({ report, onConfirmation, onFlag }) {
     </div>;
   }
 
+  const actionLock = useRef(false);
   async function submitFlag(event) {
     event.preventDefault();
-    if (!reason || flagBusy || busy) return;
+    if (!reason || actionLock.current || flagBusy || busy || report.is_own_report || report.confirmed_by_me || report.flagged_by_me) return;
+    actionLock.current = true;
     setFlagBusy(true); setFlagError('');
     try {
       const result = await api(`/reports/${report.id}/flag`,{method:'POST',body:JSON.stringify({reason,details})});
       setFlagOpen(false); onFlag(report.id,result);
     } catch(err) { setFlagError(err.message); }
-    finally { setFlagBusy(false); }
+    finally { actionLock.current = false; setFlagBusy(false); }
   }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  async function confirm() {
-    if (busy || flagBusy || report.is_own_report) return;
-    if (!report.confirmed_by_me && !window.confirm(report.flagged_by_me ? 'Confirm only if you have personally observed this reported issue. Your existing flag will be withdrawn. Continue?' : 'Confirm only if you have personally observed this reported issue. Continue?')) return;
+  async function changeAction(action, undo = false) {
+    if (actionLock.current || busy || flagBusy || report.is_own_report || flagOpen) return;
+    if (undo && !(action === 'flag' ? report.flagged_by_me : report.confirmed_by_me)) return;
+    if (!undo && (report.confirmed_by_me || report.flagged_by_me || action !== 'confirmation')) return;
+    if (!undo && !window.confirm('Confirm only if you have personally observed this reported issue. Continue?')) return;
+    actionLock.current = true;
     setBusy(true); setError('');
     try {
-      const result = await api(`/reports/${report.id}/confirmation`, { method: report.confirmed_by_me ? 'DELETE' : 'PUT' });
+      const result = await api(`/reports/${report.id}/${action}`, { method: undo ? 'DELETE' : 'PUT' });
       onConfirmation(report.id, result);
     } catch (err) { setError(err.message); }
-    finally { setBusy(false); }
+    finally { actionLock.current = false; setBusy(false); }
+  }
+  function openFlag() {
+    if (actionLock.current || busy || flagBusy || report.is_own_report || report.confirmed_by_me || report.flagged_by_me) return;
+    setDetailOpen(false); setReason(''); setDetails(''); setFlagError(''); setError(''); setFlagOpen(true);
   }
   const isHeat = report.category === CATEGORIES[0];
   const CategoryIcon = isHeat ? Sun : Snowflake;
-  function renderActions() { return <>
-        <div className="cf-card-actions"><button type="button" aria-pressed={!!report.confirmed_by_me} disabled={busy || flagBusy || report.is_own_report} onClick={confirm}><CheckCircle2 size={17}/>{report.is_own_report ? 'Your report' : busy ? 'Updating…' : report.confirmed_by_me ? 'Confirmed · Undo' : 'Confirm report'}</button>
-        {!report.is_own_report && <button type="button" disabled={report.flagged_by_me || busy || flagBusy} onClick={()=>{setDetailOpen(false);setReason('');setDetails('');setFlagError('');setFlagOpen(true);}}><Flag size={16}/>{report.flagged_by_me?'Flag submitted':'Flag report'}</button>}
+  function renderActions() {
+    const locked = busy || flagBusy || flagOpen;
+    const confirmed = !!report.confirmed_by_me;
+    const flagged = !!report.flagged_by_me;
+    return <>
+      <div className="cf-card-actions cf-exclusive-actions" aria-busy={busy || flagBusy}>
+        <div className={`cf-action-group cf-action-confirm${confirmed ? ' is-selected' : ''}`}>
+          <button type="button" className="cf-action-main" aria-pressed={confirmed} disabled={locked || report.is_own_report || confirmed || flagged} onClick={() => changeAction('confirmation')}><CheckCircle2 size={17}/><span>{report.is_own_report ? 'Your report' : confirmed ? 'Confirmed' : 'Confirm report'}</span></button>
+          {confirmed && !report.is_own_report && <button type="button" className="cf-action-undo" disabled={locked} title="Undo confirmation" aria-label="Undo confirmation" onClick={() => changeAction('confirmation', true)}><Undo2 size={16}/></button>}
         </div>
-        {error && <small role="alert">{error}</small>}
-  </>; }
+        {!report.is_own_report && <div className={`cf-action-group cf-action-flag${flagged ? ' is-selected' : ''}`}>
+          <button type="button" className="cf-action-main" aria-pressed={flagged} disabled={locked || confirmed || flagged} onClick={openFlag}><Flag size={16}/><span>{flagged ? 'Flagged' : 'Flag report'}</span></button>
+          {flagged && <button type="button" className="cf-action-undo" disabled={locked} title="Undo flag" aria-label="Undo flag" onClick={() => changeAction('flag', true)}><Undo2 size={16}/></button>}
+        </div>}
+      </div>
+      {busy && <small className="cf-action-progress" role="status">Updating…</small>}
+      {error && <small className="cf-action-error" role="alert">{error}</small>}
+    </>;
+  }
   return <article className={`cf-card ${isHeat ? "cf-heat" : "cf-cooling"}`}>
     <div className="cf-author"><span className="cf-avatar"><img src={`/community-avatars/${report.community_avatar || 'cat'}.svg`} alt=""/></span><div><strong>{report.community_username || 'Community member'}</strong><small>{dt(report.published_at)}</small></div></div>
     <ReportPhoto key={JSON.stringify(report.images)} images={report.images}/>
@@ -161,10 +183,11 @@ function FeedCard({ report, onConfirmation, onFlag }) {
               <textarea id={`flag-details-${report.id}`} rows={3} maxLength={500} placeholder="Tell us more about the issue..." value={details} onChange={e=>setDetails(e.target.value)} disabled={flagBusy}/>
               <span className="cf-flag-counter">{details.length}/500</span>
             </div>
-            {report.confirmed_by_me && <p role="status">Submitting this flag will remove your existing confirmation.</p>}
+            {report.confirmed_by_me && <p className="cf-flag-error" role="alert">Undo your confirmation before flagging this report.</p>}
+            {report.flagged_by_me && <p className="cf-flag-error" role="alert">You have already flagged this report.</p>}
             <div className="cf-flag-privacy"><ShieldCheck size={20}/><div><strong>Your privacy is protected</strong><p>Your identity is not shown to the report author.</p></div></div>
             {flagError && <p className="cf-flag-error" role="alert">{flagError}</p>}
-            <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
+            <div className="cf-flag-actions"><button type="button" disabled={flagBusy} onClick={()=>setFlagOpen(false)}>Cancel</button><button type="submit" disabled={!reason || flagBusy || busy || report.confirmed_by_me || report.flagged_by_me}><Flag size={16}/>{flagBusy?'Submitting…':'Submit flag'}</button></div>
           </form>
         </ViewportModal>}
       </div></div>
@@ -209,7 +232,7 @@ export default function CommunityFeed() {
   const update = setter => event => { setter(event.target.value); setPage(1); };
   const onConfirmation = (id, result) => setReports(old => old.map(r => r.id === id ? {...r, ...result} : r));
   const [notice,setNotice] = useState('');
-  const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,...result}:r));setNotice('Thank you. Your flag has been submitted.');};
+  const onFlag = (id,result) => {setReports(old=>result.removed?old.filter(r=>r.id!==id):old.map(r=>r.id===id?{...r,...result}:r));setNotice(result.removed ? 'Your flag has been submitted. This report is no longer available in the Community Feed.' : 'Thank you. Your flag has been submitted.');};
   const hasFilters = Boolean(search || area || category || sort !== 'latest');
   const resetFilters = () => { setSearch(''); setArea(''); setCategory(''); setSort('latest'); setPage(1); };
   const refresh = () => { setPage(1); setRevision(v => v + 1); };
